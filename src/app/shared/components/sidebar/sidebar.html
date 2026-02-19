@@ -1,0 +1,71 @@
+<aside class="sidebar" [class.collapsed]="collapsed()">
+  <!-- Brand -->
+  <div class="sidebar-brand">
+    @if (!collapsed()) {
+      <span class="brand-text">WeavoGo</span>
+    } @else {
+      <span class="brand-text brand-icon">W</span>
+    }
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+    @for (item of navItems; track item.label) {
+      @if (!item.children) {
+        <a
+          class="nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+          [title]="item.label"
+        >
+          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+          @if (!collapsed()) {
+            <span class="nav-label">{{ item.label }}</span>
+          }
+        </a>
+      } @else {
+        <button
+          class="nav-item nav-group-toggle"
+          [class.group-open]="expandedGroup() === item.label"
+          (click)="toggleGroup(item.label)"
+          [title]="item.label"
+        >
+          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+          @if (!collapsed()) {
+            <span class="nav-label">{{ item.label }}</span>
+            <lucide-icon
+              class="chevron"
+              [img]="ChevronDownIcon"
+              [size]="14"
+            ></lucide-icon>
+          }
+        </button>
+        @if (!collapsed() && expandedGroup() === item.label) {
+          <div class="nav-children">
+            @for (child of item.children; track child.label) {
+              <a
+                class="nav-child"
+                [routerLink]="child.route"
+                routerLinkActive="active"
+              >
+                {{ child.label }}
+              </a>
+            }
+          </div>
+        }
+      }
+    }
+  </nav>
+
+  <!-- Collapse Toggle -->
+  <div class="sidebar-footer">
+    <button class="toggle-btn" (click)="toggle()" title="Toggle sidebar">
+      @if (collapsed()) {
+        <lucide-icon [img]="PanelLeftOpenIcon" [size]="18"></lucide-icon>
+      } @else {
+        <lucide-icon [img]="PanelLeftCloseIcon" [size]="18"></lucide-icon>
+      }
+    </button>
+  </div>
+</aside>

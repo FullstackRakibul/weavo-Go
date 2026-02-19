@@ -1,0 +1,35 @@
+<header class="header">
+  <!-- Left: Breadcrumb / Page Title area -->
+  <div class="header-left">
+    <span class="header-title">WeavoGo</span>
+    <span class="header-subtitle">Enterprise ERP</span>
+  </div>
+
+  <!-- Right: Actions -->
+  <div class="header-right">
+    <!-- Search -->
+    <button class="header-btn" title="Search (Ctrl+K)">
+      <lucide-icon [img]="SearchIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    </button>
+
+    <!-- Help -->
+    <button class="header-btn" title="Help & Support">
+      <lucide-icon [img]="CircleHelpIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    </button>
+
+    <!-- Notifications -->
+    <button class="header-btn notification-btn" title="Notifications">
+      <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+      @if (notificationCount > 0) {
+        <span class="notification-badge">{{ notificationCount }}</span>
+      }
+    </button>
+
+    <p-button label="Check" />
+
+    <!-- Profile -->
+    <button class="header-avatar" title="Profile">
+      <lucide-icon [img]="UserIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    </button>
+  </div>
+</header>

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+
+.footer {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.25rem;
+  border-top: 1px solid #eee;
+  background: #fafafa;
+  font-size: 0.75rem;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.footer-copy {
+  font-weight: 450;
+}
+
+.footer-version {
+  font-weight: 500;
+  color: #bbb;
+  font-size: 0.7rem;
+}

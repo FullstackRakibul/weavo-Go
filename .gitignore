@@ -5,7 +5,9 @@
 /tmp
 /out-tsc
 /bazel-out
-
+/vscode
+./vscode
+.vscode
 # Node
 /node_modules
 npm-debug.log

@@ -1,0 +1,15 @@
+<div class="layout" [class.sidebar-collapsed]="sidebarCollapsed()">
+  
+  <!-- Main Area -->
+  <!-- Sidebar -->
+  <app-sidebar (sidebarToggled)="onSidebarToggled($event)"></app-sidebar>
+  
+  <div class="main-area">
+    <app-header></app-header>
+    <main class="content">
+      <router-outlet />
+    </main>
+
+    <app-footer></app-footer>
+  </div>
+</div>
