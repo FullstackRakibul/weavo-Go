@@ -1,12 +1,12 @@
-<div class="layout" [class.sidebar-collapsed]="sidebarCollapsed()">
-  
-  <!-- Main Area -->
+<div class="flex h-full" [class.sidebar-collapsed]="sidebarCollapsed()">
   <!-- Sidebar -->
   <app-sidebar (sidebarToggled)="onSidebarToggled($event)"></app-sidebar>
-  
-  <div class="main-area">
+
+  <!-- Main Area -->
+  <div class="flex-1 flex flex-col min-w-0 bg-surface-50">
     <app-header></app-header>
-    <main class="content">
+
+    <main class="flex-1 overflow-y-auto p-6">
       <router-outlet />
     </main>
 

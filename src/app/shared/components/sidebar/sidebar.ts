@@ -19,6 +19,8 @@ import {
   SettingsIcon,
   ChevronDownIcon,
 } from 'lucide-angular';
+import { TooltipModule } from 'primeng/tooltip';
+import { RippleModule } from 'primeng/ripple';
 
 interface NavItem {
   label: string;
@@ -30,7 +32,7 @@ interface NavItem {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [RouterLink, RouterLinkActive, LucideAngularModule, TooltipModule, RippleModule],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
 })

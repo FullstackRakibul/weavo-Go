@@ -1,53 +1,68 @@
-<aside class="sidebar" [class.collapsed]="collapsed()">
+<aside
+  class="h-full flex flex-col bg-white border-r border-surface-200 transition-all duration-250 overflow-hidden"
+  [class.w-60]="!collapsed()"
+  [class.w-16]="collapsed()"
+>
   <!-- Brand -->
-  <div class="sidebar-brand">
+  <div class="h-14 flex items-center justify-center px-4 border-b border-surface-100 shrink-0">
     @if (!collapsed()) {
-      <span class="brand-text">WeavoGo</span>
+      <span class="text-base font-bold text-surface-900 tracking-tight whitespace-nowrap">WeavoGo</span>
     } @else {
-      <span class="brand-text brand-icon">W</span>
+      <span
+        class="w-8 h-8 flex items-center justify-center bg-surface-900 text-white text-sm font-bold rounded-lg"
+      >W</span>
     }
   </div>
 
   <!-- Navigation -->
-  <nav class="sidebar-nav">
+  <nav class="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-0.5 scrollbar-thin">
     @for (item of navItems; track item.label) {
       @if (!item.children) {
         <a
-          class="nav-item"
-          [routerLink]="item.route"
-          routerLinkActive="active"
+          class="flex items-center gap-3 px-3 py-2 rounded-lg text-surface-500 text-[13px] font-medium no-underline cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900 whitespace-nowrap"
+          [class.justify-center]="collapsed()"
+          [class.!px-2]="collapsed()"
+          routerLinkActive="!bg-primary-50 !text-primary-600 !font-semibold"
           [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-          [title]="item.label"
+          [routerLink]="item.route"
+          [pTooltip]="collapsed() ? item.label : ''"
+          tooltipPosition="right"
+          pRipple
         >
-          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8" class="shrink-0"></lucide-icon>
           @if (!collapsed()) {
-            <span class="nav-label">{{ item.label }}</span>
+            <span class="flex-1 truncate">{{ item.label }}</span>
           }
         </a>
       } @else {
         <button
-          class="nav-item nav-group-toggle"
-          [class.group-open]="expandedGroup() === item.label"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-surface-500 text-[13px] font-medium border-0 bg-transparent cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900 whitespace-nowrap text-left"
+          [class.justify-center]="collapsed()"
+          [class.!px-2]="collapsed()"
+          [pTooltip]="collapsed() ? item.label : ''"
+          tooltipPosition="right"
           (click)="toggleGroup(item.label)"
-          [title]="item.label"
+          pRipple
         >
-          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8" class="shrink-0"></lucide-icon>
           @if (!collapsed()) {
-            <span class="nav-label">{{ item.label }}</span>
+            <span class="flex-1 truncate">{{ item.label }}</span>
             <lucide-icon
-              class="chevron"
               [img]="ChevronDownIcon"
               [size]="14"
+              class="text-surface-400 transition-transform duration-200"
+              [class.rotate-180]="expandedGroup() === item.label"
             ></lucide-icon>
           }
         </button>
         @if (!collapsed() && expandedGroup() === item.label) {
-          <div class="nav-children">
+          <div class="pl-10 pr-1 mt-0.5 space-y-0.5">
             @for (child of item.children; track child.label) {
               <a
-                class="nav-child"
+                class="block px-3 py-1.5 rounded-md text-surface-400 text-xs font-medium no-underline cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-700"
+                routerLinkActive="!text-primary-600 !font-semibold !bg-primary-50/60"
                 [routerLink]="child.route"
-                routerLinkActive="active"
+                pRipple
               >
                 {{ child.label }}
               </a>
@@ -59,8 +74,14 @@
   </nav>
 
   <!-- Collapse Toggle -->
-  <div class="sidebar-footer">
-    <button class="toggle-btn" (click)="toggle()" title="Toggle sidebar">
+  <div class="p-2 border-t border-surface-100 shrink-0">
+    <button
+      class="w-full flex items-center justify-center p-2 rounded-lg border-0 bg-transparent text-surface-400 cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900"
+      (click)="toggle()"
+      [pTooltip]="collapsed() ? 'Expand' : 'Collapse'"
+      tooltipPosition="right"
+      pRipple
+    >
       @if (collapsed()) {
         <lucide-icon [img]="PanelLeftOpenIcon" [size]="18"></lucide-icon>
       } @else {

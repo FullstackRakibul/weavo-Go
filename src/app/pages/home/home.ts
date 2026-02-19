@@ -5,13 +5,18 @@ import {
   ActivityIcon,
   GlobeIcon,
   ShieldCheckIcon,
-  LayoutGridIcon
+  LayoutGridIcon,
+  ZapIcon,
+  ArrowRightIcon,
 } from 'lucide-angular';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { TagModule } from 'primeng/tag';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, ButtonModule, CardModule, TagModule],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -21,4 +26,6 @@ export class HomeComponent {
   readonly GlobeIcon = GlobeIcon;
   readonly ShieldCheckIcon = ShieldCheckIcon;
   readonly LayoutGridIcon = LayoutGridIcon;
+  readonly ZapIcon = ZapIcon;
+  readonly ArrowRightIcon = ArrowRightIcon;
 }

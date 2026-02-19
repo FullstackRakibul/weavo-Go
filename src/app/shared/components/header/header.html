@@ -1,35 +1,106 @@
-<header class="header">
-  <!-- Left: Breadcrumb / Page Title area -->
-  <div class="header-left">
-    <span class="header-title">WeavoGo</span>
-    <span class="header-subtitle">Enterprise ERP</span>
+<header class="flex items-center justify-between h-14 px-5 bg-white border-b border-surface-200">
+  <!-- Left: Breadcrumb area -->
+  <div class="flex items-center gap-3">
+    <span class="text-sm font-semibold text-surface-900 tracking-tight">WeavoGo</span>
+    <span class="text-[10px] font-medium text-surface-400 uppercase tracking-widest pl-3 border-l border-surface-200">
+      Enterprise ERP
+    </span>
+  </div>
+
+  <!-- Center: Search Bar -->
+  <div class="hidden md:flex items-center flex-1 max-w-md mx-8">
+    <div
+      class="flex items-center w-full gap-2 px-3 py-2 bg-surface-50 border border-surface-200 rounded-xl cursor-pointer hover:border-surface-300 hover:bg-surface-100 transition-all"
+    >
+      <lucide-icon [img]="SearchIcon" [size]="15" [strokeWidth]="2" class="text-surface-400"></lucide-icon>
+      <span class="text-xs text-surface-400 flex-1">Search modules, pages...</span>
+      <kbd class="hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium text-surface-400 bg-white border border-surface-200 rounded-md shadow-sm">
+        Ctrl K
+      </kbd>
+    </div>
   </div>
 
   <!-- Right: Actions -->
-  <div class="header-right">
-    <!-- Search -->
-    <button class="header-btn" title="Search (Ctrl+K)">
+  <div class="flex items-center gap-1">
+    <!-- Search (mobile) -->
+    <p-button
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      pTooltip="Search"
+      tooltipPosition="bottom"
+      class="md:hidden"
+    >
       <lucide-icon [img]="SearchIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </button>
+    </p-button>
+
+    <!-- Favorites -->
+    <p-button
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      pTooltip="Favorites"
+      tooltipPosition="bottom"
+    >
+      <lucide-icon [img]="StarIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    </p-button>
 
     <!-- Help -->
-    <button class="header-btn" title="Help & Support">
+    <p-button
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      pTooltip="Help & Support"
+      tooltipPosition="bottom"
+    >
       <lucide-icon [img]="CircleHelpIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </button>
+    </p-button>
+
+    <!-- Fullscreen -->
+    <p-button
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      pTooltip="Fullscreen"
+      tooltipPosition="bottom"
+      (onClick)="toggleFullscreen()"
+    >
+      <lucide-icon [img]="MaximizeIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    </p-button>
 
     <!-- Notifications -->
-    <button class="header-btn notification-btn" title="Notifications">
+    <p-button
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      pTooltip="Notifications"
+      tooltipPosition="bottom"
+      class="relative"
+    >
       <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
       @if (notificationCount > 0) {
-        <span class="notification-badge">{{ notificationCount }}</span>
+        <p-badge [value]="notificationCount.toString()" severity="danger" class="absolute -top-0.5 -right-0.5" />
       }
-    </button>
+    </p-button>
 
-    <p-button label="Check" />
+    <!-- Divider -->
+    <div class="w-px h-6 bg-surface-200 mx-1.5"></div>
 
     <!-- Profile -->
-    <button class="header-avatar" title="Profile">
-      <lucide-icon [img]="UserIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
+    <button
+      class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-surface-50 transition-colors cursor-pointer"
+      pTooltip="Profile"
+      tooltipPosition="bottom"
+    >
+      <p-avatar
+        label="RA"
+        shape="circle"
+        [style]="{ 'background-color': '#ede9fe', color: '#7c3aed', 'font-size': '0.7rem', 'font-weight': '600' }"
+      />
+      <div class="hidden lg:flex flex-col items-start">
+        <span class="text-xs font-semibold text-surface-700 leading-tight">Rabbi Admin</span>
+        <span class="text-[10px] text-surface-400 leading-tight">Super Admin</span>
+      </div>
     </button>
   </div>
 </header>
