@@ -1,16 +1,19 @@
 <div class="flex flex-col h-full">
-  <!-- Header: full width, always visible at top -->
+  <!-- Header: full width -->
   <app-header></app-header>
 
-  <!-- Body: sidebar + main content area — only this responds to sidebar collapse -->
-  <div class="flex flex-1 min-h-0" [class.sidebar-collapsed]="sidebarCollapsed()">
-    <app-sidebar (sidebarToggled)="onSidebarToggled($event)"></app-sidebar>
+  <!-- Body: sidebar + main content -->
+  <div class="flex flex-1 min-h-0">
+    <app-sidebar [activeModule]="activeModule()" [collapsed]="sidebarCollapsed()" [pinned]="sidebarPinned()"
+      (onModuleChange)="onModuleChange($event)" (onAddTab)="onAddTab($event)" (onPinChange)="onPinChange($event)"
+      (onClose)="onSidebarClose()">
+    </app-sidebar>
 
     <main class="flex-1 overflow-y-auto p-6 bg-surface-50">
       <router-outlet />
     </main>
   </div>
 
-  <!-- Footer: full width, always visible at bottom -->
+  <!-- Footer: full width -->
   <app-footer></app-footer>
 </div>

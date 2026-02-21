@@ -1,92 +1,212 @@
-<aside
-  class="h-full flex flex-col bg-white border-r border-surface-200 transition-all duration-250 overflow-hidden"
-  [class.w-60]="!collapsed()"
-  [class.w-16]="collapsed()"
->
-  <!-- Brand -->
-  <div class="h-14 flex items-center justify-center px-4 border-b border-surface-100 shrink-0">
-    @if (!collapsed()) {
-      <span class="text-base font-bold text-surface-900 tracking-tight whitespace-nowrap">WeavoGo</span>
-    } @else {
-      <span
-        class="w-8 h-8 flex items-center justify-center bg-surface-900 text-white text-sm font-bold rounded-lg"
-      >W</span>
-    }
-  </div>
+<aside [class]="'border-r bg-background border-border h-full flex flex-col flex-shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out will-change-[width] ' +
+  (collapsed ? 'w-0 border-none' : (isMobile ? 'w-full border-none' : 'w-64 border-r'))">
+  <div [class]="(isMobile ? 'w-full' : 'w-64') + ' flex flex-col h-full'">
 
-  <!-- Navigation -->
-  <nav class="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-0.5 scrollbar-thin">
-    @for (item of navItems; track item.label) {
-      @if (!item.children) {
-        <a
-          class="flex items-center gap-3 px-3 py-2 rounded-lg text-surface-500 text-[13px] font-medium no-underline cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900 whitespace-nowrap"
-          [class.justify-center]="collapsed()"
-          [class.!px-2]="collapsed()"
-          routerLinkActive="!bg-primary-50 !text-primary-600 !font-semibold"
-          [routerLinkActiveOptions]="{ exact: item.route === '/' }"
-          [routerLink]="item.route"
-          [pTooltip]="collapsed() ? item.label : ''"
-          tooltipPosition="right"
-          pRipple
-        >
-          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8" class="shrink-0"></lucide-icon>
-          @if (!collapsed()) {
-            <span class="flex-1 truncate">{{ item.label }}</span>
-          }
-        </a>
-      } @else {
-        <button
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-surface-500 text-[13px] font-medium border-0 bg-transparent cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900 whitespace-nowrap text-left"
-          [class.justify-center]="collapsed()"
-          [class.!px-2]="collapsed()"
-          [pTooltip]="collapsed() ? item.label : ''"
-          tooltipPosition="right"
-          (click)="toggleGroup(item.label)"
-          pRipple
-        >
-          <lucide-icon [img]="item.icon" [size]="18" [strokeWidth]="1.8" class="shrink-0"></lucide-icon>
-          @if (!collapsed()) {
-            <span class="flex-1 truncate">{{ item.label }}</span>
-            <lucide-icon
-              [img]="ChevronDownIcon"
-              [size]="14"
-              class="text-surface-400 transition-transform duration-200"
-              [class.rotate-180]="expandedGroup() === item.label"
-            ></lucide-icon>
-          }
-        </button>
-        @if (!collapsed() && expandedGroup() === item.label) {
-          <div class="pl-10 pr-1 mt-0.5 space-y-0.5">
-            @for (child of item.children; track child.label) {
-              <a
-                class="block px-3 py-1.5 rounded-md text-surface-400 text-xs font-medium no-underline cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-700"
-                routerLinkActive="!text-primary-600 !font-semibold !bg-primary-50/60"
-                [routerLink]="child.route"
-                pRipple
-              >
-                {{ child.label }}
-              </a>
+    <!-- ═══════════ Quick Actions ═══════════ -->
+    <div class="flex-shrink-0">
+      <div id="sidebar-quick-actions" class="pt-3 pb-[6px] bg-background">
+        <div class="flex items-center justify-between h-6 pl-4 pr-3 -mt-3 bg-background">
+          <div class="flex items-center gap-2">
+            <div class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">Quick Action</div>
+            <!-- Add Action -->
+            <div class="relative">
+              <button (click)="isAddActionOpen.set(!isAddActionOpen())"
+                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-primary transition-colors focus:outline-none cursor-pointer"
+                title="Add Action">
+                <lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5"></lucide-icon>
+              </button>
+
+              @if (isAddActionOpen()) {
+              <div class="fixed inset-0 z-40 bg-transparent" (click)="isAddActionOpen.set(false)"></div>
+              <div
+                class="absolute left-0 top-full mt-2 w-[220px] bg-background border border-border/60 shadow-xl rounded-lg z-50 overflow-hidden p-1">
+                <div
+                  class="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/30 mb-1">
+                  Available Actions
+                </div>
+                <div class="max-h-[200px] overflow-y-auto custom-scrollbar">
+                  @if (availableActions().length > 0) {
+                  @for (action of availableActions(); track action.id) {
+                  <button (click)="handleAddAction(action)"
+                    class="w-full flex items-center gap-2.5 px-2 py-1.5 text-left hover:bg-muted rounded-md transition-colors group cursor-pointer">
+                    <div
+                      class="p-1 rounded-md bg-muted/50 text-muted-foreground group-hover:text-primary group-hover:bg-primary/10">
+                      <lucide-icon [img]="action.icon" class="w-3.5 h-3.5"></lucide-icon>
+                    </div>
+                    <div class="flex flex-col min-w-0">
+                      <span class="text-[11px] font-medium text-foreground truncate">{{ action.label }}</span>
+                      <span class="text-[9px] text-muted-foreground truncate">{{ action.description }}</span>
+                    </div>
+                  </button>
+                  }
+                  } @else {
+                  <div class="px-2 py-3 text-center text-[10px] text-muted-foreground italic">No more actions available
+                  </div>
+                  }
+                </div>
+              </div>
+              }
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <!-- Pagination -->
+            @if (totalPages() > 1) {
+            <div class="flex items-center gap-0.5 mr-2">
+              <button (click)="handlePrevPage()"
+                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                [disabled]="totalPages() <= 1" title="Previous">
+                <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
+              </button>
+              <span class="text-[9px] text-muted-foreground px-1 select-none font-medium">
+                {{ currentPage() + 1 }}/{{ totalPages() }}
+              </span>
+              <button (click)="handleNextPage()"
+                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                [disabled]="totalPages() <= 1" title="Next">
+                <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
+              </button>
+            </div>
+            }
+
+            <!-- Pin / Close -->
+            @if (isMobile) {
+            <button (click)="onClose.emit()"
+              class="focus:outline-none transition-all duration-200 p-1 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+              title="Close Menu">
+              <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
+            </button>
+            } @else {
+            <button (click)="onPinChange.emit(!pinned)"
+              [class]="'focus:outline-none transition-all duration-200 p-1 rounded-sm cursor-pointer ' +
+                  (pinned ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-muted hover:text-foreground')"
+              [attr.title]="pinned ? 'Unpin Sidebar' : 'Pin Sidebar'">
+              <lucide-icon [img]="PinIcon"
+                [class]="'w-3 h-3 transition-transform ' + (pinned ? 'fill-current rotate-0' : 'rotate-45')"></lucide-icon>
+            </button>
             }
           </div>
-        }
-      }
-    }
-  </nav>
+        </div>
 
-  <!-- Collapse Toggle -->
-  <div class="p-2 border-t border-surface-100 shrink-0">
-    <button
-      class="w-full flex items-center justify-center p-2 rounded-lg border-0 bg-transparent text-surface-400 cursor-pointer transition-all duration-150 hover:bg-surface-50 hover:text-surface-900"
-      (click)="toggle()"
-      [pTooltip]="collapsed() ? 'Expand' : 'Collapse'"
-      tooltipPosition="right"
-      pRipple
-    >
-      @if (collapsed()) {
-        <lucide-icon [img]="PanelLeftOpenIcon" [size]="18"></lucide-icon>
-      } @else {
-        <lucide-icon [img]="PanelLeftCloseIcon" [size]="18"></lucide-icon>
+        <!-- Quick Action Grid -->
+        <div class="grid grid-cols-2 gap-2 pl-4 pr-3 mt-2 min-h-[152px]">
+          @for (action of visibleItems(); track action.id) {
+          <button (click)="handleQuickActionClick(action)"
+            class="flex flex-col items-center justify-center p-2 rounded-lg border border-border/40 bg-card hover:bg-muted/50 hover:border-border transition-all text-xs relative group shadow-sm hover:shadow-md h-[72px] cursor-pointer">
+            @if (!FIXED_QUICK_ACTION_IDS.includes(action.id)) {
+            <div (click)="handleRemoveAction(action.id, $event)"
+              class="absolute top-1 right-1 p-0.5 rounded-full bg-background/80 hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer"
+              title="Remove shortcut">
+              <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
+            </div>
+            }
+            <lucide-icon [img]="action.icon"
+              class="w-5 h-5 mb-1.5 text-muted-foreground group-hover:text-primary transition-colors"></lucide-icon>
+            <span
+              class="font-medium text-muted-foreground group-hover:text-foreground line-clamp-1 text-[10px] uppercase tracking-wide">
+              {{ action.id === 'todo' ? 'Task Manager' : action.label }}
+            </span>
+            @if (action.badge) {
+            <span
+              class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shadow-sm">
+              {{ action.badge }}
+            </span>
+            }
+          </button>
+          }
+          <!-- Empty slots -->
+          @for (i of emptySlots; track i) {
+          <div class="h-[72px]"></div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ Active Module Section ═══════════ -->
+    <div id="active-module-div" [class]="'flex-shrink-0 mt-1.5 mb-4 mx-0 relative z-20 border-l-4 ' +
+        (activeModule ? 'border-primary' : 'border-red-500') + ' hover:bg-muted transition-colors group'">
+      <button (click)="toggleModuleMenu()" class="w-full text-left pt-0 pr-3 pb-0 pl-3 outline-none cursor-pointer">
+        <div
+          [class]="'flex items-center gap-2 mb-1.5 ' + (activeModule ? 'text-primary' : 'text-red-500 animate-pulse')">
+          <lucide-icon [img]="ActiveIcon"
+            [class]="'w-3.5 h-3.5 flex-shrink-0 ' + (activeModule ? 'text-primary' : 'text-red-500')"></lucide-icon>
+          <div class="text-[10px] font-bold tracking-wider uppercase">
+            {{ activeModule ? 'Active Module' : 'Action Required' }}
+          </div>
+        </div>
+        <div class="flex items-center w-full pr-2">
+          <div
+            [class]="'text-sm font-bold uppercase tracking-tight truncate ' + (activeModule ? 'text-foreground' : 'text-red-500')">
+            {{ moduleInfo?.name || 'Select Module' }}
+          </div>
+          <div
+            class="bg-background border border-border/50 ml-auto -mr-2 flex-shrink-0 w-5 h-5 grid place-items-center rounded-sm shadow-sm text-primary">
+            <lucide-icon [img]="ChevronsUpDownIcon" class="w-3 h-3"></lucide-icon>
+          </div>
+        </div>
+      </button>
+
+      <!-- Module Selector Dropdown -->
+      @if (isModuleMenuOpen()) {
+      <div class="fixed inset-0 z-30 bg-transparent cursor-default" (click)="closeModuleMenu()"></div>
+      <div
+        class="absolute left-0 top-full mt-2 w-[calc(100%-8px)] mx-1 bg-background/95 backdrop-blur-xl border border-border/60 shadow-xl rounded-xl z-40 overflow-hidden origin-top"
+        (click)="$event.stopPropagation()">
+        <div class="flex flex-col max-h-[55vh] overflow-y-auto custom-scrollbar py-1">
+          @for (module of MODULES; track module.id) {
+          <button (click)="selectModule(module.id)" [class]="'flex items-center gap-3 w-full px-3 py-2.5 text-left transition-all border-l-[3px] mx-1 rounded-r-md my-0.5 cursor-pointer ' +
+                  (activeModule === module.id
+                    ? 'border-primary bg-primary/5 text-primary'
+                    : 'border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground')">
+            <div
+              [class]="'p-1.5 rounded-md ' + (activeModule === module.id ? 'bg-primary/10 text-primary' : 'bg-muted/50 text-muted-foreground')">
+              <lucide-icon [img]="module.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+            </div>
+            <div class="flex flex-col min-w-0 flex-1">
+              <span class="text-[11px] font-bold uppercase tracking-tight truncate">{{ module.label }}</span>
+              <span class="text-[9px] opacity-70 truncate">{{ module.description }}</span>
+            </div>
+            @if (activeModule === module.id) {
+            <lucide-icon [img]="CheckCircle2Icon" class="w-3 h-3 text-primary shrink-0 opacity-50"></lucide-icon>
+            }
+          </button>
+          }
+
+          <!-- Administration separator -->
+          <div class="my-2 px-4">
+            <div class="h-px bg-border/40"></div>
+            <div class="flex items-center gap-2 mt-3 mb-1 text-muted-foreground">
+              <lucide-icon [img]="ShieldIcon" class="w-3 h-3"></lucide-icon>
+              <span class="text-[10px] font-bold uppercase tracking-widest">Administration</span>
+            </div>
+          </div>
+          @for (item of adminItems; track item.label) {
+          <button
+            class="flex items-center gap-3 w-full px-3 py-2.5 text-left transition-all border-l-[3px] border-transparent mx-1 rounded-r-md my-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground group cursor-pointer">
+            <div
+              class="p-1.5 rounded-md bg-muted/30 text-muted-foreground group-hover:text-foreground transition-colors">
+              <lucide-icon [img]="item.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+            </div>
+            <div class="flex flex-col min-w-0 flex-1">
+              <span class="text-[11px] font-bold uppercase tracking-tight truncate">{{ item.label }}</span>
+              <span class="text-[9px] opacity-70 truncate">{{ item.description }}</span>
+            </div>
+          </button>
+          }
+        </div>
+      </div>
       }
-    </button>
+    </div>
+
+    <!-- ═══════════ Navigation Tree ═══════════ -->
+    <app-scroll-area class="flex-1 pb-2">
+      <div class="pb-4">
+        @for (item of currentNav; track item.id) {
+        <app-nav-item [item]="item" [level]="0" [isDark]="isDark"
+          (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)">
+        </app-nav-item>
+        }
+      </div>
+    </app-scroll-area>
   </div>
 </aside>
