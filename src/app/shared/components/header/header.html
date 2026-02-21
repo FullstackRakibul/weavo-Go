@@ -1,106 +1,99 @@
-<header class="flex items-center justify-between h-14 px-5 bg-white border-b border-surface-200">
-  <!-- Left: Breadcrumb area -->
+<header class="flex items-center justify-between h-14 px-5 bg-white border-b border-gray-200 shrink-0 z-30">
+  <!-- Left: Brand area -->
   <div class="flex items-center gap-3">
-    <span class="text-sm font-semibold text-surface-900 tracking-tight">WeavoGo</span>
-    <span class="text-[10px] font-medium text-surface-400 uppercase tracking-widest pl-3 border-l border-surface-200">
+    <span class="text-sm font-semibold text-gray-900 tracking-tight">WeavoGo</span>
+    <span class="text-[10px] font-medium text-gray-400 uppercase tracking-widest pl-3 border-l border-gray-200">
       Enterprise ERP
     </span>
   </div>
 
-  <!-- Center: Search Bar -->
-  <div class="hidden md:flex items-center flex-1 max-w-md mx-8">
-    <div
-      class="flex items-center w-full gap-2 px-3 py-2 bg-surface-50 border border-surface-200 rounded-xl cursor-pointer hover:border-surface-300 hover:bg-surface-100 transition-all"
-    >
-      <lucide-icon [img]="SearchIcon" [size]="15" [strokeWidth]="2" class="text-surface-400"></lucide-icon>
-      <span class="text-xs text-surface-400 flex-1">Search modules, pages...</span>
-      <kbd class="hidden lg:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium text-surface-400 bg-white border border-surface-200 rounded-md shadow-sm">
-        Ctrl K
-      </kbd>
-    </div>
-  </div>
-
   <!-- Right: Actions -->
   <div class="flex items-center gap-1">
-    <!-- Search (mobile) -->
-    <p-button
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      pTooltip="Search"
-      tooltipPosition="bottom"
-      class="md:hidden"
-    >
-      <lucide-icon [img]="SearchIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </p-button>
+    <!-- Global Search -->
+    <app-global-search [modules]="modules"></app-global-search>
 
     <!-- Favorites -->
-    <p-button
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      pTooltip="Favorites"
-      tooltipPosition="bottom"
-    >
-      <lucide-icon [img]="StarIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </p-button>
+    <div class="relative">
+      <button (click)="$event.stopPropagation(); togglePanel('favorites')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
+               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               shadow-sm transition-all duration-200 cursor-pointer" title="Favorites">
+        <lucide-icon [img]="StarIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
+      </button>
+      <app-favorites-panel [isOpen]="showFavorites()" [favorites]="favorites"
+        (onClose)="showFavorites.set(false)"></app-favorites-panel>
+    </div>
 
     <!-- Help -->
-    <p-button
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      pTooltip="Help & Support"
-      tooltipPosition="bottom"
-    >
-      <lucide-icon [img]="CircleHelpIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </p-button>
+    <div class="relative">
+      <button (click)="$event.stopPropagation(); togglePanel('help')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
+               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               shadow-sm transition-all duration-200 cursor-pointer" title="Help & Support">
+        <lucide-icon [img]="CircleHelpIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
+      </button>
+      <app-help-panel [isOpen]="showHelp()" (onClose)="showHelp.set(false)"></app-help-panel>
+    </div>
 
     <!-- Fullscreen -->
-    <p-button
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      pTooltip="Fullscreen"
-      tooltipPosition="bottom"
-      (onClick)="toggleFullscreen()"
-    >
-      <lucide-icon [img]="MaximizeIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-    </p-button>
+    <button (click)="toggleFullscreen()" class="relative w-7 h-7 flex items-center justify-center rounded-full border
+             bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+             shadow-sm transition-all duration-200 cursor-pointer" title="Fullscreen">
+      <lucide-icon [img]="isFullscreen() ? MinimizeIcon : MaximizeIcon" class="w-4 h-4"
+        [strokeWidth]="1.8"></lucide-icon>
+    </button>
 
     <!-- Notifications -->
-    <p-button
-      [text]="true"
-      [rounded]="true"
-      severity="secondary"
-      pTooltip="Notifications"
-      tooltipPosition="bottom"
-      class="relative"
-    >
-      <lucide-icon [img]="BellIcon" [size]="18" [strokeWidth]="1.8"></lucide-icon>
-      @if (notificationCount > 0) {
-        <p-badge [value]="notificationCount.toString()" severity="danger" class="absolute -top-0.5 -right-0.5" />
+    <div class="relative">
+      <button (click)="$event.stopPropagation(); togglePanel('notifications')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
+               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               shadow-sm transition-all duration-200 cursor-pointer" title="Notifications">
+        <lucide-icon [img]="BellIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
+        @if (notificationCount() > 0) {
+        <span
+          class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-white bg-red-500 rounded-full ring-2 ring-white">
+          {{ notificationCount() }}
+        </span>
+        }
+      </button>
+      <app-notifications-panel [isOpen]="showNotifications()" [notifications]="notifications"
+        [announcements]="announcements" (onClose)="showNotifications.set(false)"
+        (onUnreadCountChange)="notificationCount.set($event)"></app-notifications-panel>
+    </div>
+
+    <!-- Messages -->
+    <button (click)="$event.stopPropagation(); togglePanel('messages')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
+             bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+             shadow-sm transition-all duration-200 cursor-pointer" title="Resolution Board">
+      <lucide-icon [img]="MessageCircleIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
+      @if (messageCount() > 0) {
+      <span
+        class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-white bg-indigo-500 rounded-full ring-2 ring-white">
+        {{ messageCount() }}
+      </span>
       }
-    </p-button>
+    </button>
+    <app-messages-panel [isOpen]="showMessages()" [issues]="issues"
+      (onClose)="showMessages.set(false)"></app-messages-panel>
 
     <!-- Divider -->
-    <div class="w-px h-6 bg-surface-200 mx-1.5"></div>
+    <div class="w-px h-6 bg-gray-200 mx-1.5"></div>
 
     <!-- Profile -->
-    <button
-      class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-surface-50 transition-colors cursor-pointer"
-      pTooltip="Profile"
-      tooltipPosition="bottom"
-    >
-      <p-avatar
-        label="RA"
-        shape="circle"
-        [style]="{ 'background-color': '#ede9fe', color: '#7c3aed', 'font-size': '0.7rem', 'font-weight': '600' }"
-      />
-      <div class="hidden lg:flex flex-col items-start">
-        <span class="text-xs font-semibold text-surface-700 leading-tight">Rabbi Admin</span>
-        <span class="text-[10px] text-surface-400 leading-tight">Super Admin</span>
-      </div>
-    </button>
+    <div class="relative">
+      <button (click)="$event.stopPropagation(); togglePanel('profile')"
+        class="flex items-center gap-2 pl-1 pr-2 py-1 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+        title="Profile">
+        <div class="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center">
+          <span class="text-xs font-bold text-violet-600">{{ currentUser.name.charAt(0) }}</span>
+        </div>
+        <div class="hidden lg:flex flex-col items-start">
+          <span class="text-xs font-semibold text-gray-700 leading-tight">{{ currentUser.name }}</span>
+          <span class="text-[10px] text-gray-400 leading-tight">{{ currentUser.role }}</span>
+        </div>
+        <lucide-icon [img]="ChevronDownIcon" class="hidden lg:block w-3.5 h-3.5 text-gray-400"></lucide-icon>
+      </button>
+      <app-profile-panel [isOpen]="showProfile()" [user]="currentUser" [theme]="theme()"
+        (onClose)="showProfile.set(false)" (onThemeChange)="onThemeChange($event)"
+        (onLogout)="showProfile.set(false)"></app-profile-panel>
+    </div>
   </div>
 </header>
