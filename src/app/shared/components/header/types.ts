@@ -1,4 +1,4 @@
-export type ModuleId = 'hcm' | 'production' | 'administration' | 'projects';
+import { ModuleId } from '../sidebar/sidebar.types';
 
 export interface Tab {
     id: string;

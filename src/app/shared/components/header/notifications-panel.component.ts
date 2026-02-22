@@ -1,11 +1,11 @@
 import {
-    Component, Input, Output, EventEmitter,
-    ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, signal, computed
+  Component, Input, Output, EventEmitter,
+  ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, signal, computed
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-    LucideAngularModule, Check, Bell, Settings, Search, X, Archive,
-    BellOff, ShieldCheck, Megaphone, CheckCircle2
+  LucideAngularModule, Check, Bell, Settings, Search, X, Archive,
+  BellOff, ShieldCheck, Megaphone, CheckCircle2
 } from 'lucide-angular';
 import { AppNotification, Announcement } from './types';
 import { NotificationItemComponent } from './notification-item.component';
@@ -13,35 +13,35 @@ import { NotificationItemComponent } from './notification-item.component';
 type FilterTab = 'all' | 'unread' | 'actionable' | 'announcements';
 
 function getTimeGroup(timestamp: number): string {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const yesterdayStart = new Date(todayStart.getTime() - 86400000);
-    const now = Date.now();
-    if (timestamp >= todayStart.getTime()) return 'Today';
-    if (timestamp >= yesterdayStart.getTime()) return 'Yesterday';
-    if (now - timestamp < 7 * 86400000) return 'This Week';
-    return 'Earlier';
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+  const now = Date.now();
+  if (timestamp >= todayStart.getTime()) return 'Today';
+  if (timestamp >= yesterdayStart.getTime()) return 'Yesterday';
+  if (now - timestamp < 7 * 86400000) return 'This Week';
+  return 'Earlier';
 }
 
 function groupNotifications(notifications: AppNotification[]): { label: string; items: AppNotification[] }[] {
-    const order = ['Today', 'Yesterday', 'This Week', 'Earlier'];
-    const groups: Record<string, AppNotification[]> = {};
-    for (const n of notifications) {
-        const g = getTimeGroup(n.timestamp);
-        if (!groups[g]) groups[g] = [];
-        groups[g].push(n);
-    }
-    return order.filter(g => groups[g]?.length).map(label => ({
-        label, items: groups[label].sort((a, b) => b.timestamp - a.timestamp)
-    }));
+  const order = ['Today', 'Yesterday', 'This Week', 'Earlier'];
+  const groups: Record<string, AppNotification[]> = {};
+  for (const n of notifications) {
+    const g = getTimeGroup(n.timestamp);
+    if (!groups[g]) groups[g] = [];
+    groups[g].push(n);
+  }
+  return order.filter(g => groups[g]?.length).map(label => ({
+    label, items: groups[label].sort((a, b) => b.timestamp - a.timestamp)
+  }));
 }
 
 @Component({
-    selector: 'app-notifications-panel',
-    standalone: true,
-    imports: [FormsModule, LucideAngularModule, NotificationItemComponent],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'app-notifications-panel',
+  standalone: true,
+  imports: [FormsModule, LucideAngularModule, NotificationItemComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     @if (isOpen) {
       <div class="absolute top-full right-0 mt-2 w-[420px] max-h-[calc(100vh-80px)] rounded-xl border
                   border-gray-200 bg-white shadow-xl z-50 flex flex-col overflow-hidden origin-top-right">
@@ -105,7 +105,7 @@ function groupNotifications(notifications: AppNotification[]): { label: string; 
           }
 
           <!-- Tabs -->
-          <div class="flex items-center gap-0 px-4 overflow-x-auto">
+          <div class="flex items-center gap-0 overflow-x-auto">
             @for (tab of tabs; track tab.key) {
               <button
                 (click)="activeFilter = tab.key; filterNotifications()"
@@ -138,7 +138,7 @@ function groupNotifications(notifications: AppNotification[]): { label: string; 
         </div>
 
         <!-- Content -->
-        <div class="flex-1 overflow-y-auto min-h-0 bg-gray-50/30 custom-scrollbar">
+        <div class="flex-1 overflow-y-auto min-h-0 bg-gray-50/30">
           @if (activeFilter !== 'announcements') {
             @if (grouped.length === 0) {
               <div class="flex flex-col items-center justify-center py-16 px-8 text-center">
@@ -210,128 +210,124 @@ function groupNotifications(notifications: AppNotification[]): { label: string; 
       </div>
     }
   `,
-    styles: [`
+  styles: [`
     :host { display: contents; }
-    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
   `]
 })
 export class NotificationsPanelComponent implements OnInit, OnChanges {
-    @Input() isOpen = false;
-    @Input() notifications: AppNotification[] = [];
-    @Input() announcements: Announcement[] = [];
-    @Output() onClose = new EventEmitter<void>();
-    @Output() onUnreadCountChange = new EventEmitter<number>();
+  @Input() isOpen = false;
+  @Input() notifications: AppNotification[] = [];
+  @Input() announcements: Announcement[] = [];
+  @Output() onClose = new EventEmitter<void>();
+  @Output() onUnreadCountChange = new EventEmitter<number>();
 
-    private notificationsList: AppNotification[] = [];
-    activeFilter: FilterTab = 'all';
-    searchQuery = '';
-    readonly showSearch = signal(false);
-    expandedId: number | null = null;
-    grouped: { label: string; items: AppNotification[] }[] = [];
+  private notificationsList: AppNotification[] = [];
+  activeFilter: FilterTab = 'all';
+  searchQuery = '';
+  readonly showSearch = signal(false);
+  expandedId: number | null = null;
+  grouped: { label: string; items: AppNotification[] }[] = [];
 
-    readonly tabs: { key: FilterTab; label: string }[] = [
-        { key: 'all', label: 'All' }, { key: 'unread', label: 'Unread' },
-        { key: 'actionable', label: 'Actionable' }, { key: 'announcements', label: 'Announcements' }
-    ];
+  readonly tabs: { key: FilterTab; label: string }[] = [
+    { key: 'all', label: 'All' }, { key: 'unread', label: 'Unread' },
+    { key: 'actionable', label: 'Actionable' }, { key: 'announcements', label: 'Announcements' }
+  ];
 
-    readonly unreadCount = signal(0);
-    readonly counts = signal<Record<string, number>>({ all: 0, unread: 0, actionable: 0, announcements: 0 });
+  readonly unreadCount = signal(0);
+  readonly counts = signal<Record<string, number>>({ all: 0, unread: 0, actionable: 0, announcements: 0 });
 
-    readonly CheckIcon = Check;
-    readonly BellIcon = Bell;
-    readonly SettingsIcon = Settings;
-    readonly SearchIcon = Search;
-    readonly XIcon = X;
-    readonly ArchiveIcon = Archive;
-    readonly BellOffIcon = BellOff;
-    readonly ShieldCheckIcon = ShieldCheck;
-    readonly MegaphoneIcon = Megaphone;
-    readonly CheckCircle2Icon = CheckCircle2;
+  readonly CheckIcon = Check;
+  readonly BellIcon = Bell;
+  readonly SettingsIcon = Settings;
+  readonly SearchIcon = Search;
+  readonly XIcon = X;
+  readonly ArchiveIcon = Archive;
+  readonly BellOffIcon = BellOff;
+  readonly ShieldCheckIcon = ShieldCheck;
+  readonly MegaphoneIcon = Megaphone;
+  readonly CheckCircle2Icon = CheckCircle2;
 
-    ngOnInit() {
-        this.notificationsList = [...this.notifications];
-        this.updateCounts();
-        this.filterNotifications();
-    }
+  ngOnInit() {
+    this.notificationsList = [...this.notifications];
+    this.updateCounts();
+    this.filterNotifications();
+  }
 
-    ngOnChanges(changes: SimpleChanges) {
-        if (changes['notifications'] && !changes['notifications'].firstChange) {
-            this.notificationsList = [...this.notifications];
-            this.updateCounts();
-            this.filterNotifications();
-        }
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['notifications'] && !changes['notifications'].firstChange) {
+      this.notificationsList = [...this.notifications];
+      this.updateCounts();
+      this.filterNotifications();
     }
+  }
 
-    private updateCounts() {
-        const active = this.notificationsList.filter(n => !n.archived);
-        const c = {
-            all: active.length,
-            unread: active.filter(n => !n.read).length,
-            actionable: active.filter(n => n.actionable && !n.actionTaken).length,
-            announcements: this.announcements.length
-        };
-        this.counts.set(c);
-        this.unreadCount.set(c.unread);
-        this.onUnreadCountChange.emit(c.unread);
-    }
+  private updateCounts() {
+    const active = this.notificationsList.filter(n => !n.archived);
+    const c = {
+      all: active.length,
+      unread: active.filter(n => !n.read).length,
+      actionable: active.filter(n => n.actionable && !n.actionTaken).length,
+      announcements: this.announcements.length
+    };
+    this.counts.set(c);
+    this.unreadCount.set(c.unread);
+    this.onUnreadCountChange.emit(c.unread);
+  }
 
-    filterNotifications() {
-        let list = this.notificationsList.filter(n => !n.archived);
-        if (this.activeFilter === 'unread') list = list.filter(n => !n.read);
-        if (this.activeFilter === 'actionable') list = list.filter(n => n.actionable && !n.actionTaken);
-        if (this.searchQuery.trim()) {
-            const q = this.searchQuery.toLowerCase();
-            list = list.filter(n =>
-                n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q) || n.source?.toLowerCase().includes(q)
-            );
-        }
-        const pinned = list.filter(n => n.pinned);
-        const unpinned = list.filter(n => !n.pinned);
-        const pinnedGroup = pinned.length ? [{ label: 'Pinned', items: pinned }] : [];
-        this.grouped = [...pinnedGroup, ...groupNotifications(unpinned)];
+  filterNotifications() {
+    let list = this.notificationsList.filter(n => !n.archived);
+    if (this.activeFilter === 'unread') list = list.filter(n => !n.read);
+    if (this.activeFilter === 'actionable') list = list.filter(n => n.actionable && !n.actionTaken);
+    if (this.searchQuery.trim()) {
+      const q = this.searchQuery.toLowerCase();
+      list = list.filter(n =>
+        n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q) || n.source?.toLowerCase().includes(q)
+      );
     }
+    const pinned = list.filter(n => n.pinned);
+    const unpinned = list.filter(n => !n.pinned);
+    const pinnedGroup = pinned.length ? [{ label: 'Pinned', items: pinned }] : [];
+    this.grouped = [...pinnedGroup, ...groupNotifications(unpinned)];
+  }
 
-    markAsRead(id: number) { this.mutate(id, n => ({ ...n, read: true })); }
-    markAsUnread(id: number) { this.mutate(id, n => ({ ...n, read: false })); }
-    togglePin(id: number) { this.mutate(id, n => ({ ...n, pinned: !n.pinned })); }
-    archiveNotification(id: number) { this.mutate(id, n => ({ ...n, archived: true, read: true })); }
-    deleteNotification(id: number) {
-        this.notificationsList = this.notificationsList.filter(n => n.id !== id);
-        this.updateCounts(); this.filterNotifications();
-    }
-    markAllAsRead() {
-        this.notificationsList = this.notificationsList.map(n => ({ ...n, read: true }));
-        this.updateCounts(); this.filterNotifications();
-    }
-    handleAction(id: number, action: 'approved' | 'rejected') {
-        this.mutate(id, n => ({ ...n, actionTaken: action, read: true }));
-        this.expandedId = null;
-    }
+  markAsRead(id: number) { this.mutate(id, n => ({ ...n, read: true })); }
+  markAsUnread(id: number) { this.mutate(id, n => ({ ...n, read: false })); }
+  togglePin(id: number) { this.mutate(id, n => ({ ...n, pinned: !n.pinned })); }
+  archiveNotification(id: number) { this.mutate(id, n => ({ ...n, archived: true, read: true })); }
+  deleteNotification(id: number) {
+    this.notificationsList = this.notificationsList.filter(n => n.id !== id);
+    this.updateCounts(); this.filterNotifications();
+  }
+  markAllAsRead() {
+    this.notificationsList = this.notificationsList.map(n => ({ ...n, read: true }));
+    this.updateCounts(); this.filterNotifications();
+  }
+  handleAction(id: number, action: 'approved' | 'rejected') {
+    this.mutate(id, n => ({ ...n, actionTaken: action, read: true }));
+    this.expandedId = null;
+  }
 
-    private mutate(id: number, fn: (n: AppNotification) => AppNotification) {
-        this.notificationsList = this.notificationsList.map(n => n.id === id ? fn(n) : n);
-        this.updateCounts(); this.filterNotifications();
-    }
+  private mutate(id: number, fn: (n: AppNotification) => AppNotification) {
+    this.notificationsList = this.notificationsList.map(n => n.id === id ? fn(n) : n);
+    this.updateCounts(); this.filterNotifications();
+  }
 
-    getEmptyIcon() {
-        if (this.searchQuery) return this.SearchIcon;
-        if (this.activeFilter === 'unread') return this.CheckCircle2Icon;
-        if (this.activeFilter === 'actionable') return this.ShieldCheckIcon;
-        return this.BellIcon;
-    }
-    getEmptyTitle(): string {
-        if (this.searchQuery) return 'No results found';
-        if (this.activeFilter === 'unread') return 'All caught up!';
-        if (this.activeFilter === 'actionable') return 'No pending actions';
-        return 'No notifications';
-    }
-    getEmptyDesc(): string {
-        if (this.searchQuery) return `No notifications match "${this.searchQuery}".`;
-        if (this.activeFilter === 'unread') return 'You have no unread notifications.';
-        if (this.activeFilter === 'actionable') return 'All actionable items have been addressed.';
-        return "We'll notify you when something needs your attention.";
-    }
+  getEmptyIcon() {
+    if (this.searchQuery) return this.SearchIcon;
+    if (this.activeFilter === 'unread') return this.CheckCircle2Icon;
+    if (this.activeFilter === 'actionable') return this.ShieldCheckIcon;
+    return this.BellIcon;
+  }
+  getEmptyTitle(): string {
+    if (this.searchQuery) return 'No results found';
+    if (this.activeFilter === 'unread') return 'All caught up!';
+    if (this.activeFilter === 'actionable') return 'No pending actions';
+    return 'No notifications';
+  }
+  getEmptyDesc(): string {
+    if (this.searchQuery) return `No notifications match "${this.searchQuery}".`;
+    if (this.activeFilter === 'unread') return 'You have no unread notifications.';
+    if (this.activeFilter === 'actionable') return 'All actionable items have been addressed.';
+    return "We'll notify you when something needs your attention.";
+  }
 }

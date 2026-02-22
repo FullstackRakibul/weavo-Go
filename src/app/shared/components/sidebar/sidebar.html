@@ -24,7 +24,7 @@
                   class="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/30 mb-1">
                   Available Actions
                 </div>
-                <div class="max-h-[200px] overflow-y-auto custom-scrollbar">
+                <div class="max-h-[200px] overflow-y-auto">
                   @if (availableActions().length > 0) {
                   @for (action of availableActions(); track action.id) {
                   <button (click)="handleAddAction(action)"
@@ -152,7 +152,7 @@
       <div
         class="absolute left-0 top-full mt-2 w-[calc(100%-8px)] mx-1 bg-background/95 backdrop-blur-xl border border-border/60 shadow-xl rounded-xl z-40 overflow-hidden origin-top"
         (click)="$event.stopPropagation()">
-        <div class="flex flex-col max-h-[55vh] overflow-y-auto custom-scrollbar py-1">
+        <div class="flex flex-col max-h-[55vh] overflow-y-auto py-1">
           @for (module of MODULES; track module.id) {
           <button (click)="selectModule(module.id)" [class]="'flex items-center gap-3 w-full px-3 py-2.5 text-left transition-all border-l-[3px] mx-1 rounded-r-md my-0.5 cursor-pointer ' +
                   (activeModule === module.id

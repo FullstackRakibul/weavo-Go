@@ -2,15 +2,7 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from 
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, ArrowRight, Box } from 'lucide-angular';
 
-/**
- * Module Interface
- */
-export interface Module {
-  id: string;
-  label: string;
-  description: string;
-  icon?: any;
-}
+import { Module } from '../sidebar/sidebar.types';
 
 /**
  * ModuleCardComponent

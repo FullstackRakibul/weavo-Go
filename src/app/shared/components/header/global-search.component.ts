@@ -1,32 +1,34 @@
 import {
-    Component, ElementRef, EventEmitter, Input, Output,
-    HostListener, ViewChild, ChangeDetectionStrategy, signal
+  Component, ElementRef, EventEmitter, Input, Output,
+  HostListener, ViewChild, ChangeDetectionStrategy, signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-    LucideAngularModule, Search, Command, X, ArrowRight,
-    LayoutGrid, FileText, ChevronRight
+  LucideAngularModule, Search, Command, X, ArrowRight,
+  LayoutGrid, FileText, ChevronRight
 } from 'lucide-angular';
-import { Module, ModuleId, Tab } from './types';
+import { Module, Tab } from './types';
+import { ModuleId } from '../sidebar/sidebar.types';
 
 const SEARCHABLE_PAGES: Tab[] = [
-    { id: 'tab-dashboard', title: 'Dashboard', description: 'Attendance & Leave Overview', breadcrumbs: ['HCM', 'Dashboard'], moduleId: 'hcm' },
-    { id: 'tab-employee-db', title: 'Employee Database', description: 'Manage Employee Records', breadcrumbs: ['HCM', 'Employees'], moduleId: 'hcm' },
-    { id: 'tab-approvals', title: 'Approvals', description: 'Pending Request Approvals', breadcrumbs: ['HCM', 'Approvals'], moduleId: 'hcm' },
-    { id: 'tab-task-manager', title: 'Task Manager', description: 'Track & Manage Tasks', breadcrumbs: ['Project', 'Tasks'], moduleId: 'production' },
-    { id: 'tab-performance', title: 'Performance', description: 'Employee Performance Metrics', breadcrumbs: ['HCM', 'Performance'], moduleId: 'hcm' },
-    { id: 'tab-roles', title: 'Roles & Permissions', description: 'Manage User Roles', breadcrumbs: ['Admin', 'Roles'], moduleId: 'administration' },
-    { id: 'tab-users', title: 'Users', description: 'System User Management', breadcrumbs: ['Admin', 'Users'], moduleId: 'administration' },
-    { id: 'tab-audit-logs', title: 'Audit Logs', description: 'System Activity Logs', breadcrumbs: ['Admin', 'Security', 'Logs'], moduleId: 'administration' },
-    { id: 'tab-active-sessions', title: 'Active Sessions', description: 'Manage Active User Sessions', breadcrumbs: ['Admin', 'Security', 'Sessions'], moduleId: 'administration' },
+  { id: 'tab-dashboard', title: 'Dashboard', description: 'Attendance & Leave Overview', breadcrumbs: ['HCM', 'Dashboard'], moduleId: 'hcm' },
+  { id: 'tab-employee-db', title: 'Employee Database', description: 'Manage Employee Records', breadcrumbs: ['HCM', 'Employees'], moduleId: 'hcm' },
+  { id: 'tab-approvals', title: 'Approvals', description: 'Pending Request Approvals', breadcrumbs: ['HCM', 'Approvals'], moduleId: 'hcm' },
+  { id: 'tab-task-manager', title: 'Task Manager', description: 'Track & Manage Tasks', breadcrumbs: ['Project', 'Tasks'], moduleId: 'production' },
+  { id: 'tab-performance', title: 'Performance', description: 'Employee Performance Metrics', breadcrumbs: ['HCM', 'Performance'], moduleId: 'hcm' },
+  { id: 'tab-roles', title: 'Roles & Permissions', description: 'Manage User Roles', breadcrumbs: ['Admin', 'Roles'], moduleId: 'administration' },
+  { id: 'tab-users', title: 'Users', description: 'System User Management', breadcrumbs: ['Admin', 'Users'], moduleId: 'administration' },
+  { id: 'tab-audit-logs', title: 'Audit Logs', description: 'System Activity Logs', breadcrumbs: ['Admin', 'Security', 'Logs'], moduleId: 'administration' },
+  { id: 'tab-active-sessions', title: 'Active Sessions', description: 'Manage Active User Sessions', breadcrumbs: ['Admin', 'Security', 'Sessions'], moduleId: 'administration' },
+
 ];
 
 @Component({
-    selector: 'app-global-search',
-    standalone: true,
-    imports: [FormsModule, LucideAngularModule],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'app-global-search',
+  standalone: true,
+  imports: [FormsModule, LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <!-- Trigger Button -->
     <button
       (click)="openSearch()"
@@ -156,89 +158,89 @@ const SEARCHABLE_PAGES: Tab[] = [
       </div>
     }
   `,
-    styles: [`:host { display: contents; }`]
+  styles: [`:host { display: contents; }`]
 })
 export class GlobalSearchComponent {
-    @Input() modules: Module[] = [];
-    @Output() onModuleChange = new EventEmitter<ModuleId>();
-    @Output() onAddTab = new EventEmitter<Tab>();
+  @Input() modules: Module[] = [];
+  @Output() onModuleChange = new EventEmitter<ModuleId>();
+  @Output() onAddTab = new EventEmitter<Tab>();
 
-    @ViewChild('inputRef') inputRef!: ElementRef<HTMLInputElement>;
-    @ViewChild('modalRef') modalRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('inputRef') inputRef!: ElementRef<HTMLInputElement>;
+  @ViewChild('modalRef') modalRef!: ElementRef<HTMLDivElement>;
 
-    readonly isOpen = signal(false);
-    query = '';
-    filteredModules: Module[] = [];
-    filteredPages: Tab[] = [];
+  readonly isOpen = signal(false);
+  query = '';
+  filteredModules: Module[] = [];
+  filteredPages: Tab[] = [];
 
-    readonly SearchIcon = Search;
-    readonly CommandIcon = Command;
-    readonly XIcon = X;
-    readonly ArrowRightIcon = ArrowRight;
-    readonly LayoutGridIcon = LayoutGrid;
-    readonly FileTextIcon = FileText;
-    readonly ChevronRightIcon = ChevronRight;
+  readonly SearchIcon = Search;
+  readonly CommandIcon = Command;
+  readonly XIcon = X;
+  readonly ArrowRightIcon = ArrowRight;
+  readonly LayoutGridIcon = LayoutGrid;
+  readonly FileTextIcon = FileText;
+  readonly ChevronRightIcon = ChevronRight;
 
-    @HostListener('window:keydown', ['$event'])
-    handleKeyDown(event: KeyboardEvent) {
-        if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
-            event.preventDefault();
-            if (this.isOpen()) {
-                this.closeSearch();
-            } else {
-                this.openSearch();
-            }
-        }
-        if (event.key === 'Escape' && this.isOpen()) {
-            this.closeSearch();
-        }
-    }
-
-    @HostListener('document:mousedown', ['$event'])
-    handleClickOutside(event: MouseEvent) {
-        if (this.isOpen() && this.modalRef && !this.modalRef.nativeElement.contains(event.target as Node)) {
-            this.closeSearch();
-        }
-    }
-
-    openSearch() {
-        this.isOpen.set(true);
-        setTimeout(() => this.inputRef?.nativeElement?.focus(), 50);
-    }
-
-    closeSearch() {
-        this.isOpen.set(false);
-        this.query = '';
-        this.filteredModules = [];
-        this.filteredPages = [];
-    }
-
-    onQueryChange() {
-        if (!this.query) {
-            this.filteredModules = [];
-            this.filteredPages = [];
-            return;
-        }
-        const q = this.query.toLowerCase();
-        this.filteredModules = this.modules.filter(m =>
-            m.label.toLowerCase().includes(q) || m.description?.toLowerCase().includes(q)
-        );
-        this.filteredPages = SEARCHABLE_PAGES.filter(p =>
-            p.title.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)
-        );
-    }
-
-    get hasResults(): boolean {
-        return this.filteredModules.length > 0 || this.filteredPages.length > 0;
-    }
-
-    selectModule(moduleId: ModuleId) {
-        this.onModuleChange.emit(moduleId);
+  @HostListener('window:keydown', ['$event'])
+  handleKeyDown(event: KeyboardEvent) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+      event.preventDefault();
+      if (this.isOpen()) {
         this.closeSearch();
+      } else {
+        this.openSearch();
+      }
     }
+    if (event.key === 'Escape' && this.isOpen()) {
+      this.closeSearch();
+    }
+  }
 
-    selectPage(tab: Tab) {
-        this.onAddTab.emit(tab);
-        this.closeSearch();
+  @HostListener('document:mousedown', ['$event'])
+  handleClickOutside(event: MouseEvent) {
+    if (this.isOpen() && this.modalRef && !this.modalRef.nativeElement.contains(event.target as Node)) {
+      this.closeSearch();
     }
+  }
+
+  openSearch() {
+    this.isOpen.set(true);
+    setTimeout(() => this.inputRef?.nativeElement?.focus(), 50);
+  }
+
+  closeSearch() {
+    this.isOpen.set(false);
+    this.query = '';
+    this.filteredModules = [];
+    this.filteredPages = [];
+  }
+
+  onQueryChange() {
+    if (!this.query) {
+      this.filteredModules = [];
+      this.filteredPages = [];
+      return;
+    }
+    const q = this.query.toLowerCase();
+    this.filteredModules = this.modules.filter(m =>
+      m.label.toLowerCase().includes(q) || m.description?.toLowerCase().includes(q)
+    );
+    this.filteredPages = SEARCHABLE_PAGES.filter(p =>
+      p.title.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)
+    );
+  }
+
+  get hasResults(): boolean {
+    return this.filteredModules.length > 0 || this.filteredPages.length > 0;
+  }
+
+  selectModule(moduleId: ModuleId) {
+    this.onModuleChange.emit(moduleId);
+    this.closeSearch();
+  }
+
+  selectPage(tab: Tab) {
+    this.onAddTab.emit(tab);
+    this.closeSearch();
+  }
 }

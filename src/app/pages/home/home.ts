@@ -8,12 +8,7 @@ import { SystemStatusModalComponent } from '../../shared/components/system-statu
 import { FeatureCardComponent } from '../../shared/components/feature-card/feature-card.component';
 import { ModuleCardComponent } from '../../shared/components/module-card/module-card.component';
 
-export interface Module {
-  id: string;
-  label: string;
-  description: string;
-  icon?: any; // Lucide icon type
-}
+import { Module, ModuleId } from '../../shared/components/sidebar/sidebar.types';
 
 @Component({
   selector: 'app-home',
@@ -26,7 +21,7 @@ export interface Module {
     ModuleCardComponent
   ],
   templateUrl: './home.html',
-  styleUrls: ['./home.css'],
+  styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent {

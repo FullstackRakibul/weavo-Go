@@ -278,4 +278,10 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
             ]
         },
     ],
+    projects: [
+        { id: 'projects-overview', label: 'Overview & Features', description: 'Projects module capabilities', icon: BookOpen },
+        { id: 'project-dashboard', label: 'Project Dashboard', description: 'Project overview and metrics', icon: BarChart3 },
+        { id: 'project-list', label: 'Project List', description: 'List of all projects', icon: FileText },
+        { id: 'project-details', label: 'Project Details', description: 'Detailed project information', icon: FileText },
+    ],
 };

@@ -11,7 +11,9 @@ export type ModuleId =
     | 'sales'
     | 'compliance'
     | 'administration'
+    | 'projects'
     | 'mis';
+
 
 export interface Module {
     id: ModuleId;

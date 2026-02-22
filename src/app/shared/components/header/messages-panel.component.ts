@@ -1,20 +1,20 @@
 import {
-    Component, Input, Output, EventEmitter, ViewChild, ElementRef,
-    ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, AfterViewChecked
+  Component, Input, Output, EventEmitter, ViewChild, ElementRef,
+  ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, AfterViewChecked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-    LucideAngularModule, Search, Send, Paperclip, Mic, X,
-    User, AlertCircle, CheckCircle2, ArrowLeft, ShieldAlert
+  LucideAngularModule, Search, Send, Paperclip, Mic, X,
+  User, AlertCircle, CheckCircle2, ArrowLeft, ShieldAlert
 } from 'lucide-angular';
 import { IssueTopic, Comment } from './types';
 
 @Component({
-    selector: 'app-messages-panel',
-    standalone: true,
-    imports: [FormsModule, LucideAngularModule],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'app-messages-panel',
+  standalone: true,
+  imports: [FormsModule, LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <!-- Backdrop -->
     @if (isOpen) {
       <div class="fixed inset-0 bg-black/20 backdrop-blur-sm z-[40]" (click)="onClose.emit()"></div>
@@ -70,7 +70,7 @@ import { IssueTopic, Comment } from './types';
             </div>
 
             <!-- Issue List -->
-            <div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2">
+            <div class="flex-1 overflow-y-auto p-2 space-y-2">
               @if (filteredIssues.length > 0) {
                 @for (issue of filteredIssues; track issue.id) {
                   <div (click)="activeIssue = issue"
@@ -144,7 +144,7 @@ import { IssueTopic, Comment } from './types';
             </div>
 
             <!-- Chat Area -->
-            <div class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
               <div class="flex justify-center my-4">
                 <div class="bg-white text-[10px] px-4 py-2 rounded-lg shadow-sm text-center border border-gray-200 max-w-[80%]">
                   <p class="font-medium text-gray-700 mb-1">Topic: {{ activeIssue?.title }}</p>
@@ -220,100 +220,97 @@ import { IssueTopic, Comment } from './types';
       </div>
     }
   `,
-    styles: [`
+  styles: [`
     :host { display: contents; }
-    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
   `]
 })
 export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewChecked {
-    @Input() isOpen = false;
-    @Input() issues: IssueTopic[] = [];
-    @Output() onClose = new EventEmitter<void>();
+  @Input() isOpen = false;
+  @Input() issues: IssueTopic[] = [];
+  @Output() onClose = new EventEmitter<void>();
 
-    @ViewChild('messagesEndRef') messagesEndRef!: ElementRef;
+  @ViewChild('messagesEndRef') messagesEndRef!: ElementRef;
 
-    issuesList: IssueTopic[] = [];
-    activeIssue: IssueTopic | null = null;
-    inputText = '';
-    searchText = '';
-    filter: 'active' | 'resolved' = 'active';
-    filteredIssues: IssueTopic[] = [];
+  issuesList: IssueTopic[] = [];
+  activeIssue: IssueTopic | null = null;
+  inputText = '';
+  searchText = '';
+  filter: 'active' | 'resolved' = 'active';
+  filteredIssues: IssueTopic[] = [];
 
-    readonly SearchIcon = Search;
-    readonly SendIcon = Send;
-    readonly PaperclipIcon = Paperclip;
-    readonly MicIcon = Mic;
-    readonly XIcon = X;
-    readonly UserIcon = User;
-    readonly AlertCircleIcon = AlertCircle;
-    readonly CheckCircle2Icon = CheckCircle2;
-    readonly ArrowLeftIcon = ArrowLeft;
-    readonly ShieldAlertIcon = ShieldAlert;
+  readonly SearchIcon = Search;
+  readonly SendIcon = Send;
+  readonly PaperclipIcon = Paperclip;
+  readonly MicIcon = Mic;
+  readonly XIcon = X;
+  readonly UserIcon = User;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly CheckCircle2Icon = CheckCircle2;
+  readonly ArrowLeftIcon = ArrowLeft;
+  readonly ShieldAlertIcon = ShieldAlert;
 
-    ngOnInit() {
-        this.issuesList = [...this.issues];
-        this.filterIssues();
+  ngOnInit() {
+    this.issuesList = [...this.issues];
+    this.filterIssues();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['issues'] && !changes['issues'].firstChange) {
+      this.issuesList = [...this.issues];
+      this.filterIssues();
     }
+  }
 
-    ngOnChanges(changes: SimpleChanges) {
-        if (changes['issues'] && !changes['issues'].firstChange) {
-            this.issuesList = [...this.issues];
-            this.filterIssues();
-        }
-    }
+  ngAfterViewChecked() {
+    this.messagesEndRef?.nativeElement?.scrollIntoView({ behavior: 'smooth' });
+  }
 
-    ngAfterViewChecked() {
-        this.messagesEndRef?.nativeElement?.scrollIntoView({ behavior: 'smooth' });
-    }
+  filterIssues() {
+    this.filteredIssues = this.issuesList.filter(issue => {
+      const matchesSearch = issue.orderId.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        issue.title.toLowerCase().includes(this.searchText.toLowerCase());
+      return matchesSearch && issue.status === this.filter;
+    });
+  }
 
-    filterIssues() {
-        this.filteredIssues = this.issuesList.filter(issue => {
-            const matchesSearch = issue.orderId.toLowerCase().includes(this.searchText.toLowerCase()) ||
-                issue.title.toLowerCase().includes(this.searchText.toLowerCase());
-            return matchesSearch && issue.status === this.filter;
-        });
-    }
+  handleSendMessage() {
+    if (!this.inputText.trim() || !this.activeIssue) return;
+    const newComment: Comment = {
+      id: Date.now(), author: 'You', role: 'user',
+      content: this.inputText,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    const updated = {
+      ...this.activeIssue,
+      comments: [...this.activeIssue.comments, newComment],
+      lastUpdate: 'Just now'
+    };
+    this.issuesList = this.issuesList.map(i => i.id === this.activeIssue!.id ? updated : i);
+    this.activeIssue = updated;
+    this.inputText = '';
+  }
 
-    handleSendMessage() {
-        if (!this.inputText.trim() || !this.activeIssue) return;
-        const newComment: Comment = {
-            id: Date.now(), author: 'You', role: 'user',
-            content: this.inputText,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-        const updated = {
-            ...this.activeIssue,
-            comments: [...this.activeIssue.comments, newComment],
-            lastUpdate: 'Just now'
-        };
-        this.issuesList = this.issuesList.map(i => i.id === this.activeIssue!.id ? updated : i);
-        this.activeIssue = updated;
-        this.inputText = '';
-    }
+  handleResolveIssue() {
+    if (!this.activeIssue) return;
+    const resolveComment: Comment = {
+      id: Date.now(), author: 'System', role: 'system',
+      content: 'Issue marked as RESOLVED. Order execution resumed.',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+    const updated: IssueTopic = {
+      ...this.activeIssue, status: 'resolved',
+      comments: [...this.activeIssue.comments, resolveComment], lastUpdate: 'Just now'
+    };
+    this.issuesList = this.issuesList.map(i => i.id === this.activeIssue!.id ? updated : i);
+    this.activeIssue = updated;
+  }
 
-    handleResolveIssue() {
-        if (!this.activeIssue) return;
-        const resolveComment: Comment = {
-            id: Date.now(), author: 'System', role: 'system',
-            content: 'Issue marked as RESOLVED. Order execution resumed.',
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        };
-        const updated: IssueTopic = {
-            ...this.activeIssue, status: 'resolved',
-            comments: [...this.activeIssue.comments, resolveComment], lastUpdate: 'Just now'
-        };
-        this.issuesList = this.issuesList.map(i => i.id === this.activeIssue!.id ? updated : i);
-        this.activeIssue = updated;
-    }
-
-    getPriorityColor(priority: string): string {
-        const map: Record<string, string> = {
-            high: 'text-red-600 bg-red-50 border-red-200',
-            medium: 'text-amber-600 bg-amber-50 border-amber-200',
-            low: 'text-blue-600 bg-blue-50 border-blue-200'
-        };
-        return map[priority] || 'text-gray-600 bg-gray-50 border-gray-200';
-    }
+  getPriorityColor(priority: string): string {
+    const map: Record<string, string> = {
+      high: 'text-red-600 bg-red-50 border-red-200',
+      medium: 'text-amber-600 bg-amber-50 border-amber-200',
+      low: 'text-blue-600 bg-blue-50 border-blue-200'
+    };
+    return map[priority] || 'text-gray-600 bg-gray-50 border-gray-200';
+  }
 }
