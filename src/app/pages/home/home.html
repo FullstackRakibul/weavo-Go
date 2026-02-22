@@ -1,73 +1,92 @@
-<div class="max-w-4xl mx-auto py-8 px-1">
-  <!-- Hero Section -->
-  <section class="mb-10">
-    <!-- Version Badge -->
-    <p-tag
-      severity="success"
-      [rounded]="true"
-      class="mb-6 inline-block"
-    >
-      <div class="flex items-center gap-2">
-        <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
-        <span class="text-xs font-medium">v1.0.0 beta preview</span>
+<div class="flex-1 overflow-y-auto bg-background animate-in fade-in duration-500">
+  <!-- System Status Modal -->
+  <app-system-status-modal 
+    [isOpen]="isSystemStatusOpen()" 
+    (onClose)="closeSystemStatus()">
+  </app-system-status-modal>
+  
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 py-8 sm:px-6 sm:py-12 md:py-16 space-y-12 sm:space-y-16">
+    
+    <!-- Hero Section -->
+    <div class="space-y-6 max-w-3xl">
+      <div class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted">
+        <span class="flex h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        v2.0 Beta Live
       </div>
-    </p-tag>
-
-    <!-- Heading -->
-    <h1 class="text-4xl md:text-5xl font-bold text-surface-900 leading-tight tracking-tight mb-5">
-      Welcome to WeavoGo
-    </h1>
-
-    <!-- Description -->
-    <p class="text-base text-surface-500 leading-relaxed max-w-xl mb-8">
-      The next-generation Enterprise Resource Planning platform for modern apparel
-      manufacturing. Streamline operations from merchandising to production with real-time insights.
-    </p>
-
-    <!-- Action Buttons -->
-    <div class="flex flex-wrap gap-3">
-      <p-button label="Documentation" severity="contrast" [rounded]="true">
-        <lucide-icon [img]="FileTextIcon" [size]="16"></lucide-icon>
-      </p-button>
-      <p-button label="System Status" severity="secondary" [rounded]="true" [outlined]="true">
-        <lucide-icon [img]="ActivityIcon" [size]="16"></lucide-icon>
-      </p-button>
-    </div>
-  </section>
-
-  <!-- Feature Cards -->
-  <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <!-- Integrated Modules -->
-    <div class="bg-white border border-surface-200 rounded-2xl p-6 hover:shadow-lg hover:border-surface-300 hover:-translate-y-0.5 transition-all duration-250 group cursor-pointer">
-      <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-5 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
-        <lucide-icon [img]="GlobeIcon" [size]="22" [strokeWidth]="1.6"></lucide-icon>
+      
+      <div class="space-y-4">
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-[1.1]">
+          Welcome to <span class="text-primary">WeavoGo</span>
+        </h1>
+        <p class="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl">
+          The next-generation Enterprise Resource Planning platform for modern apparel manufacturing. 
+          Streamline operations from merchandising to production with real-time insights.
+        </p>
       </div>
-      <h3 class="text-sm font-semibold text-surface-800 mb-2">Integrated Modules</h3>
-      <p class="text-xs text-surface-400 leading-relaxed">
-        Seamlessly connected workflows across all departments, ensuring data consistency.
-      </p>
+      
+      <div class="flex flex-col sm:flex-row gap-3 pt-2">
+        <button 
+          (click)="onOpenDocumentation.emit()"
+          class="h-11 inline-flex items-center justify-center rounded-lg bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+          <lucide-icon [img]="FileTextIcon" class="mr-2 h-4 w-4"></lucide-icon>
+          Documentation
+        </button>
+        <button 
+          (click)="openSystemStatus()"
+          class="h-11 inline-flex items-center justify-center rounded-lg border border-input bg-background px-8 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50">
+          <lucide-icon [img]="ActivityIcon" class="mr-2 h-4 w-4 text-muted-foreground"></lucide-icon>
+          System Status
+        </button>
+      </div>
     </div>
 
-    <!-- Enterprise Security -->
-    <div class="bg-white border border-surface-200 rounded-2xl p-6 hover:shadow-lg hover:border-surface-300 hover:-translate-y-0.5 transition-all duration-250 group cursor-pointer">
-      <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-5 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-        <lucide-icon [img]="ShieldCheckIcon" [size]="22" [strokeWidth]="1.6"></lucide-icon>
-      </div>
-      <h3 class="text-sm font-semibold text-surface-800 mb-2">Enterprise Security</h3>
-      <p class="text-xs text-surface-400 leading-relaxed">
-        Role-based access control and comprehensive audit logs keep your data secure.
-      </p>
+    <!-- Features Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <app-feature-card
+        [icon]="LayersIcon"
+        title="Integrated Modules"
+        description="Seamlessly connected workflows across all departments, ensuring data consistency."
+      ></app-feature-card>
+      <app-feature-card
+        [icon]="ShieldCheckIcon"
+        title="Enterprise Security"
+        description="Role-based access control and comprehensive audit logs keep your data secure."
+      ></app-feature-card>
+      <app-feature-card
+        [icon]="LayoutGridIcon"
+        title="Modern Interface"
+        description="A clean, responsive design optimized for productivity on all devices."
+      ></app-feature-card>
     </div>
 
-    <!-- Modern Interface -->
-    <div class="bg-white border border-surface-200 rounded-2xl p-6 hover:shadow-lg hover:border-surface-300 hover:-translate-y-0.5 transition-all duration-250 group cursor-pointer">
-      <div class="w-11 h-11 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center mb-5 text-violet-600 group-hover:bg-violet-600 group-hover:text-white transition-colors">
-        <lucide-icon [img]="LayoutGridIcon" [size]="22" [strokeWidth]="1.6"></lucide-icon>
+    <!-- Modules Access Section -->
+    <div id="home-modules-section" class="space-y-6">
+      <div class="flex items-center justify-between border-b border-border-subtle pb-4">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-foreground">Your Modules</h2>
+          <p class="text-sm text-muted-foreground mt-1">Select a module to launch</p>
+        </div>
+        <span class="hidden sm:inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+          {{ modules.length }} Available
+        </span>
       </div>
-      <h3 class="text-sm font-semibold text-surface-800 mb-2">Modern Interface</h3>
-      <p class="text-xs text-surface-400 leading-relaxed">
-        A clean, responsive design optimized for productivity on all devices.
-      </p>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <app-module-card
+          *ngFor="let module of modules"
+          [module]="module"
+          (onSelect)="onModuleSelect.emit($event)">
+        </app-module-card>
+        
+        <!-- Empty State -->
+        <div *ngIf="modules.length === 0" class="col-span-full py-12 text-center rounded-xl border border-dashed border-border-subtle bg-muted/10">
+          <lucide-icon [img]="BoxIcon" class="h-10 w-10 mx-auto text-muted-foreground/50 mb-3"></lucide-icon>
+          <h3 class="text-sm font-medium text-foreground">No modules assigned</h3>
+          <p class="text-xs text-muted-foreground mt-1">Contact your administrator to request access.</p>
+        </div>
+      </div>
     </div>
-  </section>
+
+  </div>
 </div>

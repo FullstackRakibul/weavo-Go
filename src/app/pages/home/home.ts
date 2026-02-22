@@ -1,31 +1,56 @@
-import { Component } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule,
-  FileTextIcon,
-  ActivityIcon,
-  GlobeIcon,
-  ShieldCheckIcon,
-  LayoutGridIcon,
-  ZapIcon,
-  ArrowRightIcon,
+  FileText, Activity, Layers, LayoutGrid, ShieldCheck, Box, ArrowRight
 } from 'lucide-angular';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
+import { SystemStatusModalComponent } from '../../shared/components/system-status-modal/system-status-modal.component';
+import { FeatureCardComponent } from '../../shared/components/feature-card/feature-card.component';
+import { ModuleCardComponent } from '../../shared/components/module-card/module-card.component';
+
+export interface Module {
+  id: string;
+  label: string;
+  description: string;
+  icon?: any; // Lucide icon type
+}
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [LucideAngularModule, ButtonModule, CardModule, TagModule],
+  imports: [
+    CommonModule,
+    LucideAngularModule,
+    SystemStatusModalComponent,
+    FeatureCardComponent,
+    ModuleCardComponent
+  ],
   templateUrl: './home.html',
-  styleUrl: './home.css',
+  styleUrls: ['./home.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent {
-  readonly FileTextIcon = FileTextIcon;
-  readonly ActivityIcon = ActivityIcon;
-  readonly GlobeIcon = GlobeIcon;
-  readonly ShieldCheckIcon = ShieldCheckIcon;
-  readonly LayoutGridIcon = LayoutGridIcon;
-  readonly ZapIcon = ZapIcon;
-  readonly ArrowRightIcon = ArrowRightIcon;
+  @Input() modules: Module[] = [];
+  @Input() effectiveTheme: 'light' | 'dark' = 'light';
+  @Output() onModuleSelect = new EventEmitter<string>();
+  @Output() onOpenDocumentation = new EventEmitter<void>();
+
+  readonly isSystemStatusOpen = signal(false);
+
+  // Icons used in the template
+  readonly FileTextIcon = FileText;
+  readonly ActivityIcon = Activity;
+  readonly LayersIcon = Layers;
+  readonly LayoutGridIcon = LayoutGrid;
+  readonly ShieldCheckIcon = ShieldCheck;
+  readonly BoxIcon = Box;
+  readonly ArrowRightIcon = ArrowRight;
+
+  openSystemStatus() {
+    this.isSystemStatusOpen.set(true);
+  }
+
+  closeSystemStatus() {
+    this.isSystemStatusOpen.set(false);
+  }
 }

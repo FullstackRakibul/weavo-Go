@@ -1,5 +1,11 @@
-/* Global styles */
 @import "tailwindcss" important;
+
+@theme {
+  --color-border: var(--surface-200, #e2e8f0);
+  --color-border-subtle: #f1f5f9;
+  --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 10px -2px rgba(0, 0, 0, 0.03);
+  --shadow-card: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
+}
 
 html,
 body {
