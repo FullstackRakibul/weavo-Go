@@ -1,5 +1,5 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { FavoritesPanelComponent } from './favorites-panel.component';
 import { HelpPanelComponent } from './help-panel.component';
@@ -33,6 +33,9 @@ export class HeaderComponent {
   readonly BellIcon = Bell;
   readonly MessageCircleIcon = MessageCircle;
   readonly ChevronDownIcon = ChevronDown;
+  readonly BookmarkIcon = Bookmark;
+  readonly ShieldCheckIcon = ShieldCheck;
+  readonly MenuIcon = Menu;
 
   /** Panel open states */
   readonly showFavorites = signal(false);
@@ -56,7 +59,7 @@ export class HeaderComponent {
     directPermissions: ['Override Payroll Lock', 'Emergency System Shutdown', 'Audit Log Export', 'Manual Journal Entry'],
     jobTitle: 'Chief Technology Officer',
     email: 'rabbi.admin@weavogo.com',
-    image: '',
+    image: 'https://media.licdn.com/dms/image/v2/D5603AQG5iTd4ceH4XA/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1729789521184?e=1773273600&v=beta&t=sPD8qRGq3vjsoHK0tSkAJWxafIAK8t7VIDNM-K0mP7Q',
     employeeId: 'EMP-0001',
   };
 

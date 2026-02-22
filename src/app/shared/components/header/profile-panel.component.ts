@@ -1,19 +1,19 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import {
-    LucideAngularModule, LayoutDashboard, Settings, PlusCircle, Command,
-    Sun, Moon, Monitor, LogOut, User, BookOpen, Sparkles, Building2,
-    KeyRound, ChevronRight
+  LucideAngularModule, LayoutDashboard, Settings, PlusCircle, Command,
+  Sun, Moon, Monitor, LogOut, User, BookOpen, Sparkles, Building2,
+  KeyRound, ChevronRight
 } from 'lucide-angular';
 import { UserProfile, Theme } from './types';
 import { MenuItemComponent } from './menu-item.component';
 import { MyAuthorizationsModalComponent } from './my-authorizations-modal.component';
 
 @Component({
-    selector: 'app-profile-panel',
-    standalone: true,
-    imports: [LucideAngularModule, MenuItemComponent, MyAuthorizationsModalComponent],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'app-profile-panel',
+  standalone: true,
+  imports: [LucideAngularModule, MenuItemComponent, MyAuthorizationsModalComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     @if (isOpen) {
       <div class="absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-gray-200
                   bg-white shadow-xl z-50 overflow-hidden origin-top-right">
@@ -142,48 +142,48 @@ import { MyAuthorizationsModalComponent } from './my-authorizations-modal.compon
       (onClose)="closeAuthModal()"
     ></app-my-authorizations-modal>
   `,
-    styles: [`:host { display: contents; }`]
+  styles: [`:host { display: contents; }`]
 })
 export class ProfilePanelComponent {
-    @Input() isOpen = false;
-    @Input() user: UserProfile = { name: '', role: '', email: '', image: '', employeeId: '' };
-    @Input() theme: Theme = 'auto';
-    @Output() onClose = new EventEmitter<void>();
-    @Output() onLogout = new EventEmitter<void>();
-    @Output() onThemeChange = new EventEmitter<Theme>();
+  @Input() isOpen = false;
+  @Input() user: UserProfile = { name: '', role: '', email: '', image: '', employeeId: '' };
+  @Input() theme: Theme = 'auto';
+  @Output() onClose = new EventEmitter<void>();
+  @Output() onLogout = new EventEmitter<void>();
+  @Output() onThemeChange = new EventEmitter<Theme>();
 
-    showAuthModal = false;
-    themeOptions: Theme[] = ['light', 'auto', 'dark'];
+  showAuthModal = false;
+  themeOptions: Theme[] = ['light', 'auto', 'dark'];
 
-    readonly LayoutDashboardIcon = LayoutDashboard;
-    readonly SettingsIcon = Settings;
-    readonly PlusCircleIcon = PlusCircle;
-    readonly CommandIcon = Command;
-    readonly SunIcon = Sun;
-    readonly MoonIcon = Moon;
-    readonly MonitorIcon = Monitor;
-    readonly LogOutIcon = LogOut;
-    readonly UserIcon = User;
-    readonly BookOpenIcon = BookOpen;
-    readonly SparklesIcon = Sparkles;
-    readonly Building2Icon = Building2;
-    readonly KeyRoundIcon = KeyRound;
-    readonly ChevronRightIcon = ChevronRight;
+  readonly LayoutDashboardIcon = LayoutDashboard;
+  readonly SettingsIcon = Settings;
+  readonly PlusCircleIcon = PlusCircle;
+  readonly CommandIcon = Command;
+  readonly SunIcon = Sun;
+  readonly MoonIcon = Moon;
+  readonly MonitorIcon = Monitor;
+  readonly LogOutIcon = LogOut;
+  readonly UserIcon = User;
+  readonly BookOpenIcon = BookOpen;
+  readonly SparklesIcon = Sparkles;
+  readonly Building2Icon = Building2;
+  readonly KeyRoundIcon = KeyRound;
+  readonly ChevronRightIcon = ChevronRight;
 
-    get hasMultipleRoles(): boolean {
-        return !!this.user.roles && this.user.roles.length > 1;
-    }
+  get hasMultipleRoles(): boolean {
+    return !!this.user.roles && this.user.roles.length > 1;
+  }
 
-    getThemeIcon(t: Theme): any {
-        return t === 'light' ? this.SunIcon : t === 'dark' ? this.MoonIcon : this.MonitorIcon;
-    }
+  getThemeIcon(t: Theme): any {
+    return t === 'light' ? this.SunIcon : t === 'dark' ? this.MoonIcon : this.MonitorIcon;
+  }
 
-    openAuthModal() {
-        this.showAuthModal = true;
-        this.onClose.emit();
-    }
+  openAuthModal() {
+    this.showAuthModal = true;
+    this.onClose.emit();
+  }
 
-    closeAuthModal() {
-        this.showAuthModal = false;
-    }
+  closeAuthModal() {
+    this.showAuthModal = false;
+  }
 }

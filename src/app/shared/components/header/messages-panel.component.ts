@@ -259,6 +259,14 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
       this.issuesList = [...this.issues];
       this.filterIssues();
     }
+
+    // Reset view state when panel is opened
+    if (changes['isOpen'] && changes['isOpen'].currentValue === true) {
+      this.activeIssue = null;
+      this.searchText = '';
+      this.filter = 'active';
+      this.filterIssues();
+    }
   }
 
   ngAfterViewChecked() {
