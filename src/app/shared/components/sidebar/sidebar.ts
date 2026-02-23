@@ -7,10 +7,12 @@ import { ScrollAreaComponent } from './scroll-area.component';
 import { NavItemComponent } from './nav-item.component';
 import { ModuleId, Tab, NavItem } from './sidebar.types';
 import {
-  MODULES, DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS,
-  ALL_AVAILABLE_ACTIONS, moduleNavigation
+  DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS,
+  ALL_AVAILABLE_ACTIONS
 } from './sidebar.constants';
 import { ThemeService } from '../../../core/services/theme.service';
+import { ModuleService } from '../../../core/services/module.service';
+import { TabService } from '../../../core/services/tab.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -22,6 +24,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 })
 export class SidebarComponent {
   readonly themeService = inject(ThemeService);
+  readonly moduleService = inject(ModuleService);
+  readonly tabService = inject(TabService);
 
   @Input() activeModule: ModuleId | null = null;
   @Input() collapsed = false;
@@ -54,8 +58,8 @@ export class SidebarComponent {
   });
 
   // ── Constants exposed to template ────────────────
-  readonly MODULES = MODULES;
-  readonly moduleNav = moduleNavigation;
+  get MODULES() { return this.moduleService.modules(); }
+  get moduleNav() { return this.moduleService.navigation(); }
   readonly FIXED_QUICK_ACTION_IDS = FIXED_QUICK_ACTION_IDS;
 
   readonly adminItems = [
@@ -80,7 +84,7 @@ export class SidebarComponent {
   // ── Getters ──────────────────────────────────────
 
   get moduleInfo() {
-    return this.activeModule ? MODULES.find(m => m.id === this.activeModule) : null;
+    return this.activeModule ? this.moduleService.getModuleById(this.activeModule) : null;
   }
 
   get ActiveIcon() {
@@ -88,7 +92,7 @@ export class SidebarComponent {
   }
 
   get currentNav() {
-    return this.activeModule ? (moduleNavigation[this.activeModule] || []) : [];
+    return this.activeModule ? (this.moduleNav[this.activeModule] || []) : [];
   }
 
   get isDark() {
@@ -136,10 +140,14 @@ export class SidebarComponent {
       id: `tab-${Date.now()}`,
       title: item.label,
       description: item.description || `Manage and view ${item.label.toLowerCase()} information`,
+      icon: item.icon,
       breadcrumbs: breadcrumbs.map(b => b.label),
       breadcrumbIcons: breadcrumbs.map(b => b.icon),
       moduleId: this.activeModule,
     };
+    // Use TabService directly
+    this.tabService.openTab(newTab);
+    // Also emit for backward compat
     this.onAddTab.emit(newTab);
     if (this.isMobile) this.onClose.emit();
   }
@@ -149,10 +157,12 @@ export class SidebarComponent {
       id: `tab-${Date.now()}`,
       title: action.id === 'todo' ? 'Task Manager' : action.label,
       description: action.description || `Manage ${action.label.toLowerCase()} tasks`,
+      icon: action.icon,
       breadcrumbs: ['Quick Actions'],
       breadcrumbIcons: [this.ClipboardListIcon],
       moduleId: null,
     };
+    this.tabService.openTab(newTab);
     this.onAddTab.emit(newTab);
     if (this.isMobile) this.onClose.emit();
   }
@@ -162,6 +172,7 @@ export class SidebarComponent {
   }
 
   selectModule(moduleId: ModuleId) {
+    this.moduleService.setActiveModule(moduleId);
     this.onModuleChange.emit(moduleId);
     this.isModuleMenuOpen.set(false);
   }

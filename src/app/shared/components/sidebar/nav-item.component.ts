@@ -3,10 +3,10 @@ import { LucideAngularModule } from 'lucide-angular';
 import { NavItem } from './sidebar.types';
 
 @Component({
-    selector: 'app-nav-item',
-    standalone: true,
-    imports: [LucideAngularModule],
-    template: `
+  selector: 'app-nav-item',
+  standalone: true,
+  imports: [LucideAngularModule],
+  template: `
     <div>
       <button
         (click)="onItemClick()"
@@ -25,7 +25,7 @@ import { NavItem } from './sidebar.types';
         }
       </button>
       @if (hasChildren) {
-        <div [class]="'ml-[24px] pl-4 border-l ' + (isDark ? 'border-gray-800' : 'border-gray-200')">
+        <div class="ml-[24px] pl-4 border-l border-border">
           @for (child of item.children; track child.id) {
             <app-nav-item
               [item]="child"
@@ -40,23 +40,23 @@ import { NavItem } from './sidebar.types';
       }
     </div>
   `,
-    styles: [`:host { display: block; }`]
+  styles: [`:host { display: block; }`]
 })
 export class NavItemComponent {
-    @Input() item!: NavItem;
-    @Input() level = 0;
-    @Input() parentLabel?: string;
-    @Input() parentIcon?: any;
-    @Input() isDark = false;
-    @Output() navClick = new EventEmitter<{ item: NavItem; parentLabel?: string; parentIcon?: any }>();
+  @Input() item!: NavItem;
+  @Input() level = 0;
+  @Input() parentLabel?: string;
+  @Input() parentIcon?: any;
+  @Input() isDark = false;
+  @Output() navClick = new EventEmitter<{ item: NavItem; parentLabel?: string; parentIcon?: any }>();
 
-    get hasChildren(): boolean {
-        return !!this.item.children && this.item.children.length > 0;
-    }
+  get hasChildren(): boolean {
+    return !!this.item.children && this.item.children.length > 0;
+  }
 
-    onItemClick(): void {
-        if (!this.hasChildren) {
-            this.navClick.emit({ item: this.item, parentLabel: this.parentLabel, parentIcon: this.parentIcon });
-        }
+  onItemClick(): void {
+    if (!this.hasChildren) {
+      this.navClick.emit({ item: this.item, parentLabel: this.parentLabel, parentIcon: this.parentIcon });
     }
+  }
 }

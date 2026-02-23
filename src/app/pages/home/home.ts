@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, Output, EventEmitter, ChangeDetectionStrategy, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule,
@@ -7,8 +7,7 @@ import {
 import { SystemStatusModalComponent } from '../../shared/components/system-status-modal/system-status-modal.component';
 import { FeatureCardComponent } from '../../shared/components/feature-card/feature-card.component';
 import { ModuleCardComponent } from '../../shared/components/module-card/module-card.component';
-
-import { Module, ModuleId } from '../../shared/components/sidebar/sidebar.types';
+import { ModuleService } from '../../core/services/module.service';
 
 @Component({
   selector: 'app-home',
@@ -25,7 +24,11 @@ import { Module, ModuleId } from '../../shared/components/sidebar/sidebar.types'
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent {
-  @Input() modules: Module[] = [];
+  private readonly moduleService = inject(ModuleService);
+
+  /** Modules list from central service */
+  get modules() { return this.moduleService.modules(); }
+
   @Output() onModuleSelect = new EventEmitter<string>();
   @Output() onOpenDocumentation = new EventEmitter<void>();
 
@@ -46,5 +49,10 @@ export class HomeComponent {
 
   closeSystemStatus() {
     this.isSystemStatusOpen.set(false);
+  }
+
+  onModuleClick(moduleId: string) {
+    this.moduleService.setActiveModule(moduleId as any);
+    this.onModuleSelect.emit(moduleId);
   }
 }

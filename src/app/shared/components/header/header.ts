@@ -9,6 +9,7 @@ import { ProfilePanelComponent } from './profile-panel.component';
 import { AppNotification, Announcement, IssueTopic, FavoritePage, UserProfile, Module } from './types';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeMode } from '../../../core/models/theme.model';
+import { ModuleService } from '../../../core/services/module.service';
 
 @Component({
   selector: 'app-header',
@@ -27,8 +28,9 @@ import { ThemeMode } from '../../../core/models/theme.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
-  /** Theme Service */
+  /** Services */
   readonly themeService = inject(ThemeService);
+  readonly moduleService = inject(ModuleService);
 
   /** Icon references */
   readonly StarIcon = Star;
@@ -67,12 +69,10 @@ export class HeaderComponent {
     employeeId: 'EMP-0001',
   };
 
-  readonly modules: Module[] = [
-    { id: 'hcm', label: 'HCM', description: 'Human Capital Management' },
-    { id: 'production', label: 'Production', description: 'Manufacturing & Operations' },
-    { id: 'administration', label: 'Admin', description: 'System Administration' },
-    { id: 'projects', label: 'Projects', description: 'Project Management' },
-  ];
+  /** Modules from central service */
+  get modules() {
+    return this.moduleService.modules().map(m => ({ id: m.id, label: m.label, description: m.description }));
+  }
 
   readonly favorites: FavoritePage[] = [
     { title: 'Employee Dashboard', module: 'hcm', link: '/hcm/dashboard' },

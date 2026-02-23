@@ -1,29 +1,34 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar';
 import { HeaderComponent } from '../../shared/components/header/header';
 import { FooterComponent } from '../../shared/components/footer/footer';
-import { ModuleId, Tab } from '../../shared/components/sidebar/sidebar.types';
+import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.component';
+import { TabContentComponent } from '../../shared/components/tab-bar/tab-content.component';
+import { ModuleService } from '../../core/services/module.service';
+import { TabService } from '../../core/services/tab.service';
+import { ModuleId, Tab } from '../../core/models/module.model';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent, TabBarComponent, TabContentComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
 })
 export class MainLayoutComponent {
+  readonly moduleService = inject(ModuleService);
+  readonly tabService = inject(TabService);
+
   readonly sidebarCollapsed = signal(false);
   readonly sidebarPinned = signal(false);
-  readonly activeModule = signal<ModuleId | null>(null);
 
   onModuleChange(moduleId: ModuleId) {
-    this.activeModule.set(moduleId);
+    this.moduleService.setActiveModule(moduleId);
   }
 
   onAddTab(tab: Tab) {
-    // Placeholder — tab management will be handled by AppComponent later
-    console.log('Tab requested:', tab.title);
+    this.tabService.openTab(tab);
   }
 
   onPinChange(pinned: boolean) {
