@@ -2,37 +2,37 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { LucideAngularModule, ChevronRight } from 'lucide-angular';
 
 @Component({
-    selector: 'app-menu-item',
-    standalone: true,
-    imports: [LucideAngularModule],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
+  selector: 'app-menu-item',
+  standalone: true,
+  imports: [LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
     <button class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px]
-                    text-gray-600 hover:text-gray-900 hover:bg-gray-100
+                    text-foreground/70 hover:text-foreground hover:bg-accent
                     transition-colors text-left group min-h-[36px] cursor-pointer">
       <div class="flex items-center gap-2.5 min-w-0">
-        <lucide-icon [img]="icon" class="w-4 h-4 text-gray-400 group-hover:text-gray-700 transition-colors shrink-0"></lucide-icon>
+        <lucide-icon [img]="icon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
         <span class="truncate leading-snug">{{ label }}</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         @if (badge) {
-          <span class="text-[10px] font-medium text-gray-700 bg-gray-100 border border-gray-200 px-1.5 py-0.5 rounded-full leading-snug">
+          <span class="text-[10px] font-medium text-foreground bg-muted border border-border px-1.5 py-0.5 rounded-full leading-snug">
             {{ badge }}
           </span>
         }
         @if (hasArrow) {
-          <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5 text-gray-300 group-hover:text-gray-500 transition-colors"></lucide-icon>
+          <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors"></lucide-icon>
         }
       </div>
     </button>
   `,
-    styles: [`:host { display: block; }`]
+  styles: [`:host { display: block; }`]
 })
 export class MenuItemComponent {
-    @Input() icon!: any;
-    @Input() label!: string;
-    @Input() hasArrow = false;
-    @Input() badge?: string;
+  @Input() icon!: any;
+  @Input() label!: string;
+  @Input() hasArrow = false;
+  @Input() badge?: string;
 
-    readonly ChevronRightIcon = ChevronRight;
+  readonly ChevronRightIcon = ChevronRight;
 }

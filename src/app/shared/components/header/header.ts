@@ -1,4 +1,4 @@
-import { Component, HostListener, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy, signal, inject } from '@angular/core';
 import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { FavoritesPanelComponent } from './favorites-panel.component';
@@ -6,7 +6,9 @@ import { HelpPanelComponent } from './help-panel.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
 import { ProfilePanelComponent } from './profile-panel.component';
-import { AppNotification, Announcement, IssueTopic, FavoritePage, UserProfile, Theme, Module } from './types';
+import { AppNotification, Announcement, IssueTopic, FavoritePage, UserProfile, Module } from './types';
+import { ThemeService } from '../../../core/services/theme.service';
+import { ThemeMode } from '../../../core/models/theme.model';
 
 @Component({
   selector: 'app-header',
@@ -25,6 +27,9 @@ import { AppNotification, Announcement, IssueTopic, FavoritePage, UserProfile, T
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  /** Theme Service */
+  readonly themeService = inject(ThemeService);
+
   /** Icon references */
   readonly StarIcon = Star;
   readonly CircleHelpIcon = CircleHelp;
@@ -48,7 +53,6 @@ export class HeaderComponent {
   readonly isFullscreen = signal(false);
   readonly notificationCount = signal(3);
   readonly messageCount = signal(2);
-  readonly theme = signal<Theme>('auto');
 
   /** Data */
   readonly currentUser: UserProfile = {
@@ -147,8 +151,8 @@ export class HeaderComponent {
     }
   }
 
-  onThemeChange(theme: Theme) {
-    this.theme.set(theme);
+  onThemeChange(mode: ThemeMode) {
+    this.themeService.setTheme(mode);
   }
 
   /** Close dropdowns when clicking outside the header */

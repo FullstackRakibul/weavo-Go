@@ -26,7 +26,6 @@ import { Module, ModuleId } from '../../shared/components/sidebar/sidebar.types'
 })
 export class HomeComponent {
   @Input() modules: Module[] = [];
-  @Input() effectiveTheme: 'light' | 'dark' = 'light';
   @Output() onModuleSelect = new EventEmitter<string>();
   @Output() onOpenDocumentation = new EventEmitter<void>();
 

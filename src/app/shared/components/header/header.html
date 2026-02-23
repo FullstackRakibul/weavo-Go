@@ -1,8 +1,8 @@
-<header class="flex items-center justify-between h-10 px-5 bg-white border-b border-gray-200 shrink-0 z-30">
+<header class="flex items-center justify-between h-10 px-5 bg-background border-b border-border shrink-0 z-30">
   <!-- Left: Brand area -->
   <div class="flex items-center gap-1">
     <div>
-     <lucide-icon [img]="MenuIcon" class="w-5 h-5" [strokeWidth]="2"></lucide-icon>
+     <lucide-icon [img]="MenuIcon" class="w-5 h-5 text-foreground" [strokeWidth]="2"></lucide-icon>
     </div>
     <div class="flex items-center justify-between gap-2">
       <img src="assets/logo/weavo-go.png" alt="" class="w-7 h-7 rounded-full" onerror="this.src='assets/error/fallback.jpg'">
@@ -18,7 +18,7 @@
     <!-- Favorites -->
     <div class="relative">
       <button (click)="$event.stopPropagation(); togglePanel('favorites')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110
                shadow-sm transition-all duration-200 cursor-pointer" title="Favorites">
         <lucide-icon [img]="BookmarkIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
       </button>
@@ -29,7 +29,7 @@
     <!-- Help -->
     <div class="relative">
       <button (click)="$event.stopPropagation(); togglePanel('help')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110
                shadow-sm transition-all duration-200 cursor-pointer" title="Help & Support">
         <lucide-icon [img]="CircleHelpIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
       </button>
@@ -38,7 +38,7 @@
 
     <!-- Fullscreen -->
     <!-- <button (click)="toggleFullscreen()" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-             bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+             bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110
              shadow-sm transition-all duration-200 cursor-pointer" title="Fullscreen">
       <lucide-icon [img]="isFullscreen() ? MinimizeIcon : MaximizeIcon" class="w-4 h-4"
         [strokeWidth]="1.8"></lucide-icon>
@@ -46,20 +46,20 @@
 
     <!-- Report Issue -->
     <button (click)="$event.stopPropagation(); togglePanel('report-issue')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-             bg-red-500/10 border-red-200 text-red-500 hover:text-red-800 hover:scale-110
+             bg-destructive/10 border-destructive/30 text-destructive hover:text-destructive-foreground hover:bg-destructive/20 hover:scale-110
              shadow-sm transition-all duration-200 cursor-pointer" title="Report Issue">
-      <lucide-icon [img]="ShieldCheckIcon" color="red" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
+      <lucide-icon [img]="ShieldCheckIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
     </button>
 
 
         <!-- Messages -->
         <button (click)="$event.stopPropagation(); togglePanel('messages')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-                     bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+                     bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110
                      shadow-sm transition-all duration-200 cursor-pointer" title="Resolution Board">
           <lucide-icon [img]="MessageCircleIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
           @if (messageCount() > 0) {
           <span
-            class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-white bg-indigo-500 rounded-full ring-2 ring-white">
+            class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-primary-foreground bg-indigo-500 rounded-full ring-2 ring-background">
             {{ messageCount() }}
           </span>
           }
@@ -68,12 +68,12 @@
     <!-- Notifications -->
     <div class="relative">
       <button (click)="$event.stopPropagation(); togglePanel('notifications')" class="relative w-7 h-7 flex items-center justify-center rounded-full border
-               bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
+               bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110
                shadow-sm transition-all duration-200 cursor-pointer" title="Notifications">
         <lucide-icon [img]="BellIcon" class="w-4 h-4" [strokeWidth]="1.8"></lucide-icon>
         @if (notificationCount() > 0) {
         <span
-          class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-white bg-red-500 rounded-full ring-2 ring-white">
+          class="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center text-[9px] font-bold text-primary-foreground bg-destructive rounded-full ring-2 ring-background">
           {{ notificationCount() }}
         </span>
         }
@@ -88,25 +88,19 @@
       (onClose)="showMessages.set(false)"></app-messages-panel>
 
     <!-- Divider -->
-    <div class="w-px h-6 bg-gray-200 mx-1.5"></div>
+    <div class="w-px h-6 bg-border mx-1.5"></div>
 
     <!-- Profile -->
     <div class="relative">
       <button (click)="$event.stopPropagation(); togglePanel('profile')"
-        class="flex items-center gap-2 p-1 rounded-full hover:bg-gray-400 bg-violet-300 hover:scale-110 transition-colors cursor-pointer"
+        class="flex items-center gap-2 p-1 rounded-full hover:bg-accent bg-primary/10 hover:scale-110 transition-colors cursor-pointer"
         title="Profile">
-        <div class="w-7 h-7 rounded-full bg-violet-100 flex items-center justify-center">
-          <!-- <span class="text-xs font-bold text-violet-600">{{ currentUser.name.charAt(0) }}</span> -->
+        <div class="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
           <img [src]="currentUser.image" alt="" class="w-7 h-7 rounded-full" onerror="this.src='assets/images/user.png'">
         </div>
-        <!-- <div class="hidden lg:flex flex-col items-start">
-          <span class="text-xs font-semibold text-gray-700 leading-tight">{{ currentUser.name }}</span>
-          <span class="text-[10px] text-gray-400 leading-tight">{{ currentUser.role }}</span>
-        </div> -->
-        <!-- <lucide-icon [img]="ChevronDownIcon" class="hidden lg:block w-3.5 h-3.5 text-gray-400"></lucide-icon> -->
       </button>
-      <app-profile-panel [isOpen]="showProfile()" [user]="currentUser" [theme]="theme()"
-        (onClose)="showProfile.set(false)" (onThemeChange)="onThemeChange($event)"
+      <app-profile-panel [isOpen]="showProfile()" [user]="currentUser"
+        (onClose)="showProfile.set(false)"
         (onLogout)="showProfile.set(false)"></app-profile-panel>
     </div>
   </div>

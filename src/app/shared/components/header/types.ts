@@ -55,7 +55,6 @@ export interface Announcement {
     priority: 'normal' | 'high';
 }
 
-export type Theme = 'light' | 'dark' | 'auto';
 
 export interface FavoritePage {
     title: string;

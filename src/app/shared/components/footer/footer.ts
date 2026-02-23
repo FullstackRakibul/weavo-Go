@@ -1,13 +1,14 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule, Copyright, Signal } from 'lucide-angular';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-footer',
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
   template: `
-    <footer [class]="'h-8 border-t border-border flex items-center select-none shrink-0 z-50 transition-colors px-3 ' + (effectiveTheme === 'dark' ? 'bg-background' : 'bg-muted/10')">
+    <footer [class]="'h-8 border-t border-border flex items-center select-none shrink-0 z-50 transition-colors px-3 ' + (themeService.effectiveTheme() === 'dark' ? 'bg-background' : 'bg-muted/10')">
       <!-- Copyright Text and Network Status -->
       <div class="flex items-center gap-3 h-full w-full">
          <div class="flex items-center gap-1.5 text-xs truncate whitespace-nowrap w-full">
@@ -35,8 +36,9 @@ import { LucideAngularModule, Copyright, Signal } from 'lucide-angular';
   `]
 })
 export class FooterComponent {
+  readonly themeService = inject(ThemeService);
+
   @Input() collapsed = false;
-  @Input() effectiveTheme: 'light' | 'dark' = 'light';
   @Output() onToggle = new EventEmitter<void>();
 
   readonly CopyrightIcon = Copyright;

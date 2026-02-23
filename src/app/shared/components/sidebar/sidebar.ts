@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter,
-  signal, computed, ChangeDetectionStrategy
+  signal, computed, ChangeDetectionStrategy, inject
 } from '@angular/core';
 import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList } from 'lucide-angular';
 import { ScrollAreaComponent } from './scroll-area.component';
@@ -10,6 +10,7 @@ import {
   MODULES, DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS,
   ALL_AVAILABLE_ACTIONS, moduleNavigation
 } from './sidebar.constants';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -20,8 +21,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SidebarComponent {
+  readonly themeService = inject(ThemeService);
+
   @Input() activeModule: ModuleId | null = null;
-  @Input() effectiveTheme: 'light' | 'dark' = 'light';
   @Input() collapsed = false;
   @Input() pinned = false;
   @Input() isMobile = false;
@@ -90,7 +92,7 @@ export class SidebarComponent {
   }
 
   get isDark() {
-    return this.effectiveTheme === 'dark';
+    return this.themeService.effectiveTheme() === 'dark';
   }
 
   /** Number of empty grid slots to fill out a full page row */
