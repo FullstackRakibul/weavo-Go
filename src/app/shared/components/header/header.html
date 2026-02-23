@@ -1,15 +1,18 @@
-<header class="flex items-center justify-between h-10 px-5 bg-background border-b border-border shrink-0 z-30">
+<header class="flex items-center h-10 px-3 bg-background border-b border-border shrink-0 z-30 gap-2">
   <!-- Left: Brand area -->
-  <div class="flex items-center gap-1">
-    <div>
+  <div class="flex w-60 items-center gap-1.5 shrink-0">
+    <button (click)="onToggleSidebar()" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-accent transition-colors cursor-pointer" title="Toggle Sidebar">
      <lucide-icon [img]="MenuIcon" class="w-5 h-5 text-foreground" [strokeWidth]="2"></lucide-icon>
-    </div>
-    <div class="flex items-center justify-between gap-2">
+    </button>
+    <div class="flex items-center gap-1.5">
       <img src="assets/logo/weavo-go.png" alt="" class="w-7 h-7 rounded-full" onerror="this.src='assets/error/fallback.jpg'">
       <img src="assets/logo/WeavoGo-full.png" alt="" class="w-20 h-4" onerror="this.src='assets/error/fallback.jpg'">
     </div>
   </div>
-
+  <!-- Center: Router tab area -->
+  <div class="flex-1 flex items-start justify-start min-w-0 h-full overflow-hidden">
+    <app-tab-bar></app-tab-bar>
+  </div>
   <!-- Right: Actions -->
   <div class="flex items-center gap-1">
     <!-- Global Search -->

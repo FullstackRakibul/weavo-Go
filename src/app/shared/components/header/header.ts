@@ -1,4 +1,4 @@
-import { Component, HostListener, ChangeDetectionStrategy, signal, inject } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
 import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { FavoritesPanelComponent } from './favorites-panel.component';
@@ -10,6 +10,7 @@ import { AppNotification, Announcement, IssueTopic, FavoritePage, UserProfile, M
 import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeMode } from '../../../core/models/theme.model';
 import { ModuleService } from '../../../core/services/module.service';
+import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
 @Component({
   selector: 'app-header',
@@ -22,12 +23,20 @@ import { ModuleService } from '../../../core/services/module.service';
     NotificationsPanelComponent,
     MessagesPanelComponent,
     ProfilePanelComponent,
-  ],
+    TabBarComponent
+],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  /** Sidebar toggle */
+  @Output() onSidebarToggle = new EventEmitter<void>();
+
+  onToggleSidebar() {
+    this.onSidebarToggle.emit();
+  }
+
   /** Services */
   readonly themeService = inject(ThemeService);
   readonly moduleService = inject(ModuleService);

@@ -12,13 +12,13 @@ import { Tab } from '../../../core/models/module.model';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-center h-9 bg-muted/30 border-b border-border select-none shrink-0 relative">
+    <div class="flex justify-start items-start h-full select-none relative rounded-md bg-muted/20">
 
       <!-- Scroll Left Button -->
       @if (canScrollLeft()) {
         <button
           (click)="scrollLeft()"
-          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-r border-border text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
+          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-r border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
           <lucide-icon [img]="ChevronLeftIcon" class="w-3.5 h-3.5"></lucide-icon>
         </button>
       }
@@ -27,7 +27,7 @@ import { Tab } from '../../../core/models/module.model';
       <div
         #tabContainer
         (scroll)="onScroll()"
-        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-full">
+        class="flex-1 flex items-start overflow-x-auto scrollbar-none min-w-0 h-full">
 
         @for (tab of tabService.tabs(); track tab.id) {
           <button
@@ -43,7 +43,7 @@ import { Tab } from '../../../core/models/module.model';
             }
 
             <!-- Tab Title -->
-            <span class="truncate text-[12px] leading-none max-w-[120px]">{{ tab.title }}</span>
+            <span class="truncate text-[11px] leading-none max-w-[120px]">{{ tab.title }}</span>
 
             <!-- Close Button (not for Home) -->
             @if (tab.id !== 'tab-home') {
@@ -66,27 +66,27 @@ import { Tab } from '../../../core/models/module.model';
       @if (canScrollRight()) {
         <button
           (click)="scrollRight()"
-          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-l border-border text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
+          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-l border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
           <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5"></lucide-icon>
         </button>
       }
 
       <!-- More Dropdown -->
       @if (hasOverflow()) {
-        <div class="relative shrink-0">
+        <div class="relative shrink-0 ">
           <button
             (click)="showDropdown.set(!showDropdown())"
-            class="w-7 h-full flex items-center justify-center border-l border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+            class="w-7 h-full flex items-center justify-center border-l border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
             <lucide-icon [img]="ChevronsDownIcon" class="w-3.5 h-3.5"></lucide-icon>
           </button>
 
           @if (showDropdown()) {
-            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false)"></div>
+            <div class="fixed inset-0 z-50" (click)="showDropdown.set(false)"></div>
             <div class="absolute right-0 top-full mt-1 w-56 bg-popover border border-border rounded-lg shadow-xl z-50 py-1 max-h-64 overflow-y-auto">
               @for (tab of tabService.tabs(); track tab.id) {
                 <button
                   (click)="tabService.setActiveTab(tab.id); showDropdown.set(false)"
-                  [class]="'w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ' +
+                  [class]="' w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ' +
                     (tabService.activeTabId() === tab.id ? 'bg-accent text-foreground font-medium' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground')">
                   @if (tab.icon) {
                     <lucide-icon [img]="tab.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
@@ -113,7 +113,7 @@ import { Tab } from '../../../core/models/module.model';
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: inline-flex; max-width: 100%; min-width: 0; height: 100%; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
   `]
@@ -141,6 +141,7 @@ export class TabBarComponent implements AfterViewChecked {
 
   onScroll() {
     this.checkOverflow();
+    this.onScroll()
   }
 
   scrollLeft() {
