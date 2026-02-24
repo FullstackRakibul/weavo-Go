@@ -32,7 +32,7 @@ const SEARCHABLE_PAGES: Tab[] = [
     <!-- Trigger Button -->
     <button
       (click)="openSearch()"
-      class="relative w-7 h-7 flex items-center justify-center rounded-full border
+      class="relative w-6 h-6 flex items-center justify-center rounded-full border
              bg-white border-gray-200 text-gray-500 hover:text-gray-800 hover:scale-110
              shadow-sm transition-all duration-200 cursor-pointer"
       title="Search (Ctrl+K)"

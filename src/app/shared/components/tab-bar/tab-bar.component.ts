@@ -12,7 +12,7 @@ import { Tab } from '../../../core/models/module.model';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex justify-start items-start h-full select-none relative rounded-md bg-muted/20">
+    <div class="flex justify-start items-end h-9 select-none relative rounded-md bg-muted/20">
 
       <!-- Scroll Left Button -->
       @if (canScrollLeft()) {
@@ -27,7 +27,7 @@ import { Tab } from '../../../core/models/module.model';
       <div
         #tabContainer
         (scroll)="onScroll()"
-        class="flex-1 flex items-start overflow-x-auto scrollbar-none min-w-0 h-full">
+        class="flex-1 flex items-center overflow-x-auto scrollbar-none min-w-0 h-full">
 
         @for (tab of tabService.tabs(); track tab.id) {
           <button
@@ -141,7 +141,6 @@ export class TabBarComponent implements AfterViewChecked {
 
   onScroll() {
     this.checkOverflow();
-    this.onScroll()
   }
 
   scrollLeft() {
@@ -154,7 +153,7 @@ export class TabBarComponent implements AfterViewChecked {
 
   getTabClass(tab: Tab): string {
     const isActive = this.tabService.activeTabId() === tab.id;
-    const base = 'relative group flex items-center gap-1.5 h-full px-3 border-r border-border/50 transition-all cursor-pointer whitespace-nowrap shrink-0';
+    const base = 'relative group flex items-center gap-1.5 h-6 px-3 border-r border-border/50 transition-all cursor-pointer whitespace-nowrap shrink-0';
     if (isActive) {
       return `${base} bg-background text-foreground font-medium shadow-sm`;
     }
