@@ -11,6 +11,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/home/home').then((m) => m.HomeComponent),
       },
+      {
+        path: 'hcm',
+        loadComponent: () =>
+          import('./features/hcm/hcm-demo.component').then((m) => m.HcmDemoComponent),
+      },
+      {
+        path: 'merchandising',
+        loadComponent: () =>
+          import('./features/merchandising/merchandising-demo.component').then((m) => m.MerchandisingDemoComponent),
+      },
     ],
   },
 ];

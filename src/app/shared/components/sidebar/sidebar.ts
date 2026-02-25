@@ -96,7 +96,7 @@ export class SidebarComponent {
   }
 
   get isDark() {
-    return this.themeService.effectiveTheme() === 'dark';
+    return this.themeService.effectiveMode() === 'dark';
   }
 
   /** Number of empty grid slots to fill out a full page row */

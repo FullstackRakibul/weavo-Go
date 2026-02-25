@@ -15,7 +15,7 @@ import { NavItem } from './sidebar.types';
           (hasChildren ? ' cursor-default' : ' hover:bg-muted/50 cursor-pointer')"
         [style.paddingLeft]="level === 0 ? '16px' : '0px'">
         <div class="flex items-center gap-3">
-          <lucide-icon [img]="item.icon" class="w-4 h-4 flex-shrink-0 text-muted-foreground group-hover:text-foreground"></lucide-icon>
+          <lucide-icon [img]="item.icon" class="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground"></lucide-icon>
           <span class="truncate text-left">{{ item.label }}</span>
         </div>
         @if (item.badge) {

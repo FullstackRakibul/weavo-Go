@@ -95,7 +95,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
                   <button
                     (click)="setTheme(t)"
                     [class]="'w-6 h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ' +
-                      (themeService.themeMode() === t ? 'bg-background shadow-sm text-foreground border border-border' : 'text-muted-foreground hover:text-foreground')"
+                      (themeService.getTheme()().mode === t ? 'bg-background shadow-sm text-foreground border border-border' : 'text-muted-foreground hover:text-foreground')"
                     [title]="t"
                   >
                     <lucide-icon [img]="getThemeIcon(t)" class="w-3 h-3"></lucide-icon>
@@ -186,7 +186,7 @@ export class ProfilePanelComponent {
   }
 
   setTheme(mode: ThemeMode) {
-    this.themeService.setTheme(mode);
+    this.themeService.setMode(mode);
   }
 
   openAuthModal() {

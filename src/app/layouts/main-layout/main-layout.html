@@ -7,18 +7,18 @@
 
   <!-- Body: sidebar + main content -->
   <div class="flex flex-1 min-h-0">
-    <app-sidebar [activeModule]="moduleService.activeModuleId()" [collapsed]="sidebarCollapsed()" [pinned]="sidebarPinned()"
-      (onModuleChange)="onModuleChange($event)" (onAddTab)="onAddTab($event)" (onPinChange)="onPinChange($event)"
-      (onClose)="onSidebarClose()">
+    <app-sidebar [activeModule]="moduleService.activeModuleId()" [collapsed]="sidebarCollapsed()"
+      [pinned]="sidebarPinned()" (onModuleChange)="onModuleChange($event)" (onAddTab)="onAddTab($event)"
+      (onPinChange)="onPinChange($event)" (onClose)="onSidebarClose()">
     </app-sidebar>
 
     <main class="flex-1 overflow-y-auto bg-background">
       @if (tabService.activeTabId() === 'tab-home') {
-        <div class="p-6">
-          <router-outlet />
-        </div>
+      <div class="p-6">
+        <router-outlet />
+      </div>
       } @else {
-        <app-tab-content [tab]="tabService.activeTab()"></app-tab-content>
+      <app-tab-content [tab]="tabService.activeTab()"></app-tab-content>
       }
     </main>
   </div>

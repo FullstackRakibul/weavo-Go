@@ -1,65 +1,124 @@
 import { Injectable, signal, effect, computed } from '@angular/core';
-import { ThemeMode } from '../models/theme.model';
 
-@Injectable({
-  providedIn: 'root',
-})
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeColor = 'blue' | 'purple' | 'green' | 'orange' | 'slate';
+
+export interface ThemeConfig {
+  mode: ThemeMode;
+  color: ThemeColor;
+  radius: '0' | '0.3' | '0.5' | '0.75' | '1.0'; // rem
+  font: 'inter' | 'system' | 'roboto';
+}
+
+@Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly THEME_KEY = 'weavogo-theme-preference';
-
-  /** The user-selected theme mode */
-  readonly themeMode = signal<ThemeMode>(this.getStoredTheme());
-
-  /** The resolved theme after evaluating 'system' preference */
-  readonly effectiveTheme = computed<'light' | 'dark'>(() => {
-    const mode = this.themeMode();
-    if (mode === 'system') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return mode;
+  // Theme state
+  private theme = signal<ThemeConfig>({
+    mode: 'system',
+    color: 'blue',
+    radius: '0.5',
+    font: 'inter'
   });
 
+  // Computed effective theme (light/dark based on system)
+  readonly effectiveMode = computed(() => {
+    const mode = this.theme().mode;
+    if (mode !== 'system') return mode;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
+  // CSS Variables for dynamic theming
+  readonly cssVariables = computed(() => ({
+    '--primary-hue': this.getColorHue(this.theme().color),
+    '--radius': `${this.theme().radius}rem`,
+    '--font-family': this.getFontFamily(this.theme().font)
+  }));
+
   constructor() {
-    // Apply theme + persist whenever themeMode changes
+    // Apply theme on changes
     effect(() => {
-      const mode = this.themeMode();
-      this.applyTheme(mode);
-      localStorage.setItem(this.THEME_KEY, mode);
+      this.applyTheme();
     });
 
-    // Listen for OS-level preference changes when in 'system' mode
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (this.themeMode() === 'system') {
-        this.applyTheme('system');
-      }
-    });
+    // Listen to system theme changes
+    window.matchMedia('(prefers-color-scheme: dark)')
+      .addEventListener('change', () => {
+        if (this.theme().mode === 'system') {
+          this.applyTheme();
+        }
+      });
   }
 
-  /** Sets the theme mode (light, dark, or system) */
-  setTheme(mode: ThemeMode) {
-    this.themeMode.set(mode);
-  }
-
-  /** Toggles the .dark class on <html> based on resolved theme */
-  private applyTheme(mode: ThemeMode) {
+  private applyTheme(): void {
     const root = document.documentElement;
-    let isDark = false;
-
-    if (mode === 'system') {
-      isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } else {
-      isDark = mode === 'dark';
-    }
-
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    const vars = this.cssVariables();
+    // Apply CSS variables
+    Object.entries(vars).forEach(([key, value]) => {
+      root.style.setProperty(key, value);
+    });
+    // Apply dark/light class
+    root.classList.remove('light', 'dark');
+    root.classList.add(this.effectiveMode());
+    // Update PrimeNG theme
+    this.updatePrimeNGTheme();
   }
 
-  private getStoredTheme(): ThemeMode {
-    const stored = localStorage.getItem(this.THEME_KEY) as ThemeMode;
-    return stored || 'system';
+  private updatePrimeNGTheme(): void {
+    const linkId = 'primeng-theme';
+    let link = document.getElementById(linkId) as HTMLLinkElement;
+    if (!link) {
+      link = document.createElement('link');
+      link.id = linkId;
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+    }
+    const theme = this.effectiveMode() === 'dark' ? 'lara-dark-blue' : 'lara-light-blue';
+    link.href = `https://cdn.jsdelivr.net/npm/primeng/resources/themes/${theme}/theme.css`;
+  }
+
+  private getColorHue(color: ThemeColor): string {
+    const hues = {
+      blue: '212',
+      purple: '271',
+      green: '142',
+      orange: '24',
+      slate: '215'
+    };
+    return hues[color];
+  }
+
+  private getFontFamily(font: string): string {
+    const fonts = {
+      inter: '"Inter", system-ui, sans-serif',
+      system: 'system-ui, -apple-system, sans-serif',
+      roboto: '"Roboto", system-ui, sans-serif'
+    };
+    return fonts[font as keyof typeof fonts];
+  }
+
+  // Public API
+  getTheme() {
+    return this.theme.asReadonly();
+  }
+
+  setMode(mode: ThemeMode) {
+    this.theme.update(t => ({ ...t, mode }));
+  }
+
+  setColor(color: ThemeColor) {
+    this.theme.update(t => ({ ...t, color }));
+  }
+
+  setRadius(radius: ThemeConfig['radius']) {
+    this.theme.update(t => ({ ...t, radius }));
+  }
+
+  setFont(font: ThemeConfig['font']) {
+    this.theme.update(t => ({ ...t, font }));
+  }
+
+  toggleDarkMode() {
+    const current = this.effectiveMode();
+    this.setMode(current === 'dark' ? 'light' : 'dark');
   }
 }

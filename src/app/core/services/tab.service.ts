@@ -7,6 +7,7 @@ const HOME_TAB: Tab = {
   title: 'Home',
   description: 'Dashboard & Module Launcher',
   icon: Home,
+  breadcrumbs: [],
   moduleId: null,
 };
 

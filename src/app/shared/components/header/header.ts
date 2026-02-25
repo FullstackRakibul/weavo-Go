@@ -11,11 +11,15 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeMode } from '../../../core/models/theme.model';
 import { ModuleService } from '../../../core/services/module.service';
 import { TabBarComponent } from "../tab-bar/tab-bar.component";
+import { CommonModule } from '@angular/common';
+import { TabService } from '../../../core/services/tab.service';
+import { PageHeaderService } from '../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
   imports: [
+    CommonModule,
     LucideAngularModule,
     GlobalSearchComponent,
     FavoritesPanelComponent,
@@ -30,6 +34,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  constructor() { }
   // TODO: Add showModules signal and ModulesPanelComponent when ready
   // readonly showModules = signal(false);
 
@@ -43,6 +48,8 @@ export class HeaderComponent {
   /** Services */
   readonly themeService = inject(ThemeService);
   readonly moduleService = inject(ModuleService);
+  readonly tabService = inject(TabService);
+  readonly pageHeaderService = inject(PageHeaderService);
 
   /** Icon references */
   readonly StarIcon = Star;
@@ -164,7 +171,7 @@ export class HeaderComponent {
   }
 
   onThemeChange(mode: ThemeMode) {
-    this.themeService.setTheme(mode);
+    this.themeService.setMode(mode);
   }
 
   /** Close dropdowns when clicking outside the header */

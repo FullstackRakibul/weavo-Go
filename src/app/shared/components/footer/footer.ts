@@ -8,7 +8,7 @@ import { ThemeService } from '../../../core/services/theme.service';
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
   template: `
-    <footer [class]="'h-8 border-t border-border flex items-center select-none shrink-0 z-50 transition-colors px-3 ' + (themeService.effectiveTheme() === 'dark' ? 'bg-background' : 'bg-muted/10')">
+    <footer [class]="'h-8 border-t border-border flex items-center select-none shrink-0 z-50 transition-colors px-3 ' + (themeService.effectiveMode() === 'dark' ? 'bg-background' : 'bg-muted/10')">
       <!-- Copyright Text and Network Status -->
       <div class="flex items-center gap-3 h-full w-full">
          <div class="flex items-center gap-1.5 text-xs truncate whitespace-nowrap w-full">
