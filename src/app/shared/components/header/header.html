@@ -86,7 +86,9 @@
         (onUnreadCountChange)="notificationCount.set($event)"></app-notifications-panel>
     </div>
 
-
+    <!--WeavoGo Modules -->
+    <app-modules-panel [isOpen]="showModules()" [modules]="modules" (onClose)="showModules.set(false)"></app-modules-panel>
+    
     <app-messages-panel [isOpen]="showMessages()" [issues]="issues"
       (onClose)="showMessages.set(false)"></app-messages-panel>
 

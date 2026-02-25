@@ -24,12 +24,15 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     MessagesPanelComponent,
     ProfilePanelComponent,
     TabBarComponent
-],
+  ],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  // TODO: Add showModules signal and ModulesPanelComponent when ready
+  // readonly showModules = signal(false);
+
   /** Sidebar toggle */
   @Output() onSidebarToggle = new EventEmitter<void>();
 
