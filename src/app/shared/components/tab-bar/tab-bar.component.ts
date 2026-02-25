@@ -12,13 +12,13 @@ import { Tab } from '../../../core/models/module.model';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex justify-start items-end h-9 select-none relative rounded-md bg-muted/20">
+    <div class="flex  justify-start items-end h-9 select-none relative rounded-md bg-muted/20">
 
       <!-- Scroll Left Button -->
       @if (canScrollLeft()) {
         <button
           (click)="scrollLeft()"
-          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-r border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
+          class="shrink-0  h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-r border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer">
           <lucide-icon [img]="ChevronLeftIcon" class="w-3.5 h-3.5"></lucide-icon>
         </button>
       }
@@ -27,7 +27,7 @@ import { Tab } from '../../../core/models/module.model';
       <div
         #tabContainer
         (scroll)="onScroll()"
-        class="flex-1 flex items-center overflow-x-auto scrollbar-none min-w-0 h-full">
+        class="flex-1 flex items-center overflow-x-auto scrollbar-none min-w-0 h-full max-w-3xl ">
 
         @for (tab of tabService.tabs(); track tab.id) {
           <button
