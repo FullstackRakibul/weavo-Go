@@ -93,6 +93,9 @@
       }
     </button>
 
+    <app-messages-panel [isOpen]="showMessages()" [issues]="issues"
+      (onClose)="showMessages.set(false)"></app-messages-panel>
+
     <!-- Notifications -->
     <div class="relative">
       <button
@@ -118,11 +121,14 @@
       ></app-notifications-panel>
     </div>
 
-    <app-messages-panel
-      [isOpen]="showMessages()"
-      [issues]="issues"
-      (onClose)="showMessages.set(false)"
-    ></app-messages-panel>
+    <!-- Module Launcher -->
+<button (click)="toggleModuleLauncher()"
+  class="relative w-6 h-6 flex items-center justify-center rounded-full border bg-background border-border text-muted-foreground hover:text-foreground hover:scale-110 shadow-sm transition-all duration-200 cursor-pointer"
+  title="Modules">
+  <lucide-icon [img]="GripIcon" class="w-4 h-4" [strokeWidth]="2"></lucide-icon>
+</button>
+
+    
 
     <!-- Divider -->
     <div class="w-px h-6 bg-border mx-1.5"></div>

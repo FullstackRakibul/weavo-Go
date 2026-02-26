@@ -1,5 +1,5 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { FavoritesPanelComponent } from './favorites-panel.component';
 import { HelpPanelComponent } from './help-panel.component';
@@ -24,14 +24,18 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     MessagesPanelComponent,
     ProfilePanelComponent,
     TabBarComponent
-],
+  ],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+  toggleModuleLauncher() {
+    throw new Error('Method not implemented.');
+  }
   /** Sidebar toggle */
   @Output() onSidebarToggle = new EventEmitter<void>();
+
 
   onToggleSidebar() {
     this.onSidebarToggle.emit();
@@ -46,12 +50,15 @@ export class HeaderComponent {
   readonly CircleHelpIcon = CircleHelp;
   readonly MaximizeIcon = Maximize;
   readonly MinimizeIcon = Minimize;
+  readonly GripIcon = Grip;
+
   readonly BellIcon = Bell;
   readonly MessageCircleIcon = MessageCircle;
   readonly ChevronDownIcon = ChevronDown;
   readonly BookmarkIcon = Bookmark;
   readonly ShieldCheckIcon = ShieldCheck;
   readonly MenuIcon = Menu;
+  readonly LayoutGridIcon = LayoutGrid;
 
   /** Panel open states */
   readonly showFavorites = signal(false);
