@@ -12,7 +12,7 @@ import { Tab } from '../../../core/models/module.model';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex  justify-start items-end h-10 select-none relative rounded-md bg-muted/20">
+    <div class="flex justify-center items-end h-10 select-none relative rounded-md bg-muted/20 overflow-visible">
 
       <!-- Scroll Left Button -->
       @if (canScrollLeft()) {
