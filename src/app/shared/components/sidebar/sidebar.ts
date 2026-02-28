@@ -1,8 +1,8 @@
 import {
   Component, Input, Output, EventEmitter,
-  signal, computed, ChangeDetectionStrategy, inject
+  signal, computed, ChangeDetectionStrategy, inject, ElementRef, ViewChild
 } from '@angular/core';
-import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList } from 'lucide-angular';
+import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList, Settings2, Check } from 'lucide-angular';
 import { ScrollAreaComponent } from './scroll-area.component';
 import { NavItemComponent } from './nav-item.component';
 import { ModuleId, Tab, NavItem } from './sidebar.types';
@@ -35,6 +35,7 @@ export class SidebarComponent {
   @Output() onAddTab = new EventEmitter<Tab>();
   @Output() onPinChange = new EventEmitter<boolean>();
   @Output() onClose = new EventEmitter<void>();
+  @ViewChild('quickAccessRef') quickAccessRef!: ElementRef;
 
   // ── State ────────────────────────────────────────
   isModuleMenuOpen = signal(false);
@@ -52,9 +53,20 @@ export class SidebarComponent {
     Math.ceil(this.quickActionItems().length / this.ITEMS_PER_PAGE)
   );
 
+  // visibleItems = computed(() => {
+  //   const start = this.currentPage() * this.ITEMS_PER_PAGE;
+  //   return this.quickActionItems().slice(start, start + this.ITEMS_PER_PAGE);
+  // });
+
+
+  // Update visibleItems computed to use the above
   visibleItems = computed(() => {
     const start = this.currentPage() * this.ITEMS_PER_PAGE;
-    return this.quickActionItems().slice(start, start + this.ITEMS_PER_PAGE);
+    const items = this.quickActionItems().slice(start, start + this.ITEMS_PER_PAGE);
+    if (this.isReorderMode()) {
+      return [...items, { id: 'ADD_ACTION', label: 'Add', icon: this.PlusIcon, color: 'gray' } as NavItem];
+    }
+    return items;
   });
 
   // ── Constants exposed to template ────────────────
@@ -179,5 +191,120 @@ export class SidebarComponent {
 
   closeModuleMenu() {
     this.isModuleMenuOpen.set(false);
+  }
+
+
+  // New state
+  isReorderMode = signal(false);
+  scrollThrottleRef = 0;
+
+  // New icons
+  readonly Settings2Icon = Settings2;
+  readonly CheckIcon = Check;
+
+  // Add to adminItems if needed
+  // Already have these icons imported
+
+  // Add to emptySlots getter
+  get emptyReorderSlots(): number[] {
+    const count = Math.max(0, this.ITEMS_PER_PAGE - this.visibleItems().length);
+    return Array.from({ length: count }, (_, i) => i);
+  }
+
+  // New methods
+  toggleReorderMode() {
+    this.isReorderMode.update(v => !v);
+  }
+
+  onWheel(event: WheelEvent) {
+    event.preventDefault();
+    const now = Date.now();
+    if (now - this.scrollThrottleRef < 300) return;
+
+    if (Math.abs(event.deltaY) > 10 || Math.abs(event.deltaX) > 10) {
+      if (event.deltaY > 0 || event.deltaX > 0) {
+        this.handleNextPage();
+      } else {
+        this.handlePrevPage();
+      }
+      this.scrollThrottleRef = now;
+    }
+  }
+
+  handleDragStart(event: DragEvent, index: number) {
+    event.dataTransfer?.setData('text/plain', index.toString());
+    event.dataTransfer!.effectAllowed = 'move';
+  }
+
+  handleDragOver(event: DragEvent, index: number) {
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = 'move';
+  }
+
+  handleDrop(event: DragEvent, targetIndex: number) {
+    event.preventDefault();
+    const sourceIndexStr = event.dataTransfer?.getData('text/plain');
+    if (!sourceIndexStr) return;
+
+    const sourceIndex = parseInt(sourceIndexStr, 10);
+    if (isNaN(sourceIndex) || sourceIndex === targetIndex) return;
+
+    // Calculate absolute indices based on current page
+    const absoluteSourceIndex = this.currentPage() * this.ITEMS_PER_PAGE + sourceIndex;
+    const absoluteTargetIndex = this.currentPage() * this.ITEMS_PER_PAGE + targetIndex;
+
+    if (
+      absoluteSourceIndex < 0 ||
+      absoluteSourceIndex >= this.quickActionItems().length ||
+      absoluteTargetIndex < 0 ||
+      absoluteTargetIndex >= this.quickActionItems().length
+    ) return;
+
+    // Reorder items
+    const newItems = [...this.quickActionItems()];
+    const [movedItem] = newItems.splice(absoluteSourceIndex, 1);
+    newItems.splice(absoluteTargetIndex, 0, movedItem);
+
+    this.quickActionItems.set(newItems);
+  }
+
+  // Update visibleItems to include ADD_ACTION button in reorder mode
+  getVisibleItemsWithAdd() {
+    const items = [...this.visibleItems()];
+    if (this.isReorderMode()) {
+      return [...items, { id: 'ADD_ACTION', label: 'Add', icon: this.PlusIcon, color: 'gray' } as NavItem];
+    }
+    return items;
+  }
+
+
+
+  // Add color classes helper
+  getColorClasses(color: string | undefined, isDark: boolean): string {
+    const base: Record<string, { light: string; dark: string }> = {
+      blue: {
+        light: 'bg-blue-50 text-blue-600',
+        dark: 'bg-blue-900/20 text-blue-400'
+      },
+      purple: {
+        light: 'bg-purple-50 text-purple-600',
+        dark: 'bg-purple-900/20 text-purple-400'
+      },
+      green: {
+        light: 'bg-green-50 text-green-600',
+        dark: 'bg-green-900/20 text-green-400'
+      },
+      orange: {
+        light: 'bg-orange-50 text-orange-600',
+        dark: 'bg-orange-900/20 text-orange-400'
+      },
+      gray: {
+        light: 'bg-gray-100 text-gray-600',
+        dark: 'bg-gray-800 text-gray-400'
+      }
+    };
+
+    const scheme = base[color || 'blue'];
+    return isDark ? scheme.dark : scheme.light;
   }
 }

@@ -4,120 +4,141 @@
 
     <!-- ═══════════ Quick Actions ═══════════ -->
     <div class="flex-shrink-0">
-      <div id="sidebar-quick-actions" class="pt-3 pb-[6px] bg-background">
-        <div class="flex items-center justify-between h-6 pl-4 pr-3 -mt-3 bg-background">
-          <div class="flex items-center gap-2">
-            <div class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">Quick Action</div>
-            <!-- Add Action -->
-            <div class="relative">
-              <button (click)="isAddActionOpen.set(!isAddActionOpen())"
-                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-primary transition-colors focus:outline-none cursor-pointer"
-                title="Add Action">
-                <lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5"></lucide-icon>
-              </button>
-
-              @if (isAddActionOpen()) {
-              <div class="fixed inset-0 z-40 bg-transparent" (click)="isAddActionOpen.set(false)"></div>
-              <div
-                class="absolute left-0 top-full mt-2 w-[220px] bg-background border border-border/60 shadow-xl rounded-lg z-50 overflow-hidden p-1">
-                <div
-                  class="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/30 mb-1">
-                  Available Actions
-                </div>
-                <div class="max-h-[200px] overflow-y-auto">
-                  @if (availableActions().length > 0) {
-                  @for (action of availableActions(); track action.id) {
-                  <button (click)="handleAddAction(action)"
-                    class="w-full flex items-center gap-2.5 px-2 py-1.5 text-left hover:bg-muted rounded-md transition-colors group cursor-pointer">
-                    <div
-                      class="p-1 rounded-md bg-muted/50 text-muted-foreground group-hover:text-primary group-hover:bg-primary/10">
-                      <lucide-icon [img]="action.icon" class="w-3.5 h-3.5"></lucide-icon>
-                    </div>
-                    <div class="flex flex-col min-w-0">
-                      <span class="text-[11px] font-medium text-foreground truncate">{{ action.label }}</span>
-                      <span class="text-[9px] text-muted-foreground truncate">{{ action.description }}</span>
-                    </div>
-                  </button>
-                  }
-                  } @else {
-                  <div class="px-2 py-3 text-center text-[10px] text-muted-foreground italic">No more actions available
-                  </div>
-                  }
-                </div>
+      <div id="sidebar-quick-actions" class="bg-background px-[8px] py-[0px]">
+        <div class="bg-background p-1 rounded-[0px]">
+          <div class="flex items-center justify-between h-5 px-1 mb-0.5">
+            <div class="flex items-center gap-1.5">
+              <div class="text-[10px] font-bold tracking-tight text-foreground uppercase">
+                QUICK ACCESS
               </div>
+    
+              <!-- Reorder Icon -->
+              <button (click)="toggleReorderMode()" [class]="'h-4 w-4 flex items-center justify-center rounded-sm transition-all cursor-pointer ' +
+                  (isReorderMode() 
+                    ? 'bg-primary text-primary-foreground' 
+                    : 'bg-transparent text-muted-foreground hover:text-primary')"
+                [attr.title]="isReorderMode() ? 'Done Reordering' : 'Reorder Quick Access'">
+                @if (isReorderMode()) {
+                <lucide-icon [img]="CheckIcon" class="w-3 h-3"></lucide-icon>
+                } @else {
+                <lucide-icon [img]="Settings2Icon" class="w-3 h-3"></lucide-icon>
+                }
+              </button>
+            </div>
+    
+            <div class="flex items-center gap-1">
+              <!-- Pagination Controls -->
+              @if (totalPages() > 1) {
+              <div class="flex items-center gap-0.5">
+                <button (click)="handlePrevPage()"
+                  class="h-4 w-4 flex items-center justify-center rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
+                  [disabled]="totalPages() <= 1" title="Previous Page">
+                  <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
+                </button>
+                <div class="flex items-center gap-0.5 px-0.5">
+                  @for (i of [].constructor(totalPages()); track i; let idx = $index) {
+                  <div [class]="'w-1 h-1 rounded-full transition-colors ' +
+                          (idx === currentPage() ? 'bg-primary' : 'bg-muted-foreground/30')"></div>
+                  }
+                </div>
+                <button (click)="handleNextPage()"
+                  class="h-4 w-4 flex items-center justify-center rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:hover:bg-transparent cursor-pointer"
+                  [disabled]="totalPages() <= 1" title="Next Page">
+                  <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
+                </button>
+              </div>
+              }
+    
+              <!-- Sidebar Pin Button -->
+              <button (click)="onPinChange.emit(!pinned)" [class]="'h-4 w-4 flex items-center justify-center rounded-sm transition-colors cursor-pointer ' +
+                  (pinned 
+                    ? 'bg-primary/10 text-primary' 
+                    : 'bg-transparent text-muted-foreground hover:text-primary')"
+                [attr.title]="pinned ? 'Unpin Sidebar' : 'Pin Sidebar'">
+                <lucide-icon [img]="PinIcon" [class]="'w-3 h-3 ' + (pinned ? 'fill-primary' : '')"></lucide-icon>
+              </button>
+    
+              <!-- Mobile Close Icon -->
+              @if (isMobile) {
+              <button (click)="onClose.emit()"
+                class="focus:outline-none transition-all duration-200 p-1 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground ml-1 cursor-pointer"
+                title="Close Menu">
+                <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
+              </button>
               }
             </div>
           </div>
-
-          <div class="flex items-center gap-1">
-            <!-- Pagination -->
-            @if (totalPages() > 1) {
-            <div class="flex items-center gap-0.5 mr-2">
-              <button (click)="handlePrevPage()"
-                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                [disabled]="totalPages() <= 1" title="Previous">
-                <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
-              </button>
-              <span class="text-[9px] text-muted-foreground px-1 select-none font-medium">
-                {{ currentPage() + 1 }}/{{ totalPages() }}
+    
+          <!-- Quick Action Grid -->
+          <div #quickAccessRef class="grid grid-cols-2 gap-1 px-0.5 min-h-[60px]" (wheel)="onWheel($event)">
+            @for (action of visibleItems(); track action.id; let idx = $index) {
+            <!-- Add Action Button (only shown in reorder mode) -->
+            @if (action.id === 'ADD_ACTION' && isReorderMode()) {
+            <button (click)="isAddActionOpen.set(true)"
+              class="flex flex-row items-center justify-start px-1 gap-1 rounded-lg transition-all text-xs relative group shadow-sm hover:shadow-md min-h-[32px] h-auto border-2 border-dashed border-muted-foreground/20 hover:border-primary/50 bg-transparent text-muted-foreground hover:text-primary cursor-pointer">
+              <div
+                class="w-5 h-5 bg-muted/30 group-hover:bg-primary/10 rounded-md flex items-center justify-center transition-colors flex-shrink-0">
+                <lucide-icon [img]="PlusIcon" class="w-3 h-3"></lucide-icon>
+              </div>
+              <span class="font-bold text-[9px] uppercase tracking-wide text-left flex-1">
+                Add Shortcut
               </span>
-              <button (click)="handleNextPage()"
-                class="p-0.5 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                [disabled]="totalPages() <= 1" title="Next">
-                <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
-              </button>
-            </div>
+            </button>
             }
-
-            <!-- Pin / Close -->
-            @if (isMobile) {
-            <button (click)="onClose.emit()"
-              class="focus:outline-none transition-all duration-200 p-1 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-              title="Close Menu">
-              <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
+    
+            <!-- Regular Action Button -->
+            @if (action.id !== 'ADD_ACTION') {
+            <button #actionBtn [attr.draggable]="isReorderMode()"
+              (dragstart)="isReorderMode() && handleDragStart($event, idx)"
+              (dragover)="isReorderMode() && handleDragOver($event, idx)"
+              (drop)="isReorderMode() && handleDrop($event, idx)"
+              (click)="!isReorderMode() && handleQuickActionClick(action)" [class]="'flex flex-row items-center justify-start px-1 py-0.5 gap-1 rounded-lg transition-all text-xs relative group shadow-sm hover:shadow-md min-h-[32px] h-auto border border-border/40 cursor-pointer ' +
+                    (isReorderMode() 
+                      ? 'border-dashed border-primary/40 bg-card cursor-grab active:cursor-grabbing' 
+                      : 'bg-card hover:bg-muted/50 hover:scale-[1.05] hover:z-20')">
+              <!-- Remove button (reorder mode only) -->
+              @if (isReorderMode() && !FIXED_QUICK_ACTION_IDS.includes(action.id)) {
+              <div (click)="handleRemoveAction(action.id, $event)"
+                class="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 z-20 cursor-pointer"
+                title="Remove shortcut">
+                <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
+              </div>
+              }
+    
+              <!-- Icon Container -->
+              <div [class]="'w-5 h-5 rounded-md flex items-center justify-center shadow-sm relative z-10 ' +
+                      (isReorderMode() 
+                        ? 'bg-muted text-muted-foreground' 
+                        : getColorClasses(action.color, isDark))">
+                <lucide-icon [img]="action.icon" class="w-3 h-3 transition-colors"></lucide-icon>
+              </div>
+    
+              <!-- Text Container -->
+              <div class="flex-1 min-w-0 flex items-center pr-2">
+                <span [class]="'text-left w-full break-words font-bold text-[9px] leading-tight line-clamp-2 ' +
+                        (isReorderMode() ? 'text-muted-foreground' : 'text-foreground')">
+                  {{ action.id === 'todo' ? 'Task Manager' : action.label }}
+                </span>
+              </div>
+    
+              <!-- Badge -->
+              @if (!isReorderMode() && action.badge) {
+              <span
+                class="flex h-3 w-3 items-center justify-center rounded-full bg-primary text-[7px] font-bold text-primary-foreground shadow-sm z-10">
+                {{ action.badge }}
+              </span>
+              }
             </button>
-            } @else {
-            <button (click)="onPinChange.emit(!pinned)"
-              [class]="'focus:outline-none transition-all duration-200 p-1 rounded-sm cursor-pointer ' +
-                  (pinned ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-muted hover:text-foreground')"
-              [attr.title]="pinned ? 'Unpin Sidebar' : 'Pin Sidebar'">
-              <lucide-icon [img]="PinIcon"
-                [class]="'w-3 h-3 transition-transform ' + (pinned ? 'fill-current rotate-0' : 'rotate-45')"></lucide-icon>
-            </button>
+            }
+            }
+    
+            <!-- Fill empty spots in reorder mode -->
+            @if (isReorderMode()) {
+            @for (i of emptyReorderSlots; track i) {
+            <div class="min-h-[32px]"></div>
+            }
             }
           </div>
-        </div>
-
-        <!-- Quick Action Grid -->
-        <div class="grid grid-cols-2 gap-2 pl-4 pr-3 mt-2 min-h-[152px]">
-          @for (action of visibleItems(); track action.id) {
-          <button (click)="handleQuickActionClick(action)"
-            class="flex flex-col items-center justify-center p-2 rounded-lg border border-border/40 bg-card hover:bg-muted/50 hover:border-border transition-all text-xs relative group shadow-sm hover:shadow-md h-[72px] cursor-pointer">
-            @if (!FIXED_QUICK_ACTION_IDS.includes(action.id)) {
-            <div (click)="handleRemoveAction(action.id, $event)"
-              class="absolute top-1 right-1 p-0.5 rounded-full bg-background/80 hover:bg-destructive/10 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity z-10 cursor-pointer"
-              title="Remove shortcut">
-              <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
-            </div>
-            }
-            <lucide-icon [img]="action.icon"
-              class="w-5 h-5 mb-1.5 text-muted-foreground group-hover:text-primary transition-colors"></lucide-icon>
-            <span
-              class="font-medium text-muted-foreground group-hover:text-foreground line-clamp-1 text-[10px] uppercase tracking-wide">
-              {{ action.id === 'todo' ? 'Task Manager' : action.label }}
-            </span>
-            @if (action.badge) {
-            <span
-              class="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground shadow-sm">
-              {{ action.badge }}
-            </span>
-            }
-          </button>
-          }
-          <!-- Empty slots -->
-          @for (i of emptySlots; track i) {
-          <div class="h-[72px]"></div>
-          }
         </div>
       </div>
     </div>
