@@ -11,6 +11,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeMode } from '../../../core/models/theme.model';
 import { ModuleService } from '../../../core/services/module.service';
 import { TabBarComponent } from "../tab-bar/tab-bar.component";
+import { ModuleLauncherComponent } from './module-launcher.component';
+import { ModuleId } from '../../../core/models/module.model';
 
 @Component({
   selector: 'app-header',
@@ -23,18 +25,27 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     NotificationsPanelComponent,
     MessagesPanelComponent,
     ProfilePanelComponent,
-    TabBarComponent
+    TabBarComponent,
+    ModuleLauncherComponent
   ],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
-  toggleModuleLauncher() {
-    throw new Error('Method not implemented.');
-  }
   /** Sidebar toggle */
   @Output() onSidebarToggle = new EventEmitter<void>();
+
+  readonly showModuleLauncher = signal(false);
+
+  toggleModuleLauncher(): void {
+    this.closeAll('moduleLauncher');
+    this.showModuleLauncher.update(v => !v);
+  }
+
+  onModuleChange(id: ModuleId): void {
+    this.moduleService.setActiveModule(id);
+  }
 
 
   onToggleSidebar() {
@@ -135,6 +146,9 @@ export class HeaderComponent {
     },
   ];
 
+  /** Active module from service */
+  readonly activeModuleId = this.moduleService.activeModuleId;
+
   /** Close all panels, optionally excluding one */
   private closeAll(except?: string) {
     if (except !== 'favorites') this.showFavorites.set(false);
@@ -142,6 +156,7 @@ export class HeaderComponent {
     if (except !== 'notifications') this.showNotifications.set(false);
     if (except !== 'messages') this.showMessages.set(false);
     if (except !== 'profile') this.showProfile.set(false);
+    if (except !== 'moduleLauncher') this.showModuleLauncher.set(false);
   }
 
   togglePanel(panel: string) {
@@ -151,6 +166,7 @@ export class HeaderComponent {
       notifications: this.showNotifications,
       messages: this.showMessages,
       profile: this.showProfile,
+      moduleLauncher: this.showModuleLauncher,
     };
     const current = map[panel]?.();
     this.closeAll(panel);

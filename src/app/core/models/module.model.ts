@@ -12,7 +12,8 @@ export type ModuleId =
   | 'compliance'
   | 'administration'
   | 'projects'
-  | 'mis';
+  | 'mis'
+  | 'office_docs';
 
 export interface Module {
   id: ModuleId;

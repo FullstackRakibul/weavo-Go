@@ -284,4 +284,10 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
         { id: 'project-list', label: 'Project List', description: 'List of all projects', icon: FileText },
         { id: 'project-details', label: 'Project Details', description: 'Detailed project information', icon: FileText },
     ],
+    office_docs: [
+        { id: 'office-docs-overview', label: 'Overview & Features', description: 'Office Docs module capabilities', icon: BookOpen },
+        { id: 'document-management', label: 'Document Management', description: 'Document storage and management', icon: FileText },
+        { id: 'document-versioning', label: 'Document Versioning', description: 'Document version control', icon: FileText },
+        { id: 'document-sharing', label: 'Document Sharing', description: 'Document sharing and collaboration', icon: FileText },
+    ],
 };
