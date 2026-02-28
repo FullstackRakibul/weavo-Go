@@ -136,12 +136,11 @@ import { RouterOutlet, Router } from '@angular/router';
   `],
 })
 export class TabContentComponent {
-  @Input() tab?: Tab;
-
   private readonly moduleService = inject(ModuleService);
   readonly tabService = inject(TabService);
   readonly router = inject(Router);
-  readonly activeTab = computed(() => this.tabService.activeTab());
+  readonly activeTab = this.tabService.activeTab;
+
 
   readonly HomeIcon = Home;
   readonly ConstructionIcon = Construction;
@@ -149,11 +148,12 @@ export class TabContentComponent {
 
   // Determine if this tab should show routed content
   readonly isRoutedTab = computed(() => {
-    const tab = this.tab ?? this.tabService.activeTab();
+    const tab = this.activeTab();
     if (!tab) return false;
 
-    // Home tab always shows routed content
+    // Home tab behaves differently, it's the default route in the shell
     if (tab.id === 'tab-home') return true;
+
 
     // Tabs with moduleId that have implemented routes
     const implementedModules = ['hcm', 'merchandising', 'production', 'inventory'];
@@ -161,23 +161,22 @@ export class TabContentComponent {
   });
 
   readonly moduleName = computed(() => {
-    const tab = this.tab ?? this.tabService.activeTab();
+    const tab = this.activeTab();
     if (!tab?.moduleId) return '';
     return this.moduleService.getModuleById(tab.moduleId)?.label ?? '';
   });
 
   readonly moduleIcon = computed(() => {
-    const tab = this.tab ?? this.tabService.activeTab();
+    const tab = this.activeTab();
     if (!tab?.moduleId) return null;
     return this.moduleService.getModuleById(tab.moduleId)?.icon ?? null;
   });
 
   constructor() {
     effect(() => {
-      const tab = this.tab ?? this.tabService.activeTab();
-      if (tab && this.isRoutedTab()) {
-        this.navigateToTab(tab);
-      }
+      const tab = this.activeTab();
+      // Navigation is now handled by the tab service or link, 
+      // but we can sync the actual URL here if needed.
     });
   }
 

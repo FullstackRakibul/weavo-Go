@@ -6,7 +6,7 @@
         <lucide-icon [img]="MenuIcon" class="w-5 h-5 text-foreground" [strokeWidth]="2"></lucide-icon>
       </button>
       <div class="flex items-center gap-1.5">
-        <img src="assets/logo/weavo-go.png" alt="" class="w-6 h-6 rounded-full" onerror="this.src='assets/error/fallback.jpg'">
+        <img src="assets/logo/weavo-go.png" [routerLink]="['/']" routerLinkActive="router-link-active" [routerLinkActiveOptions]="{exact: true}" alt="" class="w-6 h-6 rounded-full" onerror="this.src='assets/error/fallback.jpg'">
         <img src="assets/logo/WeavoGo-full.png" alt="" class="w-20 h-4" onerror="this.src='assets/error/fallback.jpg'">
       </div>
     </div>

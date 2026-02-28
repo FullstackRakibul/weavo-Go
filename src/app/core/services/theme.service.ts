@@ -14,7 +14,7 @@ export interface ThemeConfig {
 export class ThemeService {
   // Theme state
   private theme = signal<ThemeConfig>({
-    mode: 'system',
+    mode: 'light',
     color: 'blue',
     radius: '0.5',
     font: 'inter'
