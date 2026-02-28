@@ -21,7 +21,7 @@ import { RouterOutlet, Router } from '@angular/router';
     @if (activeTab()) {
       <div class="flex flex-col h-full w-full">
         <!-- Breadcrumbs Section - Inside tab content -->
-        <div class="px-6 py-3 border-b border-border/50 bg-background/50 shrink-0">
+        <div class="px-3 py-1 border-b border-border/50 bg-background/50 shrink-0">
           <div class="flex items-center gap-1.5 text-xs">
             <!-- WeavoGo Root -->
             <div class="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
@@ -63,7 +63,7 @@ import { RouterOutlet, Router } from '@angular/router';
         </div>
         
         <!-- Page Header Section -->
-        <div class="px-6 py-4 border-b border-border/30 bg-background shrink-0">
+        <div class="px-3 py-2 border-b border-border/30 bg-background shrink-0 ">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-4">
               <!-- Title -->

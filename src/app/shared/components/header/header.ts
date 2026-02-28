@@ -1,8 +1,6 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
-import { FavoritesPanelComponent } from './favorites-panel.component';
-import { HelpPanelComponent } from './help-panel.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
 import { ProfilePanelComponent } from './profile-panel.component';
@@ -11,9 +9,14 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { ThemeMode } from '../../../core/models/theme.model';
 import { ModuleService } from '../../../core/services/module.service';
 import { TabBarComponent } from "../tab-bar/tab-bar.component";
+import { ModuleLauncherComponent } from './module-launcher.component';
+import { ModuleId } from '../../../core/models/module.model';
+import { HelpResourcesPanelComponent } from "./help-resources-panel.component";
+import { MenuItemComponent } from './menu-item.component';
 import { CommonModule } from '@angular/common';
 import { TabService } from '../../../core/services/tab.service';
 import { PageHeaderService } from '../../../core/services/page-header.service';
+
 
 @Component({
   selector: 'app-header',
@@ -22,12 +25,12 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
     CommonModule,
     LucideAngularModule,
     GlobalSearchComponent,
-    FavoritesPanelComponent,
-    HelpPanelComponent,
     NotificationsPanelComponent,
     MessagesPanelComponent,
     ProfilePanelComponent,
-    TabBarComponent
+    TabBarComponent,
+    ModuleLauncherComponent,
+    HelpResourcesPanelComponent
   ],
   templateUrl: './header.html',
   styleUrl: './header.css',
@@ -40,6 +43,18 @@ export class HeaderComponent {
 
   /** Sidebar toggle */
   @Output() onSidebarToggle = new EventEmitter<void>();
+
+  readonly showModuleLauncher = signal(false);
+
+  toggleModuleLauncher(): void {
+    this.closeAll('moduleLauncher');
+    this.showModuleLauncher.update(v => !v);
+  }
+
+  onModuleChange(id: ModuleId): void {
+    this.moduleService.setActiveModule(id);
+  }
+
 
   onToggleSidebar() {
     this.onSidebarToggle.emit();
@@ -56,12 +71,15 @@ export class HeaderComponent {
   readonly CircleHelpIcon = CircleHelp;
   readonly MaximizeIcon = Maximize;
   readonly MinimizeIcon = Minimize;
+  readonly GripIcon = Grip;
   readonly BellIcon = Bell;
   readonly MessageCircleIcon = MessageCircle;
   readonly ChevronDownIcon = ChevronDown;
   readonly BookmarkIcon = Bookmark;
   readonly ShieldCheckIcon = ShieldCheck;
   readonly MenuIcon = Menu;
+  readonly LayoutGridIcon = LayoutGrid;
+  readonly BookOpenIcon = BookOpen;
 
   /** Panel open states */
   readonly showFavorites = signal(false);
@@ -138,6 +156,9 @@ export class HeaderComponent {
     },
   ];
 
+  /** Active module from service */
+  readonly activeModuleId = this.moduleService.activeModuleId;
+
   /** Close all panels, optionally excluding one */
   private closeAll(except?: string) {
     if (except !== 'favorites') this.showFavorites.set(false);
@@ -145,6 +166,7 @@ export class HeaderComponent {
     if (except !== 'notifications') this.showNotifications.set(false);
     if (except !== 'messages') this.showMessages.set(false);
     if (except !== 'profile') this.showProfile.set(false);
+    if (except !== 'moduleLauncher') this.showModuleLauncher.set(false);
   }
 
   togglePanel(panel: string) {
@@ -154,6 +176,7 @@ export class HeaderComponent {
       notifications: this.showNotifications,
       messages: this.showMessages,
       profile: this.showProfile,
+      moduleLauncher: this.showModuleLauncher,
     };
     const current = map[panel]?.();
     this.closeAll(panel);

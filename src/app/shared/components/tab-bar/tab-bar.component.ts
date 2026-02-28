@@ -12,7 +12,7 @@ import { Tab } from '../../../core/models/module.model';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex  justify-start items-end h-9 select-none relative rounded-md bg-muted/20">
+    <div class="flex  justify-start items-end h-10 select-none relative rounded-md bg-muted/20">
 
       <!-- Scroll Left Button -->
       @if (canScrollLeft()) {
@@ -27,7 +27,7 @@ import { Tab } from '../../../core/models/module.model';
       <div
         #tabContainer
         (scroll)="onScroll()"
-        class="flex-1 flex items-center overflow-x-auto scrollbar-none min-w-0 h-full max-w-3xl ">
+        class="flex-1 flex items-center overflow-x-auto scrollbar-none min-w-0 h-full">
 
         @for (tab of tabService.tabs(); track tab.id) {
           <button
@@ -49,14 +49,14 @@ import { Tab } from '../../../core/models/module.model';
             @if (tab.id !== 'tab-home') {
               <button
                 (click)="$event.stopPropagation(); tabService.closeTab(tab.id)"
-                class="ml-1 w-4 h-4 flex items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 hover:bg-foreground/10 transition-all cursor-pointer shrink-0">
+                class="ml-1 w-4 h-4 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 hover:bg-red-500/30 transition-all cursor-pointer shrink-0">
                 <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
               </button>
             }
 
             <!-- Active Indicator -->
             @if (tabService.activeTabId() === tab.id) {
-              <div class="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-t-full"></div>
+              <div class="absolute top-0 left-0 right-0 h-[2px] bg-primary rounded-t-full"></div>
             }
           </button>
         }

@@ -3,7 +3,6 @@ import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar';
 import { HeaderComponent } from '../../shared/components/header/header';
 import { FooterComponent } from '../../shared/components/footer/footer';
-import { TabContentComponent } from '../../shared/components/tab-bar/tab-content.component';
 import { ModuleService } from '../../core/services/module.service';
 import { TabService } from '../../core/services/tab.service';
 import { ModuleId, Tab } from '../../core/models/module.model';
@@ -11,7 +10,7 @@ import { ModuleId, Tab } from '../../core/models/module.model';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent, TabContentComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
 })
