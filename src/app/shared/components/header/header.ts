@@ -1,8 +1,6 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
-import { FavoritesPanelComponent } from './favorites-panel.component';
-import { HelpPanelComponent } from './help-panel.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
 import { ProfilePanelComponent } from './profile-panel.component';
@@ -13,6 +11,9 @@ import { ModuleService } from '../../../core/services/module.service';
 import { TabBarComponent } from "../tab-bar/tab-bar.component";
 import { ModuleLauncherComponent } from './module-launcher.component';
 import { ModuleId } from '../../../core/models/module.model';
+import { HelpResourcesPanelComponent } from "./help-resources-panel.component";
+import { MenuItemComponent } from './menu-item.component';
+
 
 @Component({
   selector: 'app-header',
@@ -20,13 +21,12 @@ import { ModuleId } from '../../../core/models/module.model';
   imports: [
     LucideAngularModule,
     GlobalSearchComponent,
-    FavoritesPanelComponent,
-    HelpPanelComponent,
     NotificationsPanelComponent,
     MessagesPanelComponent,
     ProfilePanelComponent,
     TabBarComponent,
-    ModuleLauncherComponent
+    ModuleLauncherComponent,
+    HelpResourcesPanelComponent
   ],
   templateUrl: './header.html',
   styleUrl: './header.css',
@@ -62,7 +62,6 @@ export class HeaderComponent {
   readonly MaximizeIcon = Maximize;
   readonly MinimizeIcon = Minimize;
   readonly GripIcon = Grip;
-
   readonly BellIcon = Bell;
   readonly MessageCircleIcon = MessageCircle;
   readonly ChevronDownIcon = ChevronDown;
@@ -70,6 +69,7 @@ export class HeaderComponent {
   readonly ShieldCheckIcon = ShieldCheck;
   readonly MenuIcon = Menu;
   readonly LayoutGridIcon = LayoutGrid;
+  readonly BookOpenIcon = BookOpen;
 
   /** Panel open states */
   readonly showFavorites = signal(false);
