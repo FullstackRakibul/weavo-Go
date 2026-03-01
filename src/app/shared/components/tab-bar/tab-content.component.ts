@@ -19,9 +19,9 @@ import { RouterOutlet, Router } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (activeTab()) {
-      <div class="flex flex-col h-full w-full">
+      <div class="flex flex-col h-full w-full fixed ">
         <!-- Breadcrumbs Section - Inside tab content -->
-        <div class="px-3 py-1 border-b border-border/50 bg-background/50 shrink-0">
+        <div class=" px-3 py-1 border-b border-border/50 bg-background/50 shrink-0">
           <div class="flex items-center gap-1.5 text-xs">
             <!-- WeavoGo Root -->
             <div class="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
