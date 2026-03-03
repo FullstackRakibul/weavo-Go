@@ -13,13 +13,15 @@
     </app-sidebar>
 
     <main class="flex-1 overflow-y-auto bg-background">
-      @if (tabService.activeTabId() === 'tab-home') {
+      <!-- @if (tabService.activeTabId() === 'tab-home') {
       <div class="p-6">
         <router-outlet />
       </div>
       } @else {
+      
+      } -->
+
       <app-tab-content [tab]="tabService.activeTab()"></app-tab-content>
-      }
     </main>
   </div>
 
