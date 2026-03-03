@@ -8,7 +8,6 @@
 /vscode
 ./vscode
 .vscode
-.vscode
 # Node
 /node_modules
 npm-debug.log
