@@ -16,7 +16,7 @@ import { MenuItemComponent } from './menu-item.component';
 import { CommonModule } from '@angular/common';
 import { TabService } from '../../../core/services/tab.service';
 import { PageHeaderService } from '../../../core/services/page-header.service';
-
+import { AuthService } from '../../../core/auth/services/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -50,6 +50,9 @@ export class HeaderComponent {
 
   readonly showModuleLauncher = signal(false);
 
+  /** Services */
+  readonly authService = inject(AuthService);
+  readonly currentUser = this.authService.currentUser;
 
 
 
@@ -106,17 +109,17 @@ export class HeaderComponent {
   readonly messageCount = signal(99);
 
   /** Data */
-  readonly currentUser: UserProfile = {
-    name: 'Rabbi Admin',
-    role: 'Super Admin',
-    roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
-    units: ['Head Office', 'Unit-2 Wash Plant', 'Unit-3 Knitting'],
-    directPermissions: ['Override Payroll Lock', 'Emergency System Shutdown', 'Audit Log Export', 'Manual Journal Entry'],
-    jobTitle: 'Chief Technology Officer',
-    email: 'rabbi.admin@weavogo.com',
-    image: 'https://media.licdn.com/dms/image/v2/D5603AQG5iTd4ceH4XA/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1729789521184?e=1773273600&v=beta&t=sPD8qRGq3vjsoHK0tSkAJWxafIAK8t7VIDNM-K0mP7Q',
-    employeeId: 'EMP-0001',
-  };
+  // readonly currentUser: UserProfile = {
+  //   name: 'Rabbi Admin',
+  //   role: 'Super Admin',
+  //   roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
+  //   units: ['Head Office', 'Unit-2 Wash Plant', 'Unit-3 Knitting'],
+  //   directPermissions: ['Override Payroll Lock', 'Emergency System Shutdown', 'Audit Log Export', 'Manual Journal Entry'],
+  //   jobTitle: 'Chief Technology Officer',
+  //   email: 'rabbi.admin@weavogo.com',
+  //   image: 'https://media.licdn.com/dms/image/v2/D5603AQG5iTd4ceH4XA/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1729789521184?e=1773273600&v=beta&t=sPD8qRGq3vjsoHK0tSkAJWxafIAK8t7VIDNM-K0mP7Q',
+  //   employeeId: 'EMP-0001',
+  // };
 
   /** Modules from central service */
   get modules() {

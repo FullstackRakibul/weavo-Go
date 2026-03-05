@@ -14,11 +14,12 @@ import {
 import { ThemeService } from '../../../core/services/theme.service';
 import { ModuleService } from '../../../core/services/module.service';
 import { TabService } from '../../../core/services/tab.service';
+import { QuickAccessComponent } from '../quick-access/quick-access.component';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, ScrollAreaComponent, NavItemComponent],
+  imports: [FormsModule, LucideAngularModule, ScrollAreaComponent, NavItemComponent, QuickAccessComponent],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush
