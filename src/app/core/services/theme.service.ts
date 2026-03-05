@@ -24,7 +24,7 @@ export class ThemeService {
   readonly effectiveMode = computed(() => {
     const mode = this.theme().mode;
     if (mode !== 'system') return mode;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'dark' : 'light';
   });
 
   // CSS Variables for dynamic theming

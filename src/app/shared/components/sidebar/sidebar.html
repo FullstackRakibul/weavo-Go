@@ -11,22 +11,28 @@
               <div class="text-[10px] font-bold tracking-tight text-foreground uppercase">
                 QUICK ACCESS
               </div>
-    
               <!-- Reorder Icon -->
-              <button (click)="toggleReorderMode()" [class]="'h-4 w-4 flex items-center justify-center rounded-sm transition-all cursor-pointer ' +
-                  (isReorderMode() 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'bg-transparent text-muted-foreground hover:text-primary')"
+              <button (click)="toggleReorderMode()"
+                [class]="'h-3.5 w-3.5 flex items-center justify-center rounded-sm transition-all cursor-pointer ' +
+                  (isReorderMode() ? 'bg-primary text-primary-foreground' : 'bg-transparent text-muted-foreground hover:text-primary')"
                 [attr.title]="isReorderMode() ? 'Done Reordering' : 'Reorder Quick Access'">
                 @if (isReorderMode()) {
-                <lucide-icon [img]="CheckIcon" class="w-3 h-3"></lucide-icon>
+                <lucide-icon [img]="CheckIcon" class="w-2 h-2"></lucide-icon>
                 } @else {
-                <lucide-icon [img]="Settings2Icon" class="w-3 h-3"></lucide-icon>
+                <lucide-icon [img]="ArrowUpDownIcon" class="w-2 h-2"></lucide-icon>
                 }
               </button>
             </div>
-    
+
             <div class="flex items-center gap-1">
+              <!-- Ask AI Button -->
+              <button (click)="handleAskAIClick()"
+                class="h-3.5 flex items-center gap-1 px-1 rounded-sm bg-purple-50 hover:bg-purple-100 text-purple-600 border border-purple-100 transition-colors cursor-pointer"
+                title="Ask AI">
+                <span class="text-[8px] font-bold uppercase tracking-wider">Ask AI</span>
+                <lucide-icon [img]="SparklesIcon" class="w-2 h-2 text-purple-500 fill-purple-200"></lucide-icon>
+              </button>
+
               <!-- Pagination Controls -->
               @if (totalPages() > 1) {
               <div class="flex items-center gap-0.5">
@@ -38,7 +44,7 @@
                 <div class="flex items-center gap-0.5 px-0.5">
                   @for (i of [].constructor(totalPages()); track i; let idx = $index) {
                   <div [class]="'w-1 h-1 rounded-full transition-colors ' +
-                          (idx === currentPage() ? 'bg-primary' : 'bg-muted-foreground/30')"></div>
+                        (idx === currentPage() ? 'bg-primary' : 'bg-muted-foreground/30')"></div>
                   }
                 </div>
                 <button (click)="handleNextPage()"
@@ -48,16 +54,14 @@
                 </button>
               </div>
               }
-    
+
               <!-- Sidebar Pin Button -->
               <button (click)="onPinChange.emit(!pinned)" [class]="'h-4 w-4 flex items-center justify-center rounded-sm transition-colors cursor-pointer ' +
-                  (pinned 
-                    ? 'bg-primary/10 text-primary' 
-                    : 'bg-transparent text-muted-foreground hover:text-primary')"
+                  (pinned ? 'bg-primary/10 text-primary' : 'bg-transparent text-muted-foreground hover:text-primary')"
                 [attr.title]="pinned ? 'Unpin Sidebar' : 'Pin Sidebar'">
                 <lucide-icon [img]="PinIcon" [class]="'w-3 h-3 ' + (pinned ? 'fill-primary' : '')"></lucide-icon>
               </button>
-    
+
               <!-- Mobile Close Icon -->
               @if (isMobile) {
               <button (click)="onClose.emit()"
@@ -68,7 +72,7 @@
               }
             </div>
           </div>
-    
+
           <!-- Quick Action Grid -->
           <div #quickAccessRef class="grid grid-cols-2 gap-1 px-0.5 min-h-[60px]" (wheel)="onWheel($event)">
             @for (action of visibleItems(); track action.id; let idx = $index) {
@@ -85,7 +89,7 @@
               </span>
             </button>
             }
-    
+
             <!-- Regular Action Button -->
             @if (action.id !== 'ADD_ACTION') {
             <button #actionBtn [attr.draggable]="isReorderMode()"
@@ -93,8 +97,8 @@
               (dragover)="isReorderMode() && handleDragOver($event, idx)"
               (drop)="isReorderMode() && handleDrop($event, idx)"
               (click)="!isReorderMode() && handleQuickActionClick(action)" [class]="'flex flex-row items-center justify-start px-1 py-0.5 gap-1 rounded-lg transition-all text-xs relative group shadow-sm hover:shadow-md min-h-[32px] h-auto border border-border/40 cursor-pointer ' +
-                    (isReorderMode() 
-                      ? 'border-dashed border-primary/40 bg-card cursor-grab active:cursor-grabbing' 
+                    (isReorderMode()
+                      ? 'border-dashed border-primary/40 bg-card cursor-grab active:cursor-grabbing'
                       : 'bg-card hover:bg-muted/50 hover:scale-[1.05] hover:z-20')">
               <!-- Remove button (reorder mode only) -->
               @if (isReorderMode() && !FIXED_QUICK_ACTION_IDS.includes(action.id)) {
@@ -104,15 +108,15 @@
                 <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
               </div>
               }
-    
+
               <!-- Icon Container -->
               <div [class]="'w-5 h-5 rounded-md flex items-center justify-center shadow-sm relative z-10 ' +
-                      (isReorderMode() 
-                        ? 'bg-muted text-muted-foreground' 
+                      (isReorderMode()
+                        ? 'bg-muted text-muted-foreground'
                         : getColorClasses(action.color, isDark))">
                 <lucide-icon [img]="action.icon" class="w-3 h-3 transition-colors"></lucide-icon>
               </div>
-    
+
               <!-- Text Container -->
               <div class="flex-1 min-w-0 flex items-center pr-2">
                 <span [class]="'text-left w-full break-words font-bold text-[9px] leading-tight line-clamp-2 ' +
@@ -120,7 +124,7 @@
                   {{ action.id === 'todo' ? 'Task Manager' : action.label }}
                 </span>
               </div>
-    
+
               <!-- Badge -->
               @if (!isReorderMode() && action.badge) {
               <span
@@ -131,7 +135,7 @@
             </button>
             }
             }
-    
+
             <!-- Fill empty spots in reorder mode -->
             @if (isReorderMode()) {
             @for (i of emptyReorderSlots; track i) {
@@ -144,26 +148,39 @@
     </div>
 
     <!-- ═══════════ Active Module Section ═══════════ -->
-    <div id="active-module-div" [class]="'flex-shrink-0 mt-1.5 mb-4 mx-0 relative z-20 border-l-4 ' +
-        (activeModule ? 'border-primary' : 'border-red-500') + ' hover:bg-muted transition-colors group'">
-      <button (click)="toggleModuleMenu()" class="w-full text-left pt-0 pr-3 pb-0 pl-3 outline-none cursor-pointer">
-        <div
-          [class]="'flex items-center gap-2 mb-1.5 ' + (activeModule ? 'text-primary' : 'text-red-500 animate-pulse')">
-          <lucide-icon [img]="ActiveIcon"
-            [class]="'w-3.5 h-3.5 flex-shrink-0 ' + (activeModule ? 'text-primary' : 'text-red-500')"></lucide-icon>
-          <div class="text-[10px] font-bold tracking-wider uppercase">
-            {{ activeModule ? 'Active Module' : 'Action Required' }}
+    <div id="active-module-div" class="flex-shrink-0 mt-2 mb-4 mx-2 relative z-20 group">
+      <button (click)="toggleModuleMenu()" [class]="'w-full flex items-center justify-between p-1.5 pr-2.5 rounded-sm border transition-all duration-300 group outline-none cursor-pointer ' +
+          (isModuleMenuOpen()
+            ? 'bg-background border-primary/40 shadow-md ring-1 ring-primary/10'
+            : 'bg-gradient-to-br from-background via-muted/20 to-muted/5 border-border/60 hover:border-primary/20 hover:bg-muted/30 hover:shadow-sm') +
+          (!activeModule ? ' border-red-500/30 shadow-[0_0_8px_-2px_rgba(239,68,68,0.15)] bg-red-50/10' : '')">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Icon Box with gradient -->
+          <div
+            [class]="'w-10 h-10 rounded-lg flex items-center justify-center shadow-md text-white transition-transform duration-300 group-hover:scale-105 shrink-0 ring-1 ring-black/5 ' +
+            (activeModule ? getModuleGradient(activeModule) : 'bg-gradient-to-br from-red-500 to-red-600 animate-pulse')">
+            <lucide-icon [img]="ActiveIcon" class="w-5 h-5 drop-shadow-sm"></lucide-icon>
+          </div>
+
+          <!-- Text Info -->
+          <div class="flex flex-col text-left min-w-0">
+            <span [class]="'text-[10px] font-bold uppercase tracking-widest leading-none mb-1 ' +
+              (!activeModule ? 'text-red-500/90 animate-pulse' : 'text-muted-foreground/70')">
+              {{ activeModule ? 'CURRENT MODULE' : 'Action Required' }}
+            </span>
+            <span [class]="'text-[13px] font-semibold truncate leading-none tracking-tight ' +
+              (!activeModule ? 'text-red-600' : 'text-foreground')">
+              {{ moduleInfo?.label || 'SELECT A MODULE' }}
+            </span>
           </div>
         </div>
-        <div class="flex items-center w-full pr-2">
-          <div
-            [class]="'text-sm font-bold uppercase tracking-tight truncate ' + (activeModule ? 'text-foreground' : 'text-red-500')">
-            {{ moduleInfo?.name || 'Select Module' }}
-          </div>
-          <div
-            class="bg-background border border-border/50 ml-auto -mr-2 flex-shrink-0 w-5 h-5 grid place-items-center rounded-sm shadow-sm text-primary">
-            <lucide-icon [img]="ChevronsUpDownIcon" class="w-3 h-3"></lucide-icon>
-          </div>
+
+        <!-- Chevron -->
+        <div [class]="'w-5 h-5 rounded-full flex items-center justify-center transition-all duration-300 ml-1 ' +
+          (isModuleMenuOpen()
+            ? 'bg-primary/10 text-primary rotate-180'
+            : 'bg-transparent text-muted-foreground/40 group-hover:text-primary group-hover:bg-primary/5')">
+          <lucide-icon [img]="ChevronsUpDownIcon" class="w-3.5 h-3.5"></lucide-icon>
         </div>
       </button>
 
@@ -171,49 +188,101 @@
       @if (isModuleMenuOpen()) {
       <div class="fixed inset-0 z-30 bg-transparent cursor-default" (click)="closeModuleMenu()"></div>
       <div
-        class="absolute left-0 top-full mt-2 w-[calc(100%-8px)] mx-1 bg-background/95 backdrop-blur-xl border border-border/60 shadow-xl rounded-xl z-40 overflow-hidden origin-top"
-        (click)="$event.stopPropagation()">
-        <div class="flex flex-col max-h-[55vh] overflow-y-auto py-1">
-          @for (module of MODULES; track module.id) {
-          <button (click)="selectModule(module.id)" [class]="'flex items-center gap-3 w-full px-3 py-2.5 text-left transition-all border-l-[3px] mx-1 rounded-r-md my-0.5 cursor-pointer ' +
-                  (activeModule === module.id
-                    ? 'border-primary bg-primary/5 text-primary'
-                    : 'border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground')">
-            <div
-              [class]="'p-1.5 rounded-md ' + (activeModule === module.id ? 'bg-primary/10 text-primary' : 'bg-muted/50 text-muted-foreground')">
-              <lucide-icon [img]="module.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-            </div>
-            <div class="flex flex-col min-w-0 flex-1">
-              <span class="text-[11px] font-bold uppercase tracking-tight truncate">{{ module.label }}</span>
-              <span class="text-[9px] opacity-70 truncate">{{ module.description }}</span>
-            </div>
-            @if (activeModule === module.id) {
-            <lucide-icon [img]="CheckCircle2Icon" class="w-3 h-3 text-primary shrink-0 opacity-50"></lucide-icon>
-            }
-          </button>
-          }
+        class="absolute left-0 right-0 top-full mt-2 bg-background/95 backdrop-blur-xl border border-border/60 shadow-2xl rounded-xl z-40 overflow-hidden animate-in slide-in-from-top-2 fade-in duration-200 origin-top flex flex-col ring-1 ring-black/5"
+        style="max-height: 75vh; min-height: 300px;" (click)="$event.stopPropagation()">
 
-          <!-- Administration separator -->
-          <div class="my-2 px-4">
-            <div class="h-px bg-border/40"></div>
-            <div class="flex items-center gap-2 mt-3 mb-1 text-muted-foreground">
-              <lucide-icon [img]="ShieldIcon" class="w-3 h-3"></lucide-icon>
-              <span class="text-[10px] font-bold uppercase tracking-widest">Administration</span>
+        <!-- Search Header -->
+        <div class="p-3 bg-muted/30 border-b border-border/40 backdrop-blur-md sticky top-0 z-20">
+          <div class="relative group">
+            <lucide-icon [img]="SearchIcon"
+              class="absolute left-2 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors"></lucide-icon>
+            <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" placeholder="Find a module..."
+              class="w-full pl-9 pr-8 py-2 bg-background/80 border border-border/50 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all placeholder:text-muted-foreground/60 shadow-sm"
+              autofocus />
+            @if (searchQuery()) {
+            <button (click)="searchQuery.set('')"
+              class="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-muted rounded-full text-muted-foreground transition-colors">
+              <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
+            </button>
+            }
+          </div>
+        </div>
+
+        <!-- Scrollable Modules -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-2 min-h-0">
+          <div class="space-y-1.5">
+            <div class="px-2 py-1.5 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">Modules</span>
+            </div>
+            @for (module of filteredModules(); track module.id) {
+            @let isActive = activeModule === module.id;
+            <button (click)="selectModule(module.id)"
+              [class]="'flex items-center gap-3 w-full p-2 text-left transition-all rounded-lg group relative overflow-hidden border cursor-pointer ' +
+                    (isActive
+                      ? 'bg-primary/5 border-primary/20 shadow-sm'
+                      : 'bg-background/40 border-border/40 hover:bg-muted/60 hover:border-primary/20 hover:shadow-sm')">
+              <div [class]="'w-10 h-10 rounded-md flex items-center justify-center shrink-0 shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 text-white ring-1 ring-white/10 ' +
+                    getModuleGradient(module.id)">
+                <lucide-icon [img]="module.icon" class="w-5 h-5 drop-shadow-sm"></lucide-icon>
+              </div>
+              <div class="flex flex-col min-w-0 flex-1">
+                <span [class]="'text-sm font-bold tracking-tight transition-colors ' +
+                      (isActive ? 'text-primary' : 'text-foreground group-hover:text-primary')">
+                  {{ module.label }}
+                </span>
+                <span
+                  class="text-[10px] text-muted-foreground line-clamp-1 leading-relaxed mt-0.5 group-hover:text-muted-foreground/80">
+                  {{ module.description }}
+                </span>
+              </div>
+              @if (isActive) {
+              <div class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse mr-1"></div>
+              }
+            </button>
+            }
+          </div>
+        </div>
+
+        <!-- Fixed Footer: Administration & Badges -->
+        <div class="p-2 border-t border-border/60 bg-muted/5 backdrop-blur-sm z-20">
+          <div class="px-2 pb-2 flex items-center gap-2 text-muted-foreground/70">
+            <lucide-icon [img]="ShieldIcon" class="w-3 h-3"></lucide-icon>
+            <span class="text-[10px] font-bold uppercase tracking-wider">Administration</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            @for (item of adminItems; track item.label) {
+            <button
+              class="flex items-center gap-2.5 w-full p-2 text-left transition-all rounded-md group relative overflow-hidden border bg-background/50 border-border/40 hover:bg-muted/80 hover:border-primary/20 hover:shadow-sm cursor-pointer">
+              <div
+                [class]="'w-8 h-8 rounded-md flex items-center justify-center shrink-0 shadow-md transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 text-white ring-1 ring-white/10 ' + item.color">
+                <lucide-icon [img]="item.icon" class="w-4 h-4 drop-shadow-sm"></lucide-icon>
+              </div>
+              <div class="flex flex-col min-w-0 flex-1">
+                <span
+                  class="text-xs font-bold tracking-tight text-foreground group-hover:text-primary transition-colors truncate">
+                  {{ item.label }}
+                </span>
+                <span class="text-[9px] text-muted-foreground truncate opacity-80">
+                  {{ item.description }}
+                </span>
+              </div>
+            </button>
+            }
+          </div>
+
+          <!-- Badges -->
+          <div class="pt-3 pb-1 px-1 flex justify-center">
+            <div
+              class="flex flex-wrap justify-center gap-2 opacity-70 hover:opacity-100 transition-opacity duration-300">
+              @for (tag of ['ERP', 'System', 'Admin']; track tag) {
+              <span
+                class="px-2 py-0.5 rounded-full bg-background border border-border/50 text-[9px] font-medium text-muted-foreground tracking-wide hover:border-primary/30 hover:text-primary transition-colors cursor-default select-none shadow-sm">
+                {{ tag }}
+              </span>
+              }
             </div>
           </div>
-          @for (item of adminItems; track item.label) {
-          <button
-            class="flex items-center gap-3 w-full px-3 py-2.5 text-left transition-all border-l-[3px] border-transparent mx-1 rounded-r-md my-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground group cursor-pointer">
-            <div
-              class="p-1.5 rounded-md bg-muted/30 text-muted-foreground group-hover:text-foreground transition-colors">
-              <lucide-icon [img]="item.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-            </div>
-            <div class="flex flex-col min-w-0 flex-1">
-              <span class="text-[11px] font-bold uppercase tracking-tight truncate">{{ item.label }}</span>
-              <span class="text-[9px] opacity-70 truncate">{{ item.description }}</span>
-            </div>
-          </button>
-          }
         </div>
       </div>
       }

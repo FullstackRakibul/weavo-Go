@@ -6,18 +6,20 @@ import { FooterComponent } from '../../shared/components/footer/footer';
 import { ModuleService } from '../../core/services/module.service';
 import { TabService } from '../../core/services/tab.service';
 import { ModuleId, Tab } from '../../core/models/module.model';
+import { ResponsiveService } from '../../core/services/responsive.service';
+import { TabContentComponent } from "../../shared/components/tab-bar/tab-content.component";
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, FooterComponent, TabContentComponent],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.css',
 })
 export class MainLayoutComponent {
   readonly moduleService = inject(ModuleService);
   readonly tabService = inject(TabService);
-
+  readonly responsive = inject(ResponsiveService);
   readonly sidebarCollapsed = signal(false);
   readonly sidebarPinned = signal(false);
 
@@ -43,4 +45,7 @@ export class MainLayoutComponent {
   toggleSidebar() {
     this.sidebarCollapsed.update(v => !v);
   }
+
+  // Mobile detection from service
+  isMobile = this.responsive.isMobile;
 }

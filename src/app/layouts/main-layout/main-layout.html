@@ -7,10 +7,16 @@
 
   <!-- Body: sidebar + main content -->
   <div class="flex flex-1 min-h-0">
-    <app-sidebar [activeModule]="moduleService.activeModuleId()" [collapsed]="sidebarCollapsed()"
-      [pinned]="sidebarPinned()" (onModuleChange)="onModuleChange($event)" (onAddTab)="onAddTab($event)"
-      (onPinChange)="onPinChange($event)" (onClose)="onSidebarClose()">
-    </app-sidebar>
+    <app-sidebar
+      [activeModule]="moduleService.activeModuleId()"
+      [collapsed]="sidebarCollapsed()"
+      [pinned]="sidebarPinned()"
+      [isMobile]="isMobile()"
+      (onModuleChange)="onModuleChange($event)"
+      (onAddTab)="onAddTab($event)"
+      (onPinChange)="onPinChange($event)"
+      (onClose)="onSidebarClose()"
+    />
 
     <main class="flex-1 overflow-y-auto bg-background">
       <router-outlet />
@@ -18,5 +24,5 @@
   </div>
 
   <!-- Footer: full width -->
-  <app-footer></app-footer>
+  <app-footer [isMobile]="isMobile()" [sidebarCollapsed]="sidebarCollapsed()" />
 </div>

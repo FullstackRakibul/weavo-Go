@@ -1,33 +1,25 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Copyright, Signal } from 'lucide-angular';
+import { LucideAngularModule, Copyright } from 'lucide-angular';
 import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-footer',
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
+  styleUrl: './footer.css',
   template: `
-    <footer [class]="'h-8 border-t border-border flex items-center select-none shrink-0 z-50 transition-colors px-3 ' + (themeService.effectiveMode() === 'dark' ? 'bg-background' : 'bg-muted/10')">
-      <!-- Copyright Text and Network Status -->
-      <div class="flex items-center gap-3 h-full w-full">
-         <div class="flex items-center gap-1.5 text-xs truncate whitespace-nowrap w-full">
-          <span class="font-bold text-foreground/80 tracking-wide">WeavoGo</span>
-          <span class="text-muted-foreground/40 font-light px-0.5">|</span>
-          <span class="text-muted-foreground font-light flex items-center gap-1">
-            <lucide-icon [img]="CopyrightIcon" class="w-3 h-3"></lucide-icon> 2026 RAS Tech Co. All rights reserved.
+    <!-- Desktop Footer - Copyright only (shown when sidebar is not collapsed) -->
+    @if (!isMobile && !sidebarCollapsed) {
+      <div class="fixed bottom-0 left-0 z-[55] flex h-[24px]">
+        <div class="w-64 flex-shrink-0 h-full flex items-center justify-center border-t border-border/50 bg-gray-100 dark:bg-muted px-2 gap-1.5">
+          <lucide-icon [img]="CopyrightIcon" class="w-3 h-3 text-primary/60 shrink-0"></lucide-icon>
+          <span class="text-[10px] text-foreground/50 tracking-widest uppercase truncate select-none" style="font-weight: 600; letter-spacing: 0.12em;">
+            2024 RAS Tech Co.
           </span>
-          
-          <div class="flex-1"></div>
-
-          <span class="text-muted-foreground/40 font-light px-0.5">|</span>
-          
-          <div class="p-0.5 rounded-full bg-transparent" title="Connected">
-              <lucide-icon [img]="SignalIcon" class="w-3 h-3 text-foreground" [strokeWidth]="2.5"></lucide-icon>
-          </div>
         </div>
       </div>
-    </footer>
+    }
   `,
   styles: [`
     :host {
@@ -38,9 +30,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 export class FooterComponent {
   readonly themeService = inject(ThemeService);
 
-  @Input() collapsed = false;
-  @Output() onToggle = new EventEmitter<void>();
+  @Input() isMobile = false;
+  @Input() sidebarCollapsed = false;
 
   readonly CopyrightIcon = Copyright;
-  readonly SignalIcon = Signal;
 }
