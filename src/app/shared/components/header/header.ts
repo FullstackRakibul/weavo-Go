@@ -1,5 +1,5 @@
-import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen } from 'lucide-angular';
+import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter, Input } from '@angular/core';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen, PanelLeftOpen, PanelRightOpen } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
@@ -41,10 +41,19 @@ export class HeaderComponent {
   // TODO: Add showModules signal and ModulesPanelComponent when ready
   // readonly showModules = signal(false);
 
+  @Input() pinned = false;
+  @Input() collapsed = false;
+  @Input() isMobile = false;
+  @Output() onToggle = new EventEmitter<void>();
   /** Sidebar toggle */
   @Output() onSidebarToggle = new EventEmitter<void>();
 
   readonly showModuleLauncher = signal(false);
+
+
+
+
+
 
   toggleModuleLauncher(): void {
     this.closeAll('moduleLauncher');
@@ -80,6 +89,9 @@ export class HeaderComponent {
   readonly MenuIcon = Menu;
   readonly LayoutGridIcon = LayoutGrid;
   readonly BookOpenIcon = BookOpen;
+  readonly PanelLeftOpenIcon = PanelLeftOpen;
+  readonly PanelRightOpenIcon = PanelRightOpen;
+
 
   /** Panel open states */
   readonly showFavorites = signal(false);
@@ -90,8 +102,8 @@ export class HeaderComponent {
 
   /** Misc state */
   readonly isFullscreen = signal(false);
-  readonly notificationCount = signal(3);
-  readonly messageCount = signal(2);
+  readonly notificationCount = signal(99);
+  readonly messageCount = signal(99);
 
   /** Data */
   readonly currentUser: UserProfile = {

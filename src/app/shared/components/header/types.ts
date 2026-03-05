@@ -80,3 +80,25 @@ export interface UserProfile {
     image: string;
     employeeId: string;
 }
+
+export type TicketStatus = 'open' | 'answered' | 'closed';
+export type TicketCategory = 'knowledge' | 'issue' | 'how-to' | 'policy' | 'technical';
+
+export interface AIMessage {
+    id: number;
+    role: 'user' | 'ai';
+    content: string;
+    timestamp: string;
+}
+
+export interface AITicket {
+    id: string;
+    title: string;
+    category: TicketCategory;
+    status: TicketStatus;
+    messages: AIMessage[];
+    createdAt: string;
+    updatedAt: string;
+    pinned?: boolean;
+    archived?: boolean;
+}
