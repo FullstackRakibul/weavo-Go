@@ -1,5 +1,5 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal, inject, Output, EventEmitter } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, PanelRightOpenIcon, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen, LucideIconData } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
@@ -37,6 +37,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeaderComponent {
+
   constructor() { }
   // TODO: Add showModules signal and ModulesPanelComponent when ready
   // readonly showModules = signal(false);
@@ -80,6 +81,7 @@ export class HeaderComponent {
   readonly MenuIcon = Menu;
   readonly LayoutGridIcon = LayoutGrid;
   readonly BookOpenIcon = BookOpen;
+  readonly PanelRightOpenIcon = PanelRightOpenIcon;
 
   /** Panel open states */
   readonly showFavorites = signal(false);
@@ -90,7 +92,7 @@ export class HeaderComponent {
 
   /** Misc state */
   readonly isFullscreen = signal(false);
-  readonly notificationCount = signal(3);
+  readonly notificationCount = signal(4);
   readonly messageCount = signal(2);
 
   /** Data */
