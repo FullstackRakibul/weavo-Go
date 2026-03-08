@@ -195,10 +195,9 @@ export class TabBarComponent implements AfterViewChecked {
 
   getTabClass(tab: Tab): string {
     const isActive = this.tabService.activeTabId() === tab.id;
-    const base =
-      'ml-2 border-r border-border/50 relative group flex items-center gap-1.5 h-6 px-3 border-r border-border/50 transition-all cursor-pointer whitespace-nowrap shrink-0';
+    const base = 'relative group flex items-center gap-1.5 h-6 px-3 border-r  border-border/50 transition-all cursor-pointer whitespace-nowrap shrink-0';
     if (isActive) {
-      return `${base} bg-background text-foreground font-medium shadow-sm`;
+      return `${base} bg-background text-foreground  font-medium shadow-sm`;
     }
     return `${base} text-muted-foreground hover:text-foreground hover:bg-muted/50`;
   }

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { NavItem } from './sidebar.types';
 
@@ -6,35 +6,99 @@ import { NavItem } from './sidebar.types';
   selector: 'app-nav-item',
   standalone: true,
   imports: [LucideAngularModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div>
-      <button
-        (click)="onItemClick()"
-        [class]="'w-full flex items-center justify-between py-1.5 pr-3 text-xs transition-colors group ' +
-          (level === 0 ? 'text-muted-foreground hover:text-foreground' : 'text-muted-foreground hover:bg-muted/50 group-hover:text-foreground') +
-          (hasChildren ? ' cursor-default' : ' hover:bg-muted/50 cursor-pointer')"
-        [style.paddingLeft]="level === 0 ? '16px' : '0px'">
-        <div class="flex items-center gap-3">
-          <lucide-icon [img]="item.icon" class="w-4 h-4 shrink-0 text-muted-foreground group-hover:text-foreground"></lucide-icon>
-          <span class="truncate text-left">{{ item.label }}</span>
+      <!-- Section header (level 0 with children) -->
+      @if (level === 0 && hasChildren) {
+        <div class="mb-4 mt-2 first:mt-0 px-3 animate-in fade-in slide-in-from-left-2 duration-300">
+          <div class="flex items-center gap-2 mb-1.5 px-2">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 select-none group-hover:text-primary transition-colors">
+              {{ item.label }}
+            </span>
+            <div class="h-px bg-gradient-to-r from-border/60 to-transparent flex-1"></div>
+          </div>
+          <div class="space-y-0.5">
+            @for (child of item.children; track child.id) {
+              <app-nav-item
+                [item]="child"
+                [level]="level + 1"
+                [parentLabel]="item.label"
+                [parentIcon]="item.icon"
+                [isDark]="isDark"
+                (navClick)="navClick.emit($event)">
+              </app-nav-item>
+            }
+          </div>
         </div>
-        @if (item.badge) {
-          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-primary text-primary-foreground">
-            {{ item.badge }}
-          </span>
-        }
-      </button>
-      @if (hasChildren) {
-        <div class="ml-[24px] pl-4 border-l border-border">
-          @for (child of item.children; track child.id) {
-            <app-nav-item
-              [item]="child"
-              [level]="level + 1"
-              [parentLabel]="item.label"
-              [parentIcon]="item.icon"
-              [isDark]="isDark"
-              (navClick)="navClick.emit($event)">
-            </app-nav-item>
+      } @else {
+        <!-- Regular nav item -->
+        <div class="relative group/item">
+          <button
+            (click)="onItemClick()"
+            [class]="'w-full flex items-center justify-between transition-all duration-200 group select-none relative overflow-hidden ' +
+              (level === 0
+                ? 'py-2 px-3 mb-1 rounded-lg mx-2 w-[calc(100%-16px)]'
+                : 'py-1.5 px-3 rounded-md text-[12px] ml-1 w-[calc(100%-4px)]') +
+              (!hasChildren
+                ? 'cursor-pointer hover:bg-muted/60 text-muted-foreground hover:text-foreground active:bg-muted hover:shadow-sm border border-transparent hover:border-border/20'
+                : 'cursor-default font-semibold text-muted-foreground mt-2 mb-1 hover:text-foreground')">
+            <!-- Hover Glint Effect -->
+            @if (!hasChildren) {
+              <div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/5 to-primary/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 pointer-events-none"></div>
+            }
+
+            <div class="flex items-center gap-2.5 min-w-0 relative z-10">
+              <!-- Icon Logic -->
+              @if (level === 0) {
+                <div [class]="'w-6 h-6 rounded-md flex items-center justify-center transition-all duration-300 ' +
+                  (!hasChildren
+                    ? 'bg-muted/30 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-110 shadow-sm'
+                    : 'bg-transparent')">
+                  <lucide-icon [img]="item.icon" class="w-3.5 h-3.5"></lucide-icon>
+                </div>
+              }
+
+              @if (level > 0) {
+                <div class="flex items-center justify-center w-4 h-4">
+                  <lucide-icon [img]="item.icon"
+                    [class]="'w-3.5 h-3.5 transition-colors duration-200 ' +
+                      (hasChildren ? 'text-foreground' : 'text-muted-foreground/70 group-hover:text-primary')">
+                  </lucide-icon>
+                </div>
+              }
+
+              <span [class]="'truncate transition-colors duration-200 ' +
+                (level === 0 ? 'font-medium text-[13px]' : 'font-medium')">
+                {{ item.label }}
+              </span>
+            </div>
+
+            @if (item.badge) {
+              <span class="px-1.5 py-0.5 rounded-[4px] text-[9px] font-bold bg-primary/10 text-primary border border-primary/20 leading-none shadow-sm relative z-10">
+                {{ item.badge }}
+              </span>
+            }
+
+            <!-- Active Indicator Line (Left) -->
+            @if (!hasChildren) {
+              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-primary opacity-0 group-hover:h-3/4 group-hover:opacity-100 transition-all duration-300 rounded-r-full"></div>
+            }
+          </button>
+
+          @if (hasChildren) {
+            <div [class]="'ml-5 pl-2 border-l ' + (isDark ? 'border-gray-800' : 'border-gray-200/60') + ' my-1 space-y-0.5'">
+              @for (child of item.children; track child.id) {
+                <app-nav-item
+                  [item]="child"
+                  [level]="level + 1"
+                  [parentLabel]="item.label"
+                  [parentIcon]="item.icon"
+                  [isDark]="isDark"
+                  (navClick)="navClick.emit($event)">
+                </app-nav-item>
+              }
+            </div>
           }
         </div>
       }

@@ -2,22 +2,24 @@ import {
   Component, Input, Output, EventEmitter,
   signal, computed, ChangeDetectionStrategy, inject, ElementRef, ViewChild
 } from '@angular/core';
-import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList, Settings2, Check } from 'lucide-angular';
+import { FormsModule } from '@angular/forms';
+import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList, Settings2, Check, ArrowUpDown, Sparkles, Search } from 'lucide-angular';
 import { ScrollAreaComponent } from './scroll-area.component';
 import { NavItemComponent } from './nav-item.component';
 import { ModuleId, Tab, NavItem } from './sidebar.types';
 import {
   DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS,
-  ALL_AVAILABLE_ACTIONS
+  ALL_AVAILABLE_ACTIONS, MODULES
 } from './sidebar.constants';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ModuleService } from '../../../core/services/module.service';
 import { TabService } from '../../../core/services/tab.service';
+import { QuickAccessComponent } from '../quick-access/quick-access.component';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [LucideAngularModule, ScrollAreaComponent, NavItemComponent],
+  imports: [FormsModule, LucideAngularModule, ScrollAreaComponent, NavItemComponent, QuickAccessComponent],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -31,6 +33,7 @@ export class SidebarComponent {
   @Input() collapsed = false;
   @Input() pinned = false;
   @Input() isMobile = false;
+  @Input() quickAccessStyle: 'grid' | 'list' = 'grid'; // added
   @Output() onModuleChange = new EventEmitter<ModuleId>();
   @Output() onAddTab = new EventEmitter<Tab>();
   @Output() onPinChange = new EventEmitter<boolean>();
@@ -42,6 +45,7 @@ export class SidebarComponent {
   quickActionItems = signal<NavItem[]>(DEFAULT_QUICK_ACTIONS);
   isAddActionOpen = signal(false);
   currentPage = signal(0);
+  searchQuery = signal('');
   readonly ITEMS_PER_PAGE = 4;
 
   // ── Computed ─────────────────────────────────────
@@ -53,13 +57,6 @@ export class SidebarComponent {
     Math.ceil(this.quickActionItems().length / this.ITEMS_PER_PAGE)
   );
 
-  // visibleItems = computed(() => {
-  //   const start = this.currentPage() * this.ITEMS_PER_PAGE;
-  //   return this.quickActionItems().slice(start, start + this.ITEMS_PER_PAGE);
-  // });
-
-
-  // Update visibleItems computed to use the above
   visibleItems = computed(() => {
     const start = this.currentPage() * this.ITEMS_PER_PAGE;
     const items = this.quickActionItems().slice(start, start + this.ITEMS_PER_PAGE);
@@ -69,16 +66,24 @@ export class SidebarComponent {
     return items;
   });
 
+  // Filtered modules for dropdown
+  filteredModules = computed(() => {
+    const query = this.searchQuery().toLowerCase();
+    return MODULES.filter(m =>
+      m.label.toLowerCase().includes(query) ||
+      m.description.toLowerCase().includes(query)
+    );
+  });
+
   // ── Constants exposed to template ────────────────
-  get MODULES() { return this.moduleService.modules(); }
-  get moduleNav() { return this.moduleService.navigation(); }
+  readonly MODULES = MODULES;
   readonly FIXED_QUICK_ACTION_IDS = FIXED_QUICK_ACTION_IDS;
 
   readonly adminItems = [
-    { label: 'User Management', description: 'Manage system access', icon: Users },
-    { label: 'Global Settings', description: 'System configuration', icon: Settings },
-    { label: 'Security & Roles', description: 'Permissions setup', icon: Lock },
-    { label: 'Audit Logs', description: 'System activity tracking', icon: FileText },
+    { label: 'User Mgmt', description: 'Access control', icon: Users, color: 'bg-gradient-to-br from-blue-500 to-blue-700' },
+    { label: 'Settings', description: 'Configuration', icon: Settings, color: 'bg-gradient-to-br from-slate-500 to-slate-700' },
+    { label: 'Security', description: 'Permissions', icon: Lock, color: 'bg-gradient-to-br from-red-500 to-red-700' },
+    { label: 'Audit Logs', description: 'System logs', icon: FileText, color: 'bg-gradient-to-br from-violet-500 to-violet-700' },
   ];
 
   // ── Icons for template ───────────────────────────
@@ -92,9 +97,13 @@ export class SidebarComponent {
   readonly ShieldIcon = Shield;
   readonly LayersIcon = Layers;
   readonly ClipboardListIcon = ClipboardList;
+  readonly Settings2Icon = Settings2;
+  readonly CheckIcon = Check;
+  readonly ArrowUpDownIcon = ArrowUpDown;
+  readonly SparklesIcon = Sparkles;
+  readonly SearchIcon = Search;
 
   // ── Getters ──────────────────────────────────────
-
   get moduleInfo() {
     return this.activeModule ? this.moduleService.getModuleById(this.activeModule) : null;
   }
@@ -104,7 +113,7 @@ export class SidebarComponent {
   }
 
   get currentNav() {
-    return this.activeModule ? (this.moduleNav[this.activeModule] || []) : [];
+    return this.activeModule ? (this.moduleService.navigation()[this.activeModule] || []) : [];
   }
 
   get isDark() {
@@ -118,7 +127,6 @@ export class SidebarComponent {
   }
 
   // ── Methods ──────────────────────────────────────
-
   handleNextPage() {
     this.currentPage.update(p => (p + 1) % this.totalPages());
   }
@@ -148,30 +156,44 @@ export class SidebarComponent {
     const breadcrumbs = parentLabel && parentIcon
       ? [{ label: parentLabel, icon: parentIcon }]
       : [];
+    // Add current page as last breadcrumb (React code does this)
+    const allBreadcrumbs = [...breadcrumbs, { label: item.label, icon: item.icon }];
     const newTab: Tab = {
-      id: `tab-${Date.now()}`,
+      id: item.id, // Use item.id as tab id for consistency with React
       title: item.label,
       description: item.description || `Manage and view ${item.label.toLowerCase()} information`,
       icon: item.icon,
-      breadcrumbs: breadcrumbs.map(b => b.label),
-      breadcrumbIcons: breadcrumbs.map(b => b.icon),
+      breadcrumbs: allBreadcrumbs.map(b => b.label),
+      breadcrumbIcons: allBreadcrumbs.map(b => b.icon),
       moduleId: this.activeModule,
     };
-    // Use TabService directly
     this.tabService.openTab(newTab);
-    // Also emit for backward compat
     this.onAddTab.emit(newTab);
     if (this.isMobile) this.onClose.emit();
   }
 
   handleQuickActionClick(action: NavItem) {
     const newTab: Tab = {
-      id: `tab-${Date.now()}`,
+      id: action.id, // Use action.id for consistency
       title: action.id === 'todo' ? 'Task Manager' : action.label,
       description: action.description || `Manage ${action.label.toLowerCase()} tasks`,
       icon: action.icon,
       breadcrumbs: ['Quick Actions'],
       breadcrumbIcons: [this.ClipboardListIcon],
+      moduleId: null,
+    };
+    this.tabService.openTab(newTab);
+    this.onAddTab.emit(newTab);
+    if (this.isMobile) this.onClose.emit();
+  }
+
+  handleAskAIClick() {
+    const newTab: Tab = {
+      id: 'ask-ai',
+      title: 'Ask AI',
+      description: 'AI Assistant',
+      breadcrumbs: ['AI'],
+      breadcrumbIcons: [this.SparklesIcon],
       moduleId: null,
     };
     this.tabService.openTab(newTab);
@@ -193,25 +215,10 @@ export class SidebarComponent {
     this.isModuleMenuOpen.set(false);
   }
 
-
-  // New state
+  // Reorder state
   isReorderMode = signal(false);
   scrollThrottleRef = 0;
 
-  // New icons
-  readonly Settings2Icon = Settings2;
-  readonly CheckIcon = Check;
-
-  // Add to adminItems if needed
-  // Already have these icons imported
-
-  // Add to emptySlots getter
-  get emptyReorderSlots(): number[] {
-    const count = Math.max(0, this.ITEMS_PER_PAGE - this.visibleItems().length);
-    return Array.from({ length: count }, (_, i) => i);
-  }
-
-  // New methods
   toggleReorderMode() {
     this.isReorderMode.update(v => !v);
   }
@@ -241,6 +248,14 @@ export class SidebarComponent {
     event.dataTransfer!.dropEffect = 'move';
   }
 
+  get emptyReorderSlots(): number[] {
+    const count = Math.max(0, this.ITEMS_PER_PAGE - this.visibleItems().length);
+    return Array.from({ length: count }, (_, i) => i);
+  }
+
+
+
+
   handleDrop(event: DragEvent, targetIndex: number) {
     event.preventDefault();
     const sourceIndexStr = event.dataTransfer?.getData('text/plain');
@@ -249,7 +264,6 @@ export class SidebarComponent {
     const sourceIndex = parseInt(sourceIndexStr, 10);
     if (isNaN(sourceIndex) || sourceIndex === targetIndex) return;
 
-    // Calculate absolute indices based on current page
     const absoluteSourceIndex = this.currentPage() * this.ITEMS_PER_PAGE + sourceIndex;
     const absoluteTargetIndex = this.currentPage() * this.ITEMS_PER_PAGE + targetIndex;
 
@@ -260,51 +274,49 @@ export class SidebarComponent {
       absoluteTargetIndex >= this.quickActionItems().length
     ) return;
 
-    // Reorder items
     const newItems = [...this.quickActionItems()];
     const [movedItem] = newItems.splice(absoluteSourceIndex, 1);
     newItems.splice(absoluteTargetIndex, 0, movedItem);
-
     this.quickActionItems.set(newItems);
   }
 
-  // Update visibleItems to include ADD_ACTION button in reorder mode
-  getVisibleItemsWithAdd() {
-    const items = [...this.visibleItems()];
-    if (this.isReorderMode()) {
-      return [...items, { id: 'ADD_ACTION', label: 'Add', icon: this.PlusIcon, color: 'gray' } as NavItem];
-    }
-    return items;
-  }
-
-
-
-  // Add color classes helper
   getColorClasses(color: string | undefined, isDark: boolean): string {
     const base: Record<string, { light: string; dark: string }> = {
-      blue: {
-        light: 'bg-blue-50 text-blue-600',
-        dark: 'bg-blue-900/20 text-blue-400'
-      },
-      purple: {
-        light: 'bg-purple-50 text-purple-600',
-        dark: 'bg-purple-900/20 text-purple-400'
-      },
-      green: {
-        light: 'bg-green-50 text-green-600',
-        dark: 'bg-green-900/20 text-green-400'
-      },
-      orange: {
-        light: 'bg-orange-50 text-orange-600',
-        dark: 'bg-orange-900/20 text-orange-400'
-      },
-      gray: {
-        light: 'bg-gray-100 text-gray-600',
-        dark: 'bg-gray-800 text-gray-400'
-      }
+      blue: { light: 'bg-blue-50 text-blue-600', dark: 'bg-blue-900/20 text-blue-400' },
+      purple: { light: 'bg-purple-50 text-purple-600', dark: 'bg-purple-900/20 text-purple-400' },
+      green: { light: 'bg-green-50 text-green-600', dark: 'bg-green-900/20 text-green-400' },
+      orange: { light: 'bg-orange-50 text-orange-600', dark: 'bg-orange-900/20 text-orange-400' },
+      gray: { light: 'bg-gray-100 text-gray-600', dark: 'bg-gray-800 text-gray-400' },
+      indigo: { light: 'bg-indigo-50 text-indigo-600', dark: 'bg-indigo-900/20 text-indigo-400' },
+      pink: { light: 'bg-pink-50 text-pink-600', dark: 'bg-pink-900/20 text-pink-400' },
+      cyan: { light: 'bg-cyan-50 text-cyan-600', dark: 'bg-cyan-900/20 text-cyan-400' },
+      rose: { light: 'bg-rose-50 text-rose-600', dark: 'bg-rose-900/20 text-rose-400' },
+      emerald: { light: 'bg-emerald-50 text-emerald-600', dark: 'bg-emerald-900/20 text-emerald-400' },
+      lime: { light: 'bg-lime-50 text-lime-600', dark: 'bg-lime-900/20 text-lime-400' },
+      amber: { light: 'bg-amber-50 text-amber-600', dark: 'bg-amber-900/20 text-amber-400' },
+      teal: { light: 'bg-teal-50 text-teal-600', dark: 'bg-teal-900/20 text-teal-400' },
     };
-
     const scheme = base[color || 'blue'];
     return isDark ? scheme.dark : scheme.light;
+  }
+
+  getModuleGradient(moduleId: string): string {
+    const gradients: Record<string, string> = {
+      hcm: 'bg-gradient-to-br from-blue-500 to-blue-700',
+      merchandising: 'bg-gradient-to-br from-purple-500 to-purple-700',
+      sample_dev: 'bg-gradient-to-br from-pink-500 to-pink-700',
+      production: 'bg-gradient-to-br from-orange-500 to-orange-700',
+      inventory: 'bg-gradient-to-br from-emerald-500 to-emerald-700',
+      supply_chain: 'bg-gradient-to-br from-cyan-500 to-cyan-700',
+      quality: 'bg-gradient-to-br from-red-500 to-red-700',
+      finance: 'bg-gradient-to-br from-green-500 to-green-700',
+      ie: 'bg-gradient-to-br from-amber-500 to-amber-700',
+      sales: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
+      compliance: 'bg-gradient-to-br from-teal-500 to-teal-700',
+      mis: 'bg-gradient-to-br from-violet-500 to-violet-700',
+      office_docs: 'bg-gradient-to-br from-sky-500 to-sky-700',
+      administration: 'bg-gradient-to-br from-slate-500 to-slate-700',
+    };
+    return gradients[moduleId] || 'bg-gradient-to-br from-gray-500 to-gray-700';
   }
 }
