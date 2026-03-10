@@ -47,7 +47,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
         />
 
         <!-- TabBar Section -->
-        <div class="flex-1 h-full min-w-0 overflow-hidden">
+        <div class="flex-1 h-full min-w-0 overflow-visible">
           <app-tab-bar
             [tabs]="tabService.tabs()"
             [activeTabId]="tabService.activeTabId()"
