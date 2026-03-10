@@ -27,7 +27,7 @@ import { Tab } from "../../../core/models/module.model";
         #tabContainer
         (scroll)="onScroll()"
         (wheel)="onWheel($event)"
-        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-7">
+        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-8">
 
         @for (tab of filteredTabs(); track tab.id; let i = $index) {
           <button
