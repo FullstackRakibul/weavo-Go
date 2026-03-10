@@ -1,212 +1,244 @@
 import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  signal,
-  ElementRef,
-  ViewChild,
-  AfterViewChecked,
+  AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef,
+  signal, computed, ViewChild, input, output
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
 import {
-  LucideAngularModule,
-  Home,
-  X,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsDown,
-  ChevronDown,
+  LucideAngularModule, LucideIconData,
+  Home, X, ChevronLeft, ChevronRight, ChevronsDown, Search, FileText
 } from 'lucide-angular';
-import { TabService } from '../../../core/services/tab.service';
 import { Tab } from '../../../core/models/module.model';
+import { MODULES } from '../sidebar/sidebar.constants';
 
 @Component({
   selector: 'app-tab-bar',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
-      class="flex justify-center items-end h-10 select-none relative rounded-md bg-muted/20 overflow-visible"
-    >
-      <!-- Scroll Left Button -->
+    <div class="flex items-end h-full select-none relative overflow-visible w-full "
+         [style.backgroundColor]="transparent() ? 'transparent' : 'var(--muted)'">
+
+      <!-- Left scroll button -->
       @if (canScrollLeft()) {
         <button
           (click)="scrollLeft()"
-          class="shrink-0  h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-r border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer"
-        >
-          <lucide-icon [img]="ChevronLeftIcon" class="w-3.5 h-3.5" strokeWidth="1.5"></lucide-icon>
+          class="shrink-0 h-full flex items-center justify-center px-1 text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
+          <lucide-icon [img]="ChevronLeftIcon" [size]="14"></lucide-icon>
         </button>
       }
 
-      <!-- Tab Container -->
+      <!-- Scrollable tab strip -->
       <div
         #tabContainer
         (scroll)="onScroll()"
-        class="flex-1 flex items-center overflow-x-auto  scrollbar-none min-w-0 h-full"
-      >
-        <!-- <div class=" w-0 h-2 border  bg-border mr-1"></div> -->
-         <!-- <div class="h-3 w-px border-r border-border shrink-0" ></div> -->
-        <lucide-icon [img]="ChevronDownIcon" class=" w-3.5 h-3.5"></lucide-icon>
-        @for (tab of tabService.tabs(); track tab.id) {
+        (wheel)="onWheel($event)"
+        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-full px-1">
+
+        @for (tab of tabs(); track tab.id; let i = $index) {
           <button
-            (click)="tabService.setActiveTab(tab.id)"
+            [id]="idPrefix() + 'tab-node-' + tab.id"
+            (click)="tabChange.emit(tab.id)"
             [class]="getTabClass(tab)"
-            [title]="tab.title"
-          >
-            <!-- Tab Icon -->
-            @if (tab.icon) {
-              <lucide-icon [img]="tab.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-            } @else if (tab.id === 'tab-home') {
-              <lucide-icon [img]="HomeIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+            [title]="tab.title">
+
+            <!-- Separator between inactive tabs -->
+            @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
+              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-border/60"></div>
             }
 
-            <!-- Tab Title -->
-            <span class="truncate text-[11px] leading-none max-w-[120px]">{{ tab.title }}</span>
-            <!-- Downarrow button -->
+            <div class="flex items-center gap-1.5 px-3 h-full">
+              <lucide-icon [img]="getTabIcon(tab)" [size]="14" class="shrink-0"></lucide-icon>
+              <span class="truncate text-[11px] leading-none max-w-30">{{ tab.title }}</span>
 
-            <!-- Close Button (not for Home) -->
-            @if (tab.id !== 'tab-home') {
-              <button
-                (click)="$event.stopPropagation(); tabService.closeTab(tab.id)"
-                class="ml-1 w-4 h-4 flex items-center justify-center rounded-md opacity-0 group-hover:opacity-100 hover:bg-red-500/30 transition-all cursor-pointer shrink-0"
-              >
-                <lucide-icon [img]="XIcon" class="w-3 h-3"></lucide-icon>
-              </button>
-            }
+              @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+                <button
+                  (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                  class="ml-1 w-4 h-4 flex items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
+                  <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
+                </button>
+              }
+            </div>
 
-            <!-- Active Indicator -->
-            @if (tabService.activeTabId() === tab.id) {
-              <div class="absolute top-0 left-0 right-0 h-[2px] bg-primary rounded-t-full"></div>
+            <!-- SVG Wings (active tab only) -->
+            @if (tab.id === activeTabId()) {
+              <svg width="8" height="8" viewBox="0 0 8 8"
+                   class="absolute bottom-0 -left-2 z-10"
+                   preserveAspectRatio="none">
+                <path d="M 8 0 A 8 8 0 0 1 0 8 L 8 8 Z" fill="#fff" />
+              </svg>
+              <svg width="8" height="8" viewBox="0 0 8 8"
+                   class="absolute bottom-0 -right-2 z-10"
+                   preserveAspectRatio="none">
+                <path d="M 0 0 A 8 8 0 0 0 8 8 L 0 8 Z" fill="#fff" />
+              </svg>
             }
           </button>
         }
       </div>
 
-      <!-- Scroll Right Button -->
+      <!-- Right scroll button -->
       @if (canScrollRight()) {
         <button
           (click)="scrollRight()"
-          class="shrink-0 w-6 h-full flex items-center justify-center bg-muted/50 hover:bg-muted border-l border-border/50 text-muted-foreground hover:text-foreground transition-colors z-10 cursor-pointer"
-        >
-          <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5"></lucide-icon>
+          class="shrink-0 px-1 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
+          <lucide-icon [img]="ChevronRightIcon" [size]="14"></lucide-icon>
         </button>
       }
 
-      <!-- More Dropdown -->
+      <!-- Overflow dropdown -->
       @if (hasOverflow()) {
-        <div class="relative shrink-0 ">
+        <div class="relative shrink-0 flex items-center px-1 h-full">
           <button
             (click)="showDropdown.set(!showDropdown())"
-            class="w-7 h-full flex items-center justify-center border-l border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          >
-            <lucide-icon [img]="ChevronsDownIcon" class="w-3.5 h-3.5"></lucide-icon>
+            class="w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-md transition-colors cursor-pointer">
+            <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
           </button>
 
           @if (showDropdown()) {
-            <div class="fixed inset-0 z-50" (click)="showDropdown.set(false)"></div>
-            <div
-              class="absolute right-0 top-full mt-1 w-56 bg-popover border border-border rounded-lg shadow-xl z-50 py-1 max-h-64 overflow-y-auto"
-            >
-              @for (tab of tabService.tabs(); track tab.id) {
-                <button
-                  (click)="tabService.setActiveTab(tab.id); showDropdown.set(false)"
-                  [class]="
-                    ' w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ' +
-                    (tabService.activeTabId() === tab.id
-                      ? 'bg-accent text-foreground font-medium'
-                      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground')
-                  "
-                >
-                  @if (tab.icon) {
-                    <lucide-icon [img]="tab.icon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-                  } @else if (tab.id === 'tab-home') {
-                    <lucide-icon [img]="HomeIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-                  }
-                  <span class="truncate">{{ tab.title }}</span>
-                </button>
-              }
-              @if (tabService.tabs().length > 1) {
-                <div class="border-t border-border mt-1 pt-1">
+            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false)"></div>
+            <div class="absolute right-0 top-full mt-1 w-64 bg-popover border border-border rounded-lg shadow-xl z-50 py-1 overflow-hidden">
+              <div class="px-3 py-2 border-b border-border bg-muted/20 flex items-center gap-2">
+                <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground"></lucide-icon>
+                <input
+                  [ngModel]="searchQuery()"
+                  (ngModelChange)="searchQuery.set($event)"
+                  placeholder="Search tabs..."
+                  class="flex-1 bg-transparent text-xs outline-none text-foreground" />
+                @if (tabs().length > 1) {
                   <button
-                    (click)="tabService.closeAllTabs(); showDropdown.set(false)"
-                    class="w-full flex items-center gap-2 px-3 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                  >
-                    <lucide-icon [img]="XIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
-                    Close All Tabs
+                    (click)="handleCloseAllTabs()"
+                    class="p-1 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    title="Close All">
+                    <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
                   </button>
-                </div>
-              }
+                }
+              </div>
+              <div class="max-h-64 overflow-y-auto">
+                @for (tab of dropdownTabs(); track tab.id) {
+                  <button
+                    (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
+                    [class]="'w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ' +
+                      (tab.id === activeTabId() ? 'bg-accent text-foreground font-medium' : 'hover:bg-accent text-muted-foreground')">
+                    <lucide-icon [img]="getTabIcon(tab)" [size]="14" class="shrink-0"></lucide-icon>
+                    <span class="truncate flex-1 text-left">{{ tab.title }}</span>
+                  </button>
+                }
+                @if (dropdownTabs().length === 0) {
+                  <div class="px-3 py-4 text-center text-xs text-muted-foreground">No tabs found</div>
+                }
+              </div>
             </div>
           }
         </div>
       }
     </div>
   `,
-  styles: [
-    `
-      :host {
-        display: inline-flex;
-        max-width: 100%;
-        min-width: 0;
-        height: 100%;
-      }
-      .scrollbar-none::-webkit-scrollbar {
-        display: none;
-      }
-      .scrollbar-none {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-    `,
-  ],
+  styles: [`
+    :host { display: block; width: 100%; height: 100%; }
+    .scrollbar-none::-webkit-scrollbar { display: none; }
+    .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
+    .tab-btn { overflow: visible; outline: none; }
+  `]
 })
 export class TabBarComponent implements AfterViewChecked {
-  readonly tabService = inject(TabService);
-
   @ViewChild('tabContainer') tabContainerRef!: ElementRef<HTMLDivElement>;
 
+  // Inputs
+  tabs = input.required<Tab[]>();
+  activeTabId = input.required<string>();
+  effectiveTheme = input.required<'light' | 'dark'>();
+  isFooter = input(false);
+  transparent = input(false);
+  showHomeFixed = input(false);
+  idPrefix = input('');
+
+  // Outputs
+  tabChange = output<string>();
+  tabClose = output<string>();
+  closeAllTabs = output<void>();
+
+  // State
   readonly canScrollLeft = signal(false);
   readonly canScrollRight = signal(false);
   readonly hasOverflow = signal(false);
   readonly showDropdown = signal(false);
-  readonly ChevronDownIcon = ChevronDown;
+  readonly searchQuery = signal('');
+
+  // Computed
+  readonly activeIndex = computed(() =>
+    this.tabs().findIndex(t => t.id === this.activeTabId())
+  );
+
+  readonly dropdownTabs = computed(() => {
+    const q = this.searchQuery().toLowerCase();
+    if (!q) return this.tabs();
+    return this.tabs().filter(t => t.title.toLowerCase().includes(q));
+  });
+
   // Icons
-  readonly HomeIcon = Home;
-  readonly XIcon = X;
-  readonly ChevronLeftIcon = ChevronLeft;
-  readonly ChevronRightIcon = ChevronRight;
-  readonly ChevronsDownIcon = ChevronsDown;
+  readonly HomeIcon: LucideIconData = Home;
+  readonly XIcon: LucideIconData = X;
+  readonly ChevronLeftIcon: LucideIconData = ChevronLeft;
+  readonly ChevronRightIcon: LucideIconData = ChevronRight;
+  readonly ChevronsDownIcon: LucideIconData = ChevronsDown;
+  readonly SearchIcon: LucideIconData = Search;
+  readonly FileTextIcon: LucideIconData = FileText;
 
-  ngAfterViewChecked() {
+  ngAfterViewChecked(): void {
     this.checkOverflow();
   }
 
-  onScroll() {
+  onScroll(): void {
     this.checkOverflow();
   }
 
-  scrollLeft() {
-    this.tabContainerRef?.nativeElement.scrollBy({ left: -200, behavior: 'smooth' });
+  onWheel(event: WheelEvent): void {
+    if (this.tabContainerRef?.nativeElement) {
+      this.tabContainerRef.nativeElement.scrollLeft += event.deltaY;
+    }
   }
 
-  scrollRight() {
-    this.tabContainerRef?.nativeElement.scrollBy({ left: 200, behavior: 'smooth' });
+  scrollLeft(): void {
+    this.tabContainerRef?.nativeElement.scrollBy({ left: -240, behavior: 'smooth' });
+  }
+
+  scrollRight(): void {
+    this.tabContainerRef?.nativeElement.scrollBy({ left: 240, behavior: 'smooth' });
+  }
+
+  getTabIcon(tab: Tab): LucideIconData {
+    if (tab.title === 'Home' || tab.id === 'tab-home') return this.HomeIcon;
+    if (tab.icon) return tab.icon;
+    if (tab.moduleId) {
+      const mod = MODULES.find(m => m.id === tab.moduleId);
+      if (mod?.icon) return mod.icon;
+    }
+    return tab.breadcrumbIcons?.[0] || this.FileTextIcon;
   }
 
   getTabClass(tab: Tab): string {
-    const isActive = this.tabService.activeTabId() === tab.id;
-    const base = 'relative group flex items-center gap-1.5 h-6 px-3 border-r  border-border/50 transition-all cursor-pointer whitespace-nowrap shrink-0';
+    const isActive = tab.id === this.activeTabId();
+    const base = 'tab-btn relative group flex items-center transition-all cursor-pointer whitespace-nowrap shrink-0';
+
     if (isActive) {
-      return `${base} bg-background text-foreground  font-medium shadow-sm`;
+      return `${base} h-8 bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
-    return `${base} text-muted-foreground hover:text-foreground hover:bg-muted/50`;
+    return `${base} h-[calc(100%-6px)] mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
   }
 
-  private checkOverflow() {
+  handleCloseAllTabs(): void {
+    this.closeAllTabs.emit();
+    this.showDropdown.set(false);
+    this.searchQuery.set('');
+  }
+
+  private checkOverflow(): void {
     const el = this.tabContainerRef?.nativeElement;
     if (!el) return;
-    this.canScrollLeft.set(el.scrollLeft > 0);
-    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    this.canScrollLeft.set(el.scrollLeft > 2);
+    this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
     this.hasOverflow.set(el.scrollWidth > el.clientWidth);
   }
 }
