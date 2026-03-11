@@ -32,7 +32,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     HelpResourcesPanelComponent,
     AskAIPanelComponent,
     HeaderBrandComponent,
-    TabBarComponent
+
   ],
 
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +48,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- TabBar Section -->
         <div class="flex-1 h-full min-w-0 overflow-visible">
-          <app-tab-bar
+          <!-- <app-tab-bar
             [tabs]="tabService.tabs()"
             [activeTabId]="tabService.activeTabId()"
             [effectiveTheme]="effectiveTheme()"
@@ -59,7 +59,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             (tabChange)="tabService.setActiveTab($event)"
             (tabClose)="tabService.closeTab($event)"
             (closeAllTabs)="tabService.closeAllTabs()"
-          />
+          /> -->
         </div>
 
         <!-- Actions Section -->

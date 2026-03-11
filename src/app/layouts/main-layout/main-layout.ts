@@ -39,6 +39,7 @@ import { IssueTopic } from '../../shared/components/header/types';
           (themeChange)="themeService.setMode($event)"
         />
       </div>
+      
 
 
       <!-- Mobile Backdrop -->
@@ -51,7 +52,7 @@ import { IssueTopic } from '../../shared/components/header/types';
 
       <!-- Main Container -->
       <div class="flex flex-1 overflow-hidden relative pt-10 pb-8 md:pb-0">
-
+        
         <!-- Sidebar Container -->
         <div [class]="getSidebarClass()">
           <app-sidebar

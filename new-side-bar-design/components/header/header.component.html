@@ -1,0 +1,112 @@
+<header class="header" role="banner">
+  <!-- Left Section -->
+  <div class="header-left">
+    <!-- Sidebar Toggle -->
+    <button
+      class="icon-btn"
+      (click)="toggleSidebar()"
+      [attr.aria-label]="sidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'"
+      [attr.aria-expanded]="!sidebarCollapsed"
+    >
+      <svg *ngIf="sidebarCollapsed" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect width="18" height="18" x="3" y="3" rx="2"/>
+        <path d="M9 3v18"/>
+      </svg>
+      <svg *ngIf="!sidebarCollapsed" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect width="18" height="18" x="3" y="3" rx="2"/>
+        <path d="M9 3v18"/>
+        <path d="m14 9 3 3-3 3"/>
+      </svg>
+    </button>
+
+    <div class="divider desktop-only"></div>
+
+    <!-- Logo & Branding -->
+    <div class="branding">
+      <svg class="logo" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="28" height="28" rx="6" fill="var(--primary)" />
+        <g stroke="var(--primary-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="14" cy="8" r="2" fill="var(--primary-foreground)" />
+          <circle cx="9" cy="20" r="2" fill="var(--primary-foreground)" />
+          <circle cx="19" cy="20" r="2" fill="var(--primary-foreground)" />
+          <path d="M14 10 L14 14" />
+          <path d="M14 14 L9 18" />
+          <path d="M14 14 L19 18" />
+        </g>
+      </svg>
+      <div class="brand-text mobile-hidden">
+        <span class="brand-name">WeavoGo</span>
+        <span class="brand-subtitle">Enterprise Suite</span>
+      </div>
+    </div>
+
+    <div class="divider tablet-only"></div>
+
+    <!-- Global Search (Desktop) -->
+    <div class="search-container tablet-hidden">
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input 
+          type="text" 
+          placeholder="Search..."
+          class="search-input"
+        />
+        <kbd class="kbd">⌘K</kbd>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Section -->
+  <div class="header-right">
+    <!-- Mobile Search Button -->
+    <button class="icon-btn tablet-hidden-up" (click)="openGlobalSearch()" aria-label="Search">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/>
+        <path d="m21 21-4.3-4.3"/>
+      </svg>
+    </button>
+
+    <!-- Tasks -->
+    <button class="icon-btn" (click)="toggleTasks()" aria-label="Tasks and approvals — 3 pending">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 6h18"/>
+        <path d="M3 12h18"/>
+        <path d="M3 18h18"/>
+        <path d="m9 6 2 2 4-4"/>
+      </svg>
+    </button>
+
+    <!-- Notifications -->
+    <div class="notification-wrapper">
+      <button class="icon-btn" (click)="toggleNotifications()" aria-label="Notifications — 99 unread">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+        </svg>
+        <span class="notification-badge">{{ notificationCount >= 99 ? '99+' : notificationCount }}</span>
+      </button>
+    </div>
+
+    <!-- Help -->
+    <button class="icon-btn" (click)="toggleHelp()" aria-label="Help center">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+        <path d="M12 17h.01"/>
+      </svg>
+    </button>
+
+    <!-- Profile -->
+    <button class="profile-btn" (click)="toggleProfile()" aria-label="User menu">
+      <div class="avatar">
+        <span class="avatar-initials">JD</span>
+      </div>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m6 9 6 6 6-6"/>
+      </svg>
+    </button>
+  </div>
+</header>
