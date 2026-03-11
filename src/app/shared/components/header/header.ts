@@ -37,7 +37,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="w-full bg-secondary h-10 relative z-50">
+    <header class="w-full bg-background h-9 relative z-50">
       <div class="flex items-center h-full">
         <!-- Brand Section -->
         <app-header-brand

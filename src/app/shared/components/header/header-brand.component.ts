@@ -11,16 +11,9 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
     <!-- Desktop Left Section -->
     @if (!isMobile) {
       <div class="hidden md:flex items-center h-full pl-2.5 pr-0 shrink-0 w-64 gap-2">
-        <!-- Logo -->
-        <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm">
-          <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-full h-full object-cover"
-               onerror="this.src='assets/error/fallback.jpg'">
-        </div>
 
-        <!-- Brand Name -->
-        <div class="flex-1 flex items-center justify-center overflow-hidden">
-          <span class="text-sm text-foreground font-semibold tracking-tight">WeavoGo</span>
-        </div>
+
+
 
         <!-- Toggle Icon (only if not pinned) -->
         @if (!pinned) {
@@ -33,9 +26,21 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
                          class="w-3.5 h-3.5" [strokeWidth]="2"></lucide-icon>
           </button>
         }
-
         <!-- Separator -->
         <div class="h-full w-px bg-border shrink-0"></div>
+
+        <!-- Logo -->
+        <div class="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm">
+          <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-full h-full object-cover"
+               onerror="this.src='assets/error/fallback.jpg'">
+        </div>
+
+        <!-- Brand Name -->
+        <div class="flex-1 flex items-center justify-center overflow-hidden">
+          <span class="text-sm text-foreground font-semibold tracking-tight">WeavoGo</span>
+        </div>
+
+        
       </div>
     }
 

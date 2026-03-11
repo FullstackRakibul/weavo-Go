@@ -11,6 +11,7 @@ import { ModuleService } from '../../core/services/module.service';
 import { ResponsiveService } from '../../core/services/responsive.service';
 import { ModuleId, Tab } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
+import { TabContentComponent } from "../../shared/components/tab-bar/tab-content.component";
 
 @Component({
   selector: 'app-main-layout',
@@ -21,13 +22,27 @@ import { IssueTopic } from '../../shared/components/header/types';
     HeaderComponent,
     SidebarComponent,
     TabBarComponent,
-    FooterComponent,
+    FooterComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div [class]="'h-dvh flex flex-col overflow-hidden ' + (effectiveTheme() === 'dark' ? 'dark' : '') + ' bg-background text-foreground'">
-      <!-- Fixed Header -->
-      <div class="fixed top-0 left-0 right-0 z-60">
+    <div class=" h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
+      <!-- Sidebar -->
+      <div [class]="getSidebarClass()">
+        <app-sidebar
+          [activeModule]="moduleService.activeModuleId()"
+          [collapsed]="isMobile() ? false : sidebarCollapsed()"
+          [pinned]="sidebarPinned()"
+          (onModuleChange)="handleModuleChange($event)"
+          (onAddTab)="handleAddTab($event)"
+          (onPinChange)="handlePinChange($event)"
+          (onClose)="sidebarCollapsed.set(true)"
+        ></app-sidebar>
+      </div>
+
+      <!-- Main Content Wrapper -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Header -->
         <app-header
           [sidebarCollapsed]="sidebarCollapsed()"
           [sidebarPinned]="sidebarPinned()"
@@ -37,65 +52,40 @@ import { IssueTopic } from '../../shared/components/header/types';
           (addTab)="handleAddTab($event)"
           (logout)="handleLogout()"
           (themeChange)="themeService.setMode($event)"
-        />
-      </div>
-      
+          class="z-10"
+        ></app-header>
 
+        <!-- Tab Bar -->
+        <app-tab-bar
+          [tabs]="tabService.tabs()"
+          [activeTabId]="tabService.activeTabId()"
+          [effectiveTheme]="effectiveTheme()"
+          [isFooter]="false"
+          [transparent]="false"
+          [showHomeFixed]="true"
+          (tabChange)="tabService.setActiveTab($event)"
+          (tabClose)="tabService.closeTab($event)"
+          (closeAllTabs)="tabService.closeAllTabs()"
+          class="z-20"
+        ></app-tab-bar>
 
-      <!-- Mobile Backdrop -->
-      @if (isMobile() && !sidebarCollapsed()) {
-        <div
-          class="fixed inset-0 z-65 bg-black/50 transition-opacity backdrop-blur-sm"
-          (click)="sidebarCollapsed.set(true)"
-        ></div>
-      }
+        <!-- Page Header Section -->
+        <!-- Placeholder for page titles, breadcrumbs, actions -->
+        <div class="h-14 border-b border-border flex items-center px-4">
 
-      <!-- Main Container -->
-      <div class="flex flex-1 overflow-hidden relative pt-10 pb-8 md:pb-0">
-        
-        <!-- Sidebar Container -->
-        <div [class]="getSidebarClass()">
-          <app-sidebar
-            [activeModule]="moduleService.activeModuleId()"
-            [collapsed]="isMobile() ? false : sidebarCollapsed()"
-            [pinned]="sidebarPinned()"
-            (onModuleChange)="handleModuleChange($event)"
-            (onAddTab)="handleAddTab($event)"
-            (onPinChange)="handlePinChange($event)"
-            (onClose)="sidebarCollapsed.set(true)"
-          />
         </div>
 
-        <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col overflow-hidden w-full relative z-0">
-          <main class="flex-1 overflow-y-auto bg-background">
-            <router-outlet />
-          </main>
-        </div>
+        <!-- Main Layout Design (Content Area) -->
+        <main class="flex-1 overflow-y-auto p-4 bg-background">
+          <router-outlet></router-outlet>
+        </main>
       </div>
 
-      <!-- Footer - Desktop Copyright -->
+      <!-- Footer (optional) -->
       <app-footer
         [isMobile]="isMobile()"
         [sidebarCollapsed]="sidebarCollapsed()"
-      />
-
-      <!-- Footer - Mobile Only Tab Bar -->
-      <div class="fixed bottom-0 left-0 right-0 z-55 flex h-8 md:hidden">
-        <div class="flex-1 h-full">
-          <app-tab-bar
-            [tabs]="tabService.tabs()"
-            [activeTabId]="tabService.activeTabId()"
-            [effectiveTheme]="effectiveTheme()"
-            [isFooter]="true"
-            [transparent]="false"
-            [showHomeFixed]="true"
-            (tabChange)="tabService.setActiveTab($event)"
-            (tabClose)="tabService.closeTab($event)"
-            (closeAllTabs)="tabService.closeAllTabs()"
-          />
-        </div>
-      </div>
+      ></app-footer>
     </div>
   `,
   styles: [`
