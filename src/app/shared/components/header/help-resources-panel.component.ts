@@ -7,22 +7,14 @@ import {
   AlertCircle,
   Sparkles,
   Blocks,
-  ChevronRight,
   X
 } from 'lucide-angular';
-
-// Import modal components (you'll need to create these)
-// import { EmployeeDirectoryModalComponent } from './employee-directory-modal.component';
-// import { CompanyPoliciesModalComponent } from './company-policies-modal.component';
-// import { ReportIssueModalComponent } from './report-issue-modal.component';
-// import { ComponentManagerModalComponent } from './component-manager-modal.component';
-// import { WhatsNewModalComponent } from './whats-new-modal.component';
 import { MenuItemComponent } from "./menu-item.component";
 
 export interface MenuItem {
   icon: any;
   label: string;
-  description: string;
+  description?: string;
   badge?: string;
   action: () => void;
 }
@@ -33,11 +25,6 @@ export interface MenuItem {
   imports: [
     CommonModule,
     LucideAngularModule,
-    // EmployeeDirectoryModalComponent,
-    // CompanyPoliciesModalComponent,
-    // ReportIssueModalComponent,
-    // ComponentManagerModalComponent,
-    // WhatsNewModalComponent,
     MenuItemComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,40 +51,13 @@ export interface MenuItem {
             <app-menu-item
               [icon]="item.icon"
               [label]="item.label"
-              [description]="item.description"
               [badge]="item.badge"
-              (onClick)="item.action()"
+              (clicked)="item.action()"
             />
           }
         </div>
       </div>
     }
-
-    <!-- Modals -->
-    <!-- <app-employee-directory-modal 
-      [isOpen]="showEmployeeModal()"
-      (onClose)="showEmployeeModal.set(false)"
-    />
-
-    <app-company-policies-modal
-      [isOpen]="showPoliciesModal()"
-      (onClose)="showPoliciesModal.set(false)"
-    />
-
-    <app-report-issue-modal
-      [isOpen]="showReportModal()"
-      (onClose)="showReportModal.set(false)"
-    />
-
-    <app-component-manager-modal
-      [isOpen]="showComponentManager()"
-      (onClose)="showComponentManager.set(false)"
-    />
-
-    <app-whats-new-modal
-      [isOpen]="showWhatsNew()"
-      (onClose)="showWhatsNew.set(false)"
-    /> -->
   `,
   styles: [`
     :host {
@@ -109,7 +69,7 @@ export class HelpResourcesPanelComponent {
   @Input() isOpen = false;
   @Output() onClose = new EventEmitter<void>();
 
-  // Modal state signals
+  // Modal state signals (placeholders for now)
   readonly showEmployeeModal = signal(false);
   readonly showPoliciesModal = signal(false);
   readonly showReportModal = signal(false);
@@ -124,7 +84,6 @@ export class HelpResourcesPanelComponent {
     {
       icon: Users,
       label: 'Employee Directory',
-      description: 'Search and view employee contacts',
       action: () => {
         this.showEmployeeModal.set(true);
         this.onClose.emit();
@@ -133,7 +92,6 @@ export class HelpResourcesPanelComponent {
     {
       icon: FileText,
       label: 'Company Policies',
-      description: 'Access organizational policies',
       action: () => {
         this.showPoliciesModal.set(true);
         this.onClose.emit();
@@ -142,7 +100,6 @@ export class HelpResourcesPanelComponent {
     {
       icon: AlertCircle,
       label: 'Report Issue',
-      description: 'Submit technical or workplace issues',
       action: () => {
         this.showReportModal.set(true);
         this.onClose.emit();
@@ -151,7 +108,6 @@ export class HelpResourcesPanelComponent {
     {
       icon: Blocks,
       label: 'Component Manager',
-      description: 'Manage UI components and modules',
       action: () => {
         this.showComponentManager.set(true);
         this.onClose.emit();
@@ -160,7 +116,6 @@ export class HelpResourcesPanelComponent {
     {
       icon: Sparkles,
       label: "What's New",
-      description: 'View latest features and updates',
       badge: '3',
       action: () => {
         this.showWhatsNew.set(true);

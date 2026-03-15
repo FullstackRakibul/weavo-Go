@@ -9,8 +9,9 @@ import { TabService } from '../../core/services/tab.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ModuleService } from '../../core/services/module.service';
 import { ResponsiveService } from '../../core/services/responsive.service';
-import { ModuleId, Tab } from '../../core/models/module.model';
+import { ModuleId } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
+import { AuthService } from '../../core/auth/services/auth.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -32,11 +33,18 @@ import { IssueTopic } from '../../shared/components/header/types';
           [sidebarCollapsed]="sidebarCollapsed()"
           [sidebarPinned]="sidebarPinned()"
           [issues]="issues"
+          [quickAccessStyle]="quickAccessStyle()"
+          [menuBehavior]="menuBehavior()"
+          [showRecentlyVisited]="showRecentlyVisited()"
           (toggleSidebar)="toggleSidebar()"
           (moduleChange)="handleModuleChange($event)"
           (addTab)="handleAddTab($event)"
           (logout)="handleLogout()"
           (themeChange)="themeService.setMode($event)"
+          (onPinChange)="handlePinChange($event)"
+          (quickAccessStyleChange)="quickAccessStyle.set($event)"
+          (menuBehaviorChange)="menuBehavior.set($event)"
+          (showRecentlyVisitedChange)="showRecentlyVisited.set($event)"
         />
       </div>
 
@@ -110,6 +118,7 @@ export class MainLayoutComponent {
   readonly tabService = inject(TabService);
   readonly themeService = inject(ThemeService);
   readonly moduleService = inject(ModuleService);
+  private readonly authService = inject(AuthService);
   private readonly responsiveService = inject(ResponsiveService);
 
   // State
@@ -206,6 +215,9 @@ export class MainLayoutComponent {
   }
 
   handleLogout(): void {
-    console.log('Logout requested');
+    // Clear all local storage as requested
+    localStorage.clear();
+    // Then call logout which handles state and navigation
+    this.authService.logout();
   }
 }

@@ -8,7 +8,7 @@ import { IssueTopic, UserProfile, AppNotification, Announcement } from './types'
 import { ThemeService, ThemeMode } from '../../../core/services/theme.service';
 import { ModuleService } from '../../../core/services/module.service';
 import { ModuleLauncherComponent } from './module-launcher.component';
-import { ModuleId, Tab } from '../../../core/models/module.model';
+import { ModuleId } from '../../../core/models/module.model';
 import { HelpResourcesPanelComponent } from './help-resources-panel.component';
 import { CommonModule } from '@angular/common';
 import { TabService } from '../../../core/services/tab.service';
@@ -34,7 +34,6 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     HeaderBrandComponent,
     TabBarComponent
   ],
-
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="w-full bg-secondary h-10 relative z-50">
@@ -214,8 +213,18 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             <app-profile-panel
               [isOpen]="showProfile()"
               [user]="currentUser()"
-              (onClose)="showProfile.set(false)"
-              (onLogout)="logout.emit()"
+              [theme]="effectiveTheme()"
+              [sidebarPinned]="sidebarPinned()"
+              [quickAccessStyle]="quickAccessStyle()"
+              [menuBehavior]="menuBehavior()"
+              [showRecentlyVisited]="showRecentlyVisited()"
+              (close)="showProfile.set(false)"
+              (logout)="logout.emit()"
+              (themeChange)="themeChange.emit($event)"
+              (pinChange)="onPinChange.emit($event)"
+              (quickAccessStyleChange)="quickAccessStyleChange.emit($event)"
+              (menuBehaviorChange)="menuBehaviorChange.emit($event)"
+              (showRecentlyVisitedChange)="showRecentlyVisitedChange.emit($event)"
             ></app-profile-panel>
           </div>
         </div>
@@ -233,10 +242,14 @@ export class HeaderComponent {
   readonly tabService = inject(TabService);
   readonly pageHeaderService = inject(PageHeaderService);
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
+
   // Inputs
   sidebarCollapsed = input.required<boolean>();
   sidebarPinned = input.required<boolean>();
   issues = input.required<IssueTopic[]>();
+  quickAccessStyle = input<'grid' | 'list'>();
+  menuBehavior = input<'collapsible' | 'always-open'>();
+  showRecentlyVisited = input<boolean>();
 
   // Outputs
   toggleSidebar = output<void>();
@@ -244,6 +257,10 @@ export class HeaderComponent {
   addTab = output<any>();
   logout = output<void>();
   themeChange = output<ThemeMode>();
+  onPinChange = output<boolean>();
+  quickAccessStyleChange = output<'grid' | 'list'>();
+  menuBehaviorChange = output<'collapsible' | 'always-open'>();
+  showRecentlyVisitedChange = output<any>();
 
   /** Panel open states */
   readonly showModuleLauncher = signal(false);
@@ -255,7 +272,7 @@ export class HeaderComponent {
 
   /** Misc state */
   readonly notificationCount = signal(100);
-  readonly unreadIssues = signal(5);
+  readonly unreadIssues = signal(0);
 
   /** Icon references */
   readonly GripIcon = Grip;

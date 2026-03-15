@@ -1,200 +1,450 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, input, output, signal, computed, inject, ChangeDetectionStrategy, forwardRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import {
-  LucideAngularModule, LayoutDashboard, Settings, PlusCircle, Command,
-  Sun, Moon, Monitor, LogOut, User, BookOpen, Sparkles, Building2,
-  KeyRound, ChevronRight
+  LucideAngularModule,
+  LayoutDashboard, Settings, PlusCircle, Command,
+  Sun, Moon, Monitor, LogOut, User, BookOpen,
+  Sparkles, Building2, KeyRound, ChevronRight,
+  ArrowLeft, ShieldCheck, Check, Factory, Lock,
+  Users, FileText, AlertCircle, Blocks, LayoutGrid, List,
+  Mail, IdCard, Briefcase, Activity, Shield, History, X, ChevronDown, ChevronsUpDown,
+  Bell
 } from 'lucide-angular';
-import { UserProfile } from './types';
 import { MenuItemComponent } from './menu-item.component';
-import { MyAuthorizationsModalComponent } from './my-authorizations-modal.component';
-import { ThemeService } from '../../../core/services/theme.service';
+import { UserProfile } from './types';
 import { ThemeMode } from '../../../core/models/theme.model';
 
 @Component({
   selector: 'app-profile-panel',
   standalone: true,
-  imports: [LucideAngularModule, MenuItemComponent, MyAuthorizationsModalComponent],
+  imports: [CommonModule, LucideAngularModule, MenuItemComponent, forwardRef(() => SectionLabelComponent), forwardRef(() => DividerComponent)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isOpen) {
-      <div class="absolute top-full right-0 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-border
-                  bg-popover text-popover-foreground shadow-xl z-50 overflow-hidden origin-top-right">
+    @if (isOpen()) {
+      <div
+        class="
+          fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm sm:backdrop-blur-none sm:bg-background animate-in fade-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200
+          sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-h-[calc(100vh-100px)] sm:rounded-lg sm:border sm:border-border/60 sm:shadow-2xl sm:origin-top-right
+        "
+      >
+        <!-- Mobile Header (visible only on mobile) -->
+        <div class="flex items-center justify-between px-4 py-3 border-b border-border/40 sm:hidden">
+          <h2 class="text-[16px] text-foreground font-semibold">Profile</h2>
+          <button
+            (click)="close.emit()"
+            class="p-2 rounded-full text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors cursor-pointer"
+          >
+            <lucide-icon [img]="XIcon" class="w-4 h-4"></lucide-icon>
+          </button>
+        </div>
 
-        <!-- User Identity -->
-        <div class="px-4 py-4 border-b border-border">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full ring-1 ring-border shrink-0 bg-muted flex items-center justify-center overflow-hidden">
-              @if (user.image) {
-                <img [src]="user.image" alt="" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-                <span class="text-sm font-bold text-muted-foreground hidden items-center justify-center w-full h-full">{{ user.name.charAt(0) }}</span>
-              } @else {
-                <span class="text-sm font-bold text-muted-foreground">{{ user.name.charAt(0) }}</span>
-              }
-            </div>
-            <div class="min-w-0 flex-1">
-              <h3 class="text-[13px] font-semibold text-foreground truncate">{{ user.name }}</h3>
-              <div class="flex flex-col gap-1 mt-1">
-                @if (hasMultipleRoles) {
-                  <button
-                    (click)="openAuthModal()"
-                    class="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded w-fit
-                           hover:underline cursor-pointer flex items-center gap-1 transition-all hover:bg-primary/20"
-                  >
-                    Multiple Role Authorization
-                    <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 opacity-60"></lucide-icon>
-                  </button>
-                } @else {
-                  <span class="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded w-fit">{{ user.role }}</span>
-                }
-                @if (user.jobTitle) {
-                  <span class="text-[10px] text-muted-foreground truncate">{{ user.jobTitle }}</span>
-                }
-                <span class="text-[10px] text-muted-foreground font-mono">ID: {{ user.employeeId }}</span>
+        <!-- Session & Activity Bar - Single Line -->
+        <div class="flex items-center justify-between px-3 py-2 bg-muted/10 border-b border-border/30 text-[11px] gap-2">
+          <!-- Active Sessions -->
+          <div class="flex items-center gap-1.5 text-muted-foreground min-w-0">
+            <lucide-icon [img]="ShieldIcon" class="w-3.5 h-3.5 shrink-0 text-foreground/60"></lucide-icon>
+            <span class="truncate">
+              <span class="text-foreground font-semibold">{{ activeSessions() }}</span> session{{ activeSessions() !== 1 ? 's' : '' }}
+            </span>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="flex items-center gap-1.5 text-muted-foreground min-w-0">
+            <lucide-icon [img]="ActivityIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+            <span class="truncate">{{ lastActivity() }}</span>
+          </div>
+
+          <!-- Logout Button -->
+          <button
+            (click)="logout.emit()"
+            class="flex items-center gap-1 px-2 py-1 rounded-md text-[10px] text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 border border-border/40 hover:border-red-300 dark:hover:border-red-800/50 transition-all shadow-sm hover:shadow group shrink-0 font-medium cursor-pointer"
+            title="Log Out"
+          >
+            <lucide-icon [img]="LogOutIcon" class="w-3 h-3 group-hover:scale-110 transition-transform"></lucide-icon>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <!-- User Identity Header -->
+        <div class="relative">
+          <div class="p-3.5 border-b border-border/40 bg-muted/20">
+            <div class="flex items-start gap-3">
+              
+              <!-- Profile Picture + ID Badge -->
+              <div class="shrink-0 flex flex-col items-center gap-2">
+                <div class="w-16 h-16 rounded-md overflow-hidden ring-2 ring-border/40 shadow-sm bg-muted flex items-center justify-center">
+                  @if (user().image) {
+                    <img 
+                      [src]="user().image"
+                      [alt]="user().name"
+                      class="w-full h-full object-cover"
+                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"
+                    />
+                    <span class="text-xl font-bold text-muted-foreground hidden items-center justify-center w-full h-full">{{ user().name.charAt(0) }}</span>
+                  } @else {
+                    <span class="text-xl font-bold text-muted-foreground">{{ user().name.charAt(0) }}</span>
+                  }
+                </div>
+                <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted border border-border/50">
+                  <lucide-icon [img]="IdCardIcon" class="w-3 h-3 text-foreground/60 shrink-0"></lucide-icon>
+                  <span class="text-[10px] text-foreground tracking-wide font-bold">{{ user().employeeId }}</span>
+                </div>
               </div>
-              <p class="text-[10px] text-muted-foreground truncate mt-1">{{ user.email }}</p>
+              
+              <!-- User Details - Compact Layout -->
+              <div class="flex-1 min-w-0 pt-0.5">
+                <h3 class="text-[15px] text-foreground leading-tight mb-1.5 font-bold">{{ user().name }}</h3>
+                
+                <!-- Job Title & Role Row -->
+                @if (user().jobTitle || user().role) {
+                  <div class="flex items-center gap-1 text-[12px] text-muted-foreground mb-1.5 flex-wrap">
+                    <lucide-icon [img]="BriefcaseIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                    @if (user().jobTitle) {
+                      <span class="leading-tight font-medium">{{ user().jobTitle }}</span>
+                    }
+                    @if (!hasMultipleRoles() && user().role) {
+                      <span class="leading-tight">({{ user().role }})</span>
+                    }
+                  </div>
+                }
+                
+                <!-- Email Row -->
+                <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
+                  <lucide-icon [img]="MailIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                  <span class="leading-tight truncate">{{ user().email }}</span>
+                </div>
+
+                <!-- Multiple Role Badge -->
+                @if (hasMultipleRoles()) {
+                  <button 
+                    (click)="showAuthModal.set(true); close.emit()"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] text-foreground bg-muted hover:bg-muted/80 border border-border/50 transition-all shadow-sm hover:shadow group whitespace-nowrap font-semibold cursor-pointer"
+                  >
+                    <lucide-icon [img]="ShieldCheckIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                    <span class="leading-tight">Multiple Role Authorization</span>
+                    <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 opacity-60 group-hover:translate-x-0.5 transition-transform shrink-0"></lucide-icon>
+                  </button>
+                }
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Menu -->
-        <div class="py-1.5 max-h-[calc(100vh-200px)] overflow-y-auto">
-          <div class="px-4 pt-2 pb-1">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Account</span>
-          </div>
+        <!-- Menu Content -->
+        <div class="py-1.5 flex-1 overflow-y-auto custom-scrollbar sm:max-h-[calc(100vh-320px)]">
+          
+          <!-- Section: Account -->
+          <app-section-label label="Account" />
           <div class="px-1.5 space-y-0.5">
-            <app-menu-item [icon]="UserIcon" label="My Profile"></app-menu-item>
-            <app-menu-item [icon]="SettingsIcon" label="Account Settings"></app-menu-item>
-            <app-menu-item [icon]="KeyRoundIcon" label="Security"></app-menu-item>
+            <app-menu-item [icon]="UserIcon" label="Personal Information" />
+            <app-menu-item [icon]="BellIcon" label="Notification Settings" />
+            <app-menu-item [icon]="LockIcon" label="Privacy & Security" />
+            <app-menu-item [icon]="KeyRoundIcon" label="Change Password" />
           </div>
 
-          <div class="h-px bg-border mx-3 my-1.5"></div>
+          <app-divider />
 
-          <div class="px-4 pt-2 pb-1">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Workspace</span>
-          </div>
+          <!-- Section: Help & Resources -->
+          <app-section-label label="Help & Resources" />
           <div class="px-1.5 space-y-0.5">
-            <app-menu-item [icon]="LayoutDashboardIcon" label="Dashboard"></app-menu-item>
-            <app-menu-item [icon]="Building2Icon" label="Organization" [hasArrow]="true"></app-menu-item>
-            <app-menu-item [icon]="PlusCircleIcon" label="Create Team"></app-menu-item>
+            <app-menu-item 
+              [icon]="UsersIcon" 
+              label="Employee Directory" 
+              [hasArrow]="true"
+              (clicked)="showEmployeeModal.set(true); close.emit()"
+            />
+            <app-menu-item 
+              [icon]="FileTextIcon" 
+              label="Company Policies" 
+              [hasArrow]="true"
+              (clicked)="showPoliciesModal.set(true); close.emit()"
+            />
+            <app-menu-item 
+              [icon]="AlertCircleIcon" 
+              label="Report Issue" 
+              (clicked)="showReportModal.set(true); close.emit()"
+            />
+            <app-menu-item 
+              [icon]="BlocksIcon" 
+              label="Component Manager" 
+              (clicked)="showComponentManager.set(true); close.emit()"
+            />
+            <app-menu-item 
+              [icon]="SparklesIcon" 
+              label="What's New" 
+              badge="3"
+              (clicked)="showWhatsNewModal.set(true); close.emit()"
+            />
           </div>
 
-          <div class="h-px bg-border mx-3 my-1.5"></div>
+          <app-divider />
 
-          <div class="px-4 pt-2 pb-1">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Preferences</span>
-          </div>
+          <!-- Section: Preferences -->
+          <app-section-label label="Preferences" />
           <div class="px-1.5 space-y-0.5">
-            <!-- Theme Toggle -->
-            <div class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-accent text-[13px] text-foreground transition-colors group min-h-[36px]">
+            
+            <!-- Theme Toggle Row -->
+            <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]">
               <div class="flex items-center gap-2.5">
                 <lucide-icon [img]="SunIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
-                <span>Theme</span>
+                <span class="leading-[1.4]">Theme</span>
               </div>
-              <div class="flex items-center p-0.5 rounded-full border border-border bg-muted">
+              <div class="flex items-center p-0.5 rounded-full border border-border/50 bg-muted/40">
                 @for (t of themeOptions; track t) {
                   <button
-                    (click)="setTheme(t)"
-                    [class]="'w-6 h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ' +
-                      (themeService.getTheme()().mode === t ? 'bg-background shadow-sm text-foreground border border-border' : 'text-muted-foreground hover:text-foreground')"
-                    [title]="t"
+                    (click)="$event.stopPropagation(); themeChange.emit(t)"
+                    [class]="getThemeButtonClass(t)"
+                    [title]="t.charAt(0).toUpperCase() + t.slice(1)"
                   >
-                    <lucide-icon [img]="getThemeIcon(t)" class="w-3 h-3"></lucide-icon>
+                    <lucide-icon 
+                      [img]="getThemeIcon(t)" 
+                      class="w-3 h-3"
+                    ></lucide-icon>
                   </button>
                 }
               </div>
             </div>
 
-            <!-- Command Menu -->
-            <div class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-accent text-[13px] text-foreground transition-colors group min-h-[36px]">
-              <div class="flex items-center gap-2.5">
-                <lucide-icon [img]="CommandIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
-                <span>Command Menu</span>
+            <!-- Quick Access Style Toggle -->
+            @if (quickAccessStyle()) {
+              <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]">
+                <div class="flex items-center gap-2.5">
+                  <lucide-icon [img]="LayoutDashboardIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                  <span class="leading-[1.4]">Quick Access</span>
+                </div>
+                <div class="flex items-center p-0.5 rounded-full border border-border/50 bg-muted/40">
+                  <button
+                    (click)="$event.stopPropagation(); quickAccessStyleChange.emit('grid')"
+                    [class]="getQuickAccessButtonClass('grid')"
+                    title="Card View"
+                  >
+                    <lucide-icon [img]="LayoutGridIcon" class="w-3 h-3"></lucide-icon>
+                  </button>
+                  <button
+                    (click)="$event.stopPropagation(); quickAccessStyleChange.emit('list')"
+                    [class]="getQuickAccessButtonClass('list')"
+                    title="List View"
+                  >
+                    <lucide-icon [img]="ListIcon" class="w-3 h-3"></lucide-icon>
+                  </button>
+                </div>
               </div>
-              <div class="flex items-center gap-1">
-                <kbd class="text-[10px] text-muted-foreground font-medium bg-muted border border-border px-1.5 py-0.5 rounded">Ctrl</kbd>
-                <kbd class="text-[10px] text-muted-foreground font-medium bg-muted border border-border px-1.5 py-0.5 rounded">K</kbd>
+            }
+
+            <!-- Menu Behavior Toggle -->
+            @if (menuBehavior()) {
+              <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]">
+                <div class="flex items-center gap-2.5">
+                  <lucide-icon [img]="ChevronsUpDownIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                  <span class="leading-[1.4]">Menu Sections</span>
+                </div>
+                <div class="flex items-center p-0.5 rounded-full border border-border/50 bg-muted/40">
+                  <button
+                    (click)="$event.stopPropagation(); menuBehaviorChange.emit('collapsible')"
+                    [class]="getMenuBehaviorButtonClass('collapsible')"
+                    title="Collapsible Menus"
+                    class="font-medium"
+                  >
+                    <lucide-icon [img]="ChevronDownIcon" class="w-3 h-3"></lucide-icon>
+                    <span>Fold</span>
+                  </button>
+                  <button
+                    (click)="$event.stopPropagation(); menuBehaviorChange.emit('always-open')"
+                    [class]="getMenuBehaviorButtonClass('always-open')"
+                    title="Always Open Menus"
+                    class="font-medium"
+                  >
+                    <lucide-icon [img]="ChevronsUpDownIcon" class="w-3 h-3"></lucide-icon>
+                    <span>Expand</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            }
+
+            <!-- Show Recently Visited Toggle -->
+            @if (showRecentlyVisited() !== undefined) {
+              <div 
+                (click)="showRecentlyVisitedChange.emit(!showRecentlyVisited())"
+                class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]"
+              >
+                <div class="flex items-center gap-2.5">
+                  <lucide-icon [img]="HistoryIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                  <span class="leading-[1.4]">Recently Visited</span>
+                </div>
+                <div [class]="getToggleClass(showRecentlyVisited()!)">
+                  <div [class]="getToggleKnobClass(showRecentlyVisited()!)"></div>
+                </div>
+              </div>
+            }
+
+            <!-- Pin Sidebar Row -->
+            @if (sidebarPinned() !== undefined) {
+              <div 
+                (click)="pinChange.emit(!sidebarPinned()!)"
+                class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]"
+              >
+                <div class="flex items-center gap-2.5">
+                  <lucide-icon [img]="FactoryIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                  <span class="leading-[1.4]">Pin Sidebar</span>
+                </div>
+                <div [class]="getToggleClass(sidebarPinned()!)">
+                  <div [class]="getToggleKnobClass(sidebarPinned()!)"></div>
+                </div>
+              </div>
+            }
+
+            <!-- Command Menu Row -->
+            <app-menu-item 
+              [icon]="CommandIcon" 
+              label="Keyboard Shortcuts" 
+              [hasArrow]="true"
+              (clicked)="showShortcutsModal.set(true); close.emit()"
+            />
           </div>
 
-          <div class="h-px bg-border mx-3 my-1.5"></div>
-
-          <div class="px-4 pt-2 pb-1">
-            <span class="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Support</span>
-          </div>
-          <div class="px-1.5 space-y-0.5">
-            <app-menu-item [icon]="BookOpenIcon" label="Help & Docs" [hasArrow]="true"></app-menu-item>
-            <app-menu-item [icon]="SparklesIcon" label="What's New" badge="3"></app-menu-item>
-          </div>
-
-          <div class="h-px bg-border mx-3 my-1.5"></div>
-
-          <div class="px-1.5 pb-1">
-            <button
-              (click)="onLogout.emit()"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground
-                     hover:text-destructive hover:bg-destructive/10 transition-colors text-left group min-h-[36px] cursor-pointer"
-            >
-              <lucide-icon [img]="LogOutIcon" class="w-4 h-4 text-muted-foreground group-hover:text-destructive transition-colors shrink-0"></lucide-icon>
-              <span>Log Out</span>
-            </button>
-          </div>
         </div>
       </div>
     }
-
-    <app-my-authorizations-modal
-      [isOpen]="showAuthModal"
-      [user]="user"
-      (onClose)="closeAuthModal()"
-    ></app-my-authorizations-modal>
   `,
-  styles: [`:host { display: contents; }`]
+  styles: [`
+    :host { display: contents; }
+  `]
 })
 export class ProfilePanelComponent {
-  readonly themeService = inject(ThemeService);
+  // Inputs
+  isOpen = input.required<boolean>();
+  user = input.required<UserProfile>();
+  theme = input.required<ThemeMode>();
+  sidebarPinned = input<boolean>();
+  quickAccessStyle = input<'grid' | 'list'>();
+  menuBehavior = input<'collapsible' | 'always-open'>();
+  showRecentlyVisited = input<boolean>();
 
-  @Input() isOpen = false;
-  @Input() user: UserProfile = { name: '', role: '', email: '', image: '', employeeId: '' };
-  @Output() onClose = new EventEmitter<void>();
-  @Output() onLogout = new EventEmitter<void>();
+  // Outputs
+  close = output<void>();
+  logout = output<void>();
+  themeChange = output<ThemeMode>();
+  pinChange = output<boolean>();
+  quickAccessStyleChange = output<'grid' | 'list'>();
+  menuBehaviorChange = output<'collapsible' | 'always-open'>();
+  showRecentlyVisitedChange = output<void | boolean>();
 
-  showAuthModal = false;
-  themeOptions: ThemeMode[] = ['light', 'system', 'dark'];
+  // Component state
+  showAuthModal = signal(false);
+  showEmployeeModal = signal(false);
+  showPoliciesModal = signal(false);
+  showReportModal = signal(false);
+  showShortcutsModal = signal(false);
+  showComponentManager = signal(false);
+  showWhatsNewModal = signal(false);
 
-  readonly LayoutDashboardIcon = LayoutDashboard;
-  readonly SettingsIcon = Settings;
-  readonly PlusCircleIcon = PlusCircle;
-  readonly CommandIcon = Command;
+  // Mock session and activity data
+  activeSessions = signal(2);
+  lastActivity = signal('2 minutes ago');
+
+  // Icons
+  readonly XIcon = X;
+  readonly ShieldIcon = Shield;
+  readonly ActivityIcon = Activity;
+  readonly LogOutIcon = LogOut;
+  readonly IdCardIcon = IdCard;
+  readonly BriefcaseIcon = Briefcase;
+  readonly MailIcon = Mail;
+  readonly ShieldCheckIcon = ShieldCheck;
+  readonly ChevronRightIcon = ChevronRight;
+  readonly UserIcon = User;
+  readonly BellIcon = Bell;
+  readonly LockIcon = Lock;
+  readonly KeyRoundIcon = KeyRound;
+  readonly UsersIcon = Users;
+  readonly FileTextIcon = FileText;
+  readonly AlertCircleIcon = AlertCircle;
+  readonly BlocksIcon = Blocks;
+  readonly SparklesIcon = Sparkles;
   readonly SunIcon = Sun;
   readonly MoonIcon = Moon;
   readonly MonitorIcon = Monitor;
-  readonly LogOutIcon = LogOut;
-  readonly UserIcon = User;
-  readonly BookOpenIcon = BookOpen;
-  readonly SparklesIcon = Sparkles;
-  readonly Building2Icon = Building2;
-  readonly KeyRoundIcon = KeyRound;
-  readonly ChevronRightIcon = ChevronRight;
+  readonly LayoutDashboardIcon = LayoutDashboard;
+  readonly LayoutGridIcon = LayoutGrid;
+  readonly ListIcon = List;
+  readonly ChevronsUpDownIcon = ChevronsUpDown;
+  readonly ChevronDownIcon = ChevronDown;
+  readonly HistoryIcon = History;
+  readonly FactoryIcon = Factory;
+  readonly CommandIcon = Command;
 
-  get hasMultipleRoles(): boolean {
-    return !!this.user.roles && this.user.roles.length > 1;
-  }
+  // Computed
+  hasMultipleRoles = computed(() => {
+    const roles = this.user().roles;
+    return !!roles && roles.length > 1;
+  });
+
+  themeOptions: ThemeMode[] = ['light', 'system', 'dark'];
 
   getThemeIcon(t: ThemeMode): any {
     return t === 'light' ? this.SunIcon : t === 'dark' ? this.MoonIcon : this.MonitorIcon;
   }
 
-  setTheme(mode: ThemeMode) {
-    this.themeService.setMode(mode);
+  getThemeButtonClass(t: ThemeMode): string {
+    const isActive = this.theme() === t;
+    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${
+      isActive
+        ? 'bg-background shadow-sm text-foreground border border-border/30'
+        : 'text-muted-foreground hover:text-foreground'
+    }`;
   }
 
-  openAuthModal() {
-    this.showAuthModal = true;
-    this.onClose.emit();
+  getQuickAccessButtonClass(style: 'grid' | 'list'): string {
+    const isActive = this.quickAccessStyle() === style;
+    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${
+      isActive
+        ? 'bg-background shadow-sm text-foreground border border-border/30'
+        : 'text-muted-foreground hover:text-foreground'
+    }`;
   }
 
-  closeAuthModal() {
-    this.showAuthModal = false;
+  getMenuBehaviorButtonClass(behavior: 'collapsible' | 'always-open'): string {
+    const isActive = this.menuBehavior() === behavior;
+    return `px-2 h-7 sm:h-6 flex items-center justify-center rounded-full transition-all text-[10px] gap-1 cursor-pointer ${
+      isActive
+        ? 'bg-background shadow-sm text-foreground border border-border/30'
+        : 'text-muted-foreground hover:text-foreground'
+    }`;
+  }
+
+  getToggleClass(isActive: boolean): string {
+    return `w-8 h-4 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${
+      isActive ? 'bg-foreground' : 'bg-muted border border-border/50'
+    }`;
+  }
+
+  getToggleKnobClass(isActive: boolean): string {
+    return `w-3 h-3 rounded-full bg-background shadow-sm transition-transform ${
+      isActive ? 'translate-x-4' : 'translate-x-0'
+    }`;
   }
 }
+
+/* ─── Sub-components ──────────────────────────────────────────────── */
+
+@Component({
+  selector: 'app-section-label',
+  standalone: true,
+  template: `
+    <div class="px-4 pt-2 pb-1">
+      <span class="text-[11px] uppercase tracking-widest text-muted-foreground/50 leading-[1.4] font-semibold">
+        {{ label() }}
+      </span>
+    </div>
+  `,
+})
+export class SectionLabelComponent {
+  label = input.required<string>();
+}
+
+@Component({
+  selector: 'app-divider',
+  standalone: true,
+  template: `<div class="h-px bg-border/40 mx-3 my-1.5"></div>`,
+})
+export class DividerComponent {}
