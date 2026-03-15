@@ -1,0 +1,25 @@
+<div class="app-container">
+  <!-- Mobile overlay backdrop -->
+  <div 
+    *ngIf="!sidebarCollapsed" 
+    class="mobile-backdrop"
+    (click)="toggleSidebar()"
+  ></div>
+
+  <!-- Sidebar -->
+  <aside 
+    class="sidebar" 
+    [class.collapsed]="sidebarCollapsed"
+  >
+    <app-sidebar></app-sidebar>
+  </aside>
+
+  <!-- Main content area -->
+  <div class="main-content">
+    <app-header></app-header>
+    <app-tab-bar></app-tab-bar>
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

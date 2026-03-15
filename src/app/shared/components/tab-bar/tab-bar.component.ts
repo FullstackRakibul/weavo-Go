@@ -17,8 +17,8 @@ import { MODULES } from '../sidebar/sidebar.constants';
   imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-end h-full select-none relative overflow-visible w-full "
-         [style.backgroundColor]="transparent() ? 'transparent' : 'var(--muted)'">
+    <div class="flex items-end h-8 select-none relative overflow-visible w-full "
+         [style.backgroundColor]="transparent() ? 'transparent' : '#f5f5f5'">
 
       <!-- Left scroll button -->
       @if (canScrollLeft()) {
@@ -136,7 +136,7 @@ import { MODULES } from '../sidebar/sidebar.constants';
     </div>
   `,
   styles: [`
-    :host { display: block; width: 100%; height: 100%; }
+    // :host { display: block; width: 100%; height: 100%; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn { overflow: visible; outline: none; }
@@ -223,7 +223,7 @@ export class TabBarComponent implements AfterViewChecked {
     const base = 'tab-btn relative group flex items-center transition-all cursor-pointer whitespace-nowrap shrink-0';
 
     if (isActive) {
-      return `${base} h-8 bg-background text-foreground font-semibold rounded-t-lg z-30`;
+      return `${base} h-7 bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
     return `${base} h-[calc(100%-6px)] mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
   }

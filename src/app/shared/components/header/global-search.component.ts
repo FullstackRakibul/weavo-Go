@@ -32,7 +32,7 @@ const SEARCHABLE_PAGES: Tab[] = [
     @if (variant === 'bar') {
       <button
         (click)="openSearch()"
-        class="w-full h-7 flex items-center gap-8 px-2 rounded-full border border-border bg-background hover:bg-muted/50 transition-colors group cursor-pointer"
+        class="w-full h-7 flex items-center gap-8 px-2  rounded-full border border-border bg-background hover:bg-muted/50 transition-colors group cursor-pointer"
         title="Search (⌘K)"
       >
         <lucide-icon [img]="SearchIcon" class="w-3.5 h-3.5 text-muted-foreground" [strokeWidth]="2"></lucide-icon>

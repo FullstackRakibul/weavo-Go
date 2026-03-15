@@ -36,7 +36,7 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/merchandising/merchandising-demo.component').then((m) => m.MerchandisingDemoComponent),
           },
-          // ... other feature routes
+          
         ],
       },
     ],

@@ -32,12 +32,12 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     HelpResourcesPanelComponent,
     AskAIPanelComponent,
     HeaderBrandComponent,
-    TabBarComponent
+
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="w-full bg-secondary h-10 relative z-50">
-      <div class="flex items-center h-full">
+    <header class="w-full bg-background h-8 relative z-50">
+      <div class="flex items-center h-full ">
         <!-- Brand Section -->
         <app-header-brand
           [collapsed]="sidebarCollapsed()"
@@ -45,26 +45,10 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           (onToggle)="toggleSidebar.emit()"
         />
 
-        <!-- TabBar Section -->
-        <div class="flex-1 h-full min-w-0 overflow-visible">
-          <app-tab-bar
-            [tabs]="tabService.tabs()"
-            [activeTabId]="tabService.activeTabId()"
-            [effectiveTheme]="effectiveTheme()"
-            [isFooter]="false"
-            [transparent]="true"
-            [showHomeFixed]="true"
-            [idPrefix]="'header-'"
-            (tabChange)="tabService.setActiveTab($event)"
-            (tabClose)="tabService.closeTab($event)"
-            (closeAllTabs)="tabService.closeAllTabs()"
-          />
-        </div>
-
-        <!-- Actions Section -->
-        <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
-          <!-- Search Bar -->
-          <div class="hidden md:flex items-center max-w-md">
+        <!-- Search Bar -->
+        <div class="flex-1 min-w-0 overflow-visible">
+           
+          <div class=" md:flex justify-center items-center w-full max-w-full">
             <app-global-search
               [modules]="modules"
               [variant]="'bar'"
@@ -72,6 +56,11 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               (onAddTab)="addTab.emit($event)"
             />
           </div>
+        </div>
+
+        <!-- Actions Section -->
+        <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
+          
 
           <!-- Ask AI -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
