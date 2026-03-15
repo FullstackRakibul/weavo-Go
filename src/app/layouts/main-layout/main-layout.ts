@@ -26,7 +26,7 @@ import { TabContentComponent } from "../../shared/components/tab-bar/tab-content
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class=" h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
+    <div class="h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
       <!-- Sidebar -->
       <div [class]="getSidebarClass()">
         <app-sidebar
@@ -52,7 +52,7 @@ import { TabContentComponent } from "../../shared/components/tab-bar/tab-content
           (addTab)="handleAddTab($event)"
           (logout)="handleLogout()"
           (themeChange)="themeService.setMode($event)"
-          class="z-10"
+          class=" shrink-0"
         ></app-header>
 
         <!-- Tab Bar -->
@@ -66,27 +66,27 @@ import { TabContentComponent } from "../../shared/components/tab-bar/tab-content
           (tabChange)="tabService.setActiveTab($event)"
           (tabClose)="tabService.closeTab($event)"
           (closeAllTabs)="tabService.closeAllTabs()"
-          class="z-20"
+          class="z-20 shrink-0"
         ></app-tab-bar>
 
-        <!-- Page Header Section -->
-        <!-- Placeholder for page titles, breadcrumbs, actions -->
-        <div class="h-14 border-b border-border flex items-center px-4">
+        <!-- Page Header Section (Breadcrumbs & Title) -->
+        <!-- <div class="h-10 border-b border-border flex items-center px-4 shrink-0 bg-background">
+          <app-tab-content
+        ></app-tab-content>
+        </div> -->
 
-        </div>
-
-        <!-- Main Layout Design (Content Area) -->
-        <main class="flex-1 overflow-y-auto p-4 bg-background">
+        <!-- Main Content Area (Grows to fill remaining space) -->
+        <main class="flex-1 min-h-0 overflow-y-auto bg-background">
           <router-outlet></router-outlet>
         </main>
       </div>
-
-      <!-- Footer (optional) -->
-      <app-footer
-        [isMobile]="isMobile()"
-        [sidebarCollapsed]="sidebarCollapsed()"
-      ></app-footer>
     </div>
+
+    <!-- Footer (positioned fixed, not in flex layout) -->
+    <app-footer
+      [isMobile]="isMobile()"
+      [sidebarCollapsed]="sidebarCollapsed()"
+    ></app-footer>
   `,
   styles: [`
     :host {

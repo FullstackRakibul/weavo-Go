@@ -1,12 +1,12 @@
 <!-- Backdrop -->
 @if (isOpen) {
-<div class="fixed inset-0 sm:top-8 sm:bottom-8 bg-black/20 backdrop-blur-sm z-[40]" (click)="onClose.emit()"></div>
+<div class="fixed inset-0 sm:top-8 sm:bottom-8 bg-black/20 backdrop-blur-sm" (click)="onClose.emit()"></div>
 }
 
 <!-- Drawer -->
 @if (isOpen) {
 <div
-    class="fixed inset-0 sm:inset-y-8 sm:right-0 sm:left-auto sm:w-[450px] flex flex-col bg-background shadow-2xl z-[45] sm:border-l border-border animate-in slide-in-from-right duration-300">
+    class="fixed inset-0 sm:inset-y-8 sm:right-0 sm:left-auto sm:w-112.5 flex flex-col bg-background shadow-2xl sm:border-l border-border animate-in slide-in-from-right duration-300">
 
     <!-- Header -->
     <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30 shrink-0">

@@ -18,7 +18,7 @@ import { MODULES } from '../sidebar/sidebar.constants';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex items-end h-8 select-none relative overflow-visible w-full "
-         [style.backgroundColor]="transparent() ? 'transparent' : '#f7f7f7'">
+         [style.backgroundColor]="transparent() ? 'transparent' : '#f5f5f5'">
 
       <!-- Left scroll button -->
       @if (canScrollLeft()) {
@@ -136,7 +136,7 @@ import { MODULES } from '../sidebar/sidebar.constants';
     </div>
   `,
   styles: [`
-    :host { display: block; width: 100%; height: 100%; }
+    // :host { display: block; width: 100%; height: 100%; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn { overflow: visible; outline: none; }
