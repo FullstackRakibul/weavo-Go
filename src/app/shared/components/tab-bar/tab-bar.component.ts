@@ -42,10 +42,10 @@ import { MODULES } from '../sidebar/sidebar.constants';
             (click)="tabChange.emit(tab.id)"
             [class]="getTabClass(tab)"
             [title]="tab.title">
-
+            
             <!-- Separator between inactive tabs -->
             @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
-              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-border/60"></div>
+              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-black/20"></div>
             }
 
             <div class="flex items-center gap-1.5 px-3 h-full">
@@ -136,7 +136,6 @@ import { MODULES } from '../sidebar/sidebar.constants';
     </div>
   `,
   styles: [`
-    // :host { display: block; width: 100%; height: 100%; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn { overflow: visible; outline: none; }

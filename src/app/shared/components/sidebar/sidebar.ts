@@ -33,7 +33,7 @@ export class SidebarComponent {
   @Input() collapsed = false;
   @Input() pinned = false;
   @Input() isMobile = false;
-  @Input() quickAccessStyle: 'grid' | 'list' = 'grid'; // added
+  @Input() quickAccessStyle: 'grid' | 'list' = 'grid';
   @Output() onModuleChange = new EventEmitter<ModuleId>();
   @Output() onAddTab = new EventEmitter<Tab>();
   @Output() onPinChange = new EventEmitter<boolean>();
@@ -156,10 +156,11 @@ export class SidebarComponent {
     const breadcrumbs = parentLabel && parentIcon
       ? [{ label: parentLabel, icon: parentIcon }]
       : [];
-    // Add current page as last breadcrumb (React code does this)
+
+
     const allBreadcrumbs = [...breadcrumbs, { label: item.label, icon: item.icon }];
     const newTab: Tab = {
-      id: item.id, // Use item.id as tab id for consistency with React
+      id: item.id,
       title: item.label,
       description: item.description || `Manage and view ${item.label.toLowerCase()} information`,
       icon: item.icon,

@@ -1,6 +1,7 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { Module, ModuleId, NavItem } from '../models/module.model';
 import { MODULES, moduleNavigation } from '../../shared/components/sidebar/sidebar.constants';
+import { Routes } from '@angular/router';
 
 @Injectable({ providedIn: 'root' })
 export class ModuleService {
@@ -38,5 +39,23 @@ export class ModuleService {
 
   getNavigationForModule(id: ModuleId): NavItem[] {
     return this._navigation()[id] ?? [];
+  }
+  /**
+   * Generate lazy‑loaded feature routes based on the MODULES registry.
+   * Each feature module should have a `<module-id>.routes.ts` file exporting
+   * a constant `<MODULE_ID>_ROUTES`.
+   */
+  getFeatureRoutes(): Routes {
+    const routes: Routes = [];
+    this._modules().forEach((mod) => {
+      routes.push({
+        path: mod.id,
+        loadChildren: () =>
+          import(`../../features/${mod.id}/${mod.id}.routes`).then((m) => m[`${mod.id.toUpperCase()}_ROUTES`]),
+        // Add guards if needed, e.g., canActivate: [ModuleGuard]
+        data: { moduleId: mod.id },
+      });
+    });
+    return routes;
   }
 }
