@@ -40,11 +40,13 @@ export class ModuleService {
   getNavigationForModule(id: ModuleId): NavItem[] {
     return this._navigation()[id] ?? [];
   }
+
   /**
    * Generate lazy‑loaded feature routes based on the MODULES registry.
    * Each feature module should have a `<module-id>.routes.ts` file exporting
    * a constant `<MODULE_ID>_ROUTES`.
    */
+
   getFeatureRoutes(): Routes {
     const routes: Routes = [];
     this._modules().forEach((mod) => {

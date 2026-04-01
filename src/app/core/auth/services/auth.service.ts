@@ -15,7 +15,7 @@ const MOCK_USER: UserProfile = {
   // email: 'shuvo.it@hameemgroup.com',
   // image: 'assets/images/user.png',
   // employeeId: '001548',
-  name: 'Rabbi Admin',
+  name: 'Rahajul Amin Shuvo',
   role: 'Super Admin',
   roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
   units: ['Head Office', 'Unit-2 Wash Plant', 'Unit-3 Knitting'],

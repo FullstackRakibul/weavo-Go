@@ -174,7 +174,7 @@ export class ModuleLauncherComponent {
     const iconMap: Record<ModuleId, any> = {
       hcm: Users,
       merchandising: Shirt,
-      sample_dev: Scissors,
+      sample_development: Scissors,
       production: Factory,
       inventory: Package,
       supply_chain: Truck,

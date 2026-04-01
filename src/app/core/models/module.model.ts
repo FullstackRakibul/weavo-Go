@@ -1,7 +1,7 @@
 export type ModuleId =
   | 'hcm'
   | 'merchandising'
-  | 'sample_dev'
+  | 'sample_development'
   | 'production'
   | 'inventory'
   | 'supply_chain'

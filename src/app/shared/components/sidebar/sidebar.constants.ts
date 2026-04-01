@@ -15,7 +15,7 @@ import { Module, NavItem, ModuleId } from './sidebar.types';
 export const MODULES: Module[] = [
     { id: 'hcm', name: 'HUMAN CAPITAL MANAGEMENT', label: 'HCM', description: 'HR, Payroll & Attendance', icon: Users },
     { id: 'merchandising', name: 'MERCHANDISING', label: 'Merchandising', description: 'T&A, Costing & Orders', icon: Shirt },
-    { id: 'sample_dev', name: 'SAMPLE DEVELOPMENT', label: 'Sample Development', description: 'Design, Tech Packs & Samples', icon: Scissors },
+    { id: 'sample_development', name: 'SAMPLE DEVELOPMENT', label: 'Sample Development', description: 'Design, Tech Packs & Samples', icon: Scissors },
     { id: 'production', name: 'APPAREL PRODUCTION', label: 'Production', description: 'Cutting, Sewing, Finishing', icon: Factory },
     { id: 'inventory', name: 'INVENTORY & STORE', label: 'Inventory', description: 'Fabrics, Trims & Accessories', icon: Package },
     { id: 'supply_chain', name: 'SUPPLY CHAIN', label: 'Supply Chain', description: 'Sourcing & Procurement', icon: Truck },
@@ -92,7 +92,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
             ]
         },
     ],
-    sample_dev: [
+    sample_development: [
         { id: 'sample-overview', label: 'Overview & Features', description: 'Sample development capabilities', icon: BookOpen },
         {
             id: 'design', label: 'Design Studio', icon: Palette, children: [
