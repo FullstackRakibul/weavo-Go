@@ -30,7 +30,7 @@ export const MODULES: Module[] = [
 
 // ── Quick Actions ────────────────────────────────────────────────
 export const DEFAULT_QUICK_ACTIONS: NavItem[] = [
-    { id: 'attendance', label: 'Dashboard', description: 'Monitor daily attendance logs and shift timings', icon: Calendar },
+    { id: 'hcm/attendance', label: 'Dashboard', description: 'Monitor daily attendance logs and shift timings', icon: Calendar },
     { id: 'approvals', label: 'Approvals', description: 'Review and approve pending requests', icon: ShieldCheck, badge: '4' },
     { id: 'performance', label: 'Performance', description: 'Track KPIs and employee efficiency metrics', icon: TrendingUp },
     { id: 'todo', label: 'To-Do', description: 'Manage your tasks and priorities', icon: CheckSquare, badge: '12' },
@@ -56,6 +56,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
         {
             id: 'workforce', label: 'Workforce', icon: Users, children: [
                 { id: 'employees', label: 'Employee Database', description: 'Centralized employee records and history', icon: UserCircle },
+                { id: 'performance', label: 'Performance', description: 'Track KPIs and employee efficiency metrics', icon: TrendingUp },
                 { id: 'onboarding', label: 'Onboarding', description: 'New hire processing and documentation', icon: UserPlus },
                 { id: 'exit-mgmt', label: 'Exit Management', description: 'Resignation and clearance workflow', icon: UserMinus },
             ]
@@ -69,7 +70,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
         },
         {
             id: 'attendance-leave', label: 'Time & Attendance', icon: Clock, children: [
-                { id: 'daily-att', label: 'Daily Attendance', description: 'Daily punch records and exceptions', icon: ClipboardList },
+                { id: 'attendance', label: 'Daily Attendance', description: 'Daily punch records and exceptions', icon: ClipboardList },
                 { id: 'shifts', label: 'Shift Roster', description: 'Shift scheduling and planning', icon: Calendar },
                 { id: 'leaves', label: 'Leave Management', description: 'Leave applications and balances', icon: FileCheck },
             ]

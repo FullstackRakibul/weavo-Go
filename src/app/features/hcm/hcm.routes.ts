@@ -24,7 +24,7 @@ export const HCM_ROUTES: Routes = [
         loadComponent: () => import('./pages/attendance/attendance.component').then(m => m.AttendanceComponent)
       },
       {
-        path: 'leave',
+        path: 'leaves',
         loadComponent: () => import('./pages/leave/leave.component').then(m => m.LeaveComponent)
       },
       {

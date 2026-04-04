@@ -41,4 +41,5 @@ export interface Tab {
   breadcrumbs?: string[];
   breadcrumbIcons?: any[];
   moduleId: ModuleId | null;
+  path?: string; 
 }

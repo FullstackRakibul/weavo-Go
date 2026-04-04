@@ -19,11 +19,11 @@ import { AuthService } from '../../core/auth/services/auth.service';
   standalone: true,
   imports: [
     CommonModule,
-    RouterOutlet,
     HeaderComponent,
     SidebarComponent,
     TabBarComponent,
-    FooterComponent
+    FooterComponent,
+    TabContentComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -73,16 +73,13 @@ import { AuthService } from '../../core/auth/services/auth.service';
           class="z-20 shrink-0"
         ></app-tab-bar>
 
-        <!-- Page Header Section (Breadcrumbs & Title) -->
-        <!-- <div class="h-10 border-b border-border flex items-center px-4 shrink-0 bg-background">
-          <app-tab-content
-        ></app-tab-content>
-        </div> -->
+        <!-- Tab Content (This handles routing and display) -->
+        <app-tab-content></app-tab-content>
 
         <!-- Main Content Area (Grows to fill remaining space) -->
-        <main class="flex-1 min-h-0 overflow-y-auto bg-background">
+        <!-- <main class="flex-1 min-h-0 overflow-y-auto bg-background">
           <router-outlet></router-outlet>
-        </main>
+        </main> -->
       </div>
     </div>
 
