@@ -51,7 +51,7 @@ export class AuthService {
 
   login(email: string, password: string): Observable<UserProfile> {
     // Simulate API call – replace with real HTTP request
-    if (email === 'admin@weavogo.com' && password === 'password') {
+    if (email === 'admin@weavogo.com' && password === 'p@ssword') {
       const user = MOCK_USER;
       // Store token (mock)
       localStorage.setItem(this.TOKEN_KEY, 'mock-jwt-token');
