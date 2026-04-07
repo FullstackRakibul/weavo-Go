@@ -5,7 +5,7 @@ import { RouterModule, Router, NavigationEnd, ActivatedRoute } from '@angular/ro
 import { filter, Subscription } from 'rxjs';
 import { LucideAngularModule, Construction, Home, ChevronRight } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
-import { ModuleService } from '../../../core/services/module.service';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
 
 @Component({
@@ -108,7 +108,7 @@ import { TabService } from '../../../core/services/tab.service';
   `],
 })
 export class TabContentComponent implements OnInit, OnDestroy {
-  private readonly moduleService = inject(ModuleService);
+  private readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
   readonly router = inject(Router);
   private routeSubscription?: Subscription;
@@ -124,20 +124,20 @@ export class TabContentComponent implements OnInit, OnDestroy {
     const tab = this.activeTab();
     if (!tab) return false;
     if (tab.id === 'tab-home') return true;
-    const implementedModules = ['hcm', 'administration', 'merchandising', 'production', 'inventory'];
-    return tab.moduleId ? implementedModules.includes(tab.moduleId) : false;
+    // Use the registry to check if the module has been implemented
+    return tab.moduleId ? this.registry.isModuleImplemented(tab.moduleId) : false;
   });
 
   readonly moduleName = computed(() => {
     const tab = this.activeTab();
     if (!tab?.moduleId) return '';
-    return this.moduleService.getModuleById(tab.moduleId)?.label ?? '';
+    return this.registry.getModuleById(tab.moduleId)?.label ?? '';
   });
 
   readonly moduleIcon = computed(() => {
     const tab = this.activeTab();
     if (!tab?.moduleId) return null;
-    return this.moduleService.getModuleById(tab.moduleId)?.icon ?? null;
+    return this.registry.getModuleById(tab.moduleId)?.icon ?? null;
   });
 
   ngOnInit() {

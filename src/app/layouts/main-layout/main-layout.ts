@@ -7,7 +7,7 @@ import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.compone
 import { FooterComponent } from '../../shared/components/footer/footer';
 import { TabService } from '../../core/services/tab.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { ModuleService } from '../../core/services/module.service';
+import { ModuleRegistryService } from '../../core/services/module-registry.service';
 import { ResponsiveService } from '../../core/services/responsive.service';
 import { ModuleId } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
@@ -31,7 +31,7 @@ import { AuthService } from '../../core/auth/services/auth.service';
       <!-- Sidebar -->
       <div [class]="getSidebarClass()">
         <app-sidebar
-          [activeModule]="moduleService.activeModuleId()"
+          [activeModule]="registry.activeModuleId()"
           [collapsed]="isMobile() ? false : sidebarCollapsed()"
           [pinned]="sidebarPinned()"
           (onModuleChange)="handleModuleChange($event)"
@@ -101,7 +101,7 @@ export class MainLayoutComponent {
   // Services
   readonly tabService = inject(TabService);
   readonly themeService = inject(ThemeService);
-  readonly moduleService = inject(ModuleService);
+  readonly registry = inject(ModuleRegistryService);
   private readonly authService = inject(AuthService);
   private readonly responsiveService = inject(ResponsiveService);
 
@@ -188,7 +188,7 @@ export class MainLayoutComponent {
   }
 
   handleModuleChange(moduleId: ModuleId): void {
-    this.moduleService.setActiveModule(moduleId);
+    this.registry.setActiveModule(moduleId);
   }
 
   handleAddTab(tab: any): void {

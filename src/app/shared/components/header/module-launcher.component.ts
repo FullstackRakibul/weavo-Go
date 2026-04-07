@@ -1,24 +1,18 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * MODULE LAUNCHER COMPONENT
+ *
+ * Grid overlay showing all modules. Reads from ModuleRegistryService
+ * so module list, icons, and gradients are never duplicated.
+ * ══════════════════════════════════════════════════════════════════
+ */
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule,
-  Grip,
-  X,
-  Users,
-  Shirt,
-  Scissors,
-  Factory,
-  Package,
-  Truck,
-  ClipboardCheck,
-  DollarSign,
-  Timer,
-  Ship,
-  Shield,
-  Lock,
-  Database
+  Grip, X, Users, Lock, Database, Timer, Shield
 } from 'lucide-angular';
-import { ModuleService } from '../../../core/services/module.service';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { ModuleId } from '../../../core/models/module.model';
 
 @Component({
@@ -79,7 +73,7 @@ import { ModuleId } from '../../../core/models/module.model';
                     [class.group-hover:bg-primary/10]="!isActive"
                     [class.group-hover:text-primary]="!isActive"
                   >
-                    <lucide-icon [img]="moduleIcon(module.id)" class="w-5 h-5"></lucide-icon>
+                    <lucide-icon [img]="module.icon" class="w-5 h-5"></lucide-icon>
                   </div>
                   @if (isActive) {
                     <span class="flex h-2 w-2 rounded-full bg-primary animate-pulse shadow-sm shadow-primary/50"></span>
@@ -147,18 +141,14 @@ export class ModuleLauncherComponent {
   @Output() onClose = new EventEmitter<void>();
   @Output() onModuleChange = new EventEmitter<ModuleId>();
 
-  private moduleService = inject(ModuleService);
+  private readonly registry = inject(ModuleRegistryService);
 
   // Icons used in template
   readonly GripIcon = Grip;
   readonly XIcon = X;
   readonly ShieldIcon = Shield;
-  readonly UsersIcon = Users;
-  readonly LockIcon = Lock;
-  readonly DatabaseIcon = Database;
-  readonly TimerIcon = Timer;
 
-  // Admin quick buttons data (same as React)
+  // Admin quick buttons
   readonly adminButtons = [
     { icon: Users, label: 'User Mgmt', colorClass: 'text-blue-500', bgClass: 'bg-blue-500/10 group-hover:bg-blue-500' },
     { icon: Lock, label: 'Access Control', colorClass: 'text-purple-500', bgClass: 'bg-purple-500/10 group-hover:bg-purple-500' },
@@ -166,30 +156,11 @@ export class ModuleLauncherComponent {
     { icon: Timer, label: 'Audit Logs', colorClass: 'text-emerald-500', bgClass: 'bg-emerald-500/10 group-hover:bg-emerald-500' },
   ];
 
-  // Get modules from service
-  modules = this.moduleService.modules; // This is a signal in ModuleService
-
-  // Map module id to icon (could also be stored in module object)
-  moduleIcon(moduleId: ModuleId): any {
-    const iconMap: Record<ModuleId, any> = {
-      hcm: Users,
-      merchandising: Shirt,
-      sample_development: Scissors,
-      production: Factory,
-      inventory: Package,
-      supply_chain: Truck,
-      quality: ClipboardCheck,
-      finance: DollarSign,
-      ie: Timer,
-      sales: Ship,
-      compliance: Shield,
-      administration: Shield, // fallback
-      mis: Timer,
-      projects: Package,
-      office_docs: Package
-    };
-    return iconMap[moduleId] || Package;
-  }
+  /**
+   * Modules signal from the registry — icons live on the Module object,
+   * eliminating the hardcoded `moduleIcon()` lookup map.
+   */
+  modules = this.registry.enabledModules;
 
   selectModule(moduleId: ModuleId): void {
     this.onModuleChange.emit(moduleId);

@@ -1,7 +1,19 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * TAB SERVICE
+ *
+ * Manages the tab bar: opening/closing tabs, tracking the active
+ * tab, and synchronising with the Angular Router.
+ *
+ * Enhanced: Uses ModuleRegistryService to enrich tab metadata
+ * (icon, module info) and to determine if a module is routable.
+ * ══════════════════════════════════════════════════════════════════
+ */
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Tab, ModuleId } from '../models/module.model';
+import { ModuleRegistryService } from './module-registry.service';
 import { Home } from 'lucide-angular';
 
 const HOME_TAB: Tab = {
@@ -15,19 +27,14 @@ const HOME_TAB: Tab = {
 
 @Injectable({ providedIn: 'root' })
 export class TabService {
-  constructor() {
-    this.router.events.pipe(
-      filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd)
-    ).subscribe((event: NavigationEnd) => {
-      this.syncTabFromUrl(event.urlAfterRedirects);
-    });
-  }
-  private router = inject(Router);
-  // ── Private state ──────────────────────────────────
+  private readonly router = inject(Router);
+  private readonly registry = inject(ModuleRegistryService);
+
+  // ── Private state ──────────────────────────────────────────────
   private readonly _tabs = signal<Tab[]>([HOME_TAB]);
   private readonly _activeTabId = signal<string>('tab-home');
 
-  // ── Public readonly signals ────────────────────────
+  // ── Public readonly signals ────────────────────────────────────
   readonly tabs = this._tabs.asReadonly();
   readonly activeTabId = this._activeTabId.asReadonly();
 
@@ -36,13 +43,24 @@ export class TabService {
     this._tabs().find(t => t.id === this._activeTabId())
   );
 
-  // ── Methods ────────────────────────────────────────
+  constructor() {
+    // Listen to router navigations and keep the active tab in sync
+    this.router.events.pipe(
+      filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd)
+    ).subscribe((event: NavigationEnd) => {
+      this.syncTabFromUrl(event.urlAfterRedirects);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  PUBLIC METHODS
+  // ══════════════════════════════════════════════════════════════
 
   /**
    * Open a tab. If a tab with the same title+moduleId exists, activate it.
-   * Otherwise, create a new tab, assign a path, and navigate to it.
+   * Otherwise, create a new tab (enriched with module metadata) and navigate.
    */
-  openTab(tab: Omit<Tab, 'id'> & Partial<Pick<Tab, 'id'>>) {
+  openTab(tab: Omit<Tab, 'id'> & Partial<Pick<Tab, 'id'>>): void {
     const existing = this._tabs().find(
       t => t.title === tab.title && t.moduleId === tab.moduleId
     );
@@ -54,11 +72,14 @@ export class TabService {
       return;
     }
 
-    const newTab = {
-      ...tab,
+    // Enrich with module metadata if available
+    const enriched = this.enrichTab(tab);
+
+    const newTab: Tab = {
+      ...enriched,
       id: tab.id ?? `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      path: tab.path ?? this.generatePath(tab as Tab)
-    } as Tab;
+      path: enriched.path ?? this.generatePath(enriched as Tab),
+    };
     this._tabs.update(tabs => [...tabs, newTab]);
     this._activeTabId.set(newTab.id);
     if (newTab.path) {
@@ -66,17 +87,8 @@ export class TabService {
     }
   }
 
-
-  private generatePath(tab: Tab): string {
-    if (tab.moduleId) {
-      return `/${tab.moduleId}/${tab.id}`;
-    }
-    return `/${tab.id}`;
-  }
-
-
   /** Close a tab. Home tab cannot be closed. Activates neighbor on close. */
-  closeTab(tabId: string) {
+  closeTab(tabId: string): void {
     if (tabId === 'tab-home') return;
 
     const currentTabs = this._tabs();
@@ -86,20 +98,28 @@ export class TabService {
     // If closing the active tab, pick neighbor
     if (this._activeTabId() === tabId) {
       const next = currentTabs[idx + 1] ?? currentTabs[idx - 1];
-      this._activeTabId.set(next?.id ?? 'tab-home');
+      const nextId = next?.id ?? 'tab-home';
+      this._activeTabId.set(nextId);
+      const nextTab = currentTabs.find(t => t.id === nextId);
+      if (nextTab?.path) {
+        this.router.navigate([nextTab.path]);
+      } else {
+        this.router.navigate(['/']);
+      }
     }
 
     this._tabs.update(tabs => tabs.filter(t => t.id !== tabId));
   }
 
   /** Close all tabs except Home */
-  closeAllTabs() {
+  closeAllTabs(): void {
     this._tabs.update(tabs => tabs.filter(t => t.id === 'tab-home'));
     this._activeTabId.set('tab-home');
+    this.router.navigate(['/']);
   }
 
   /** Close all tabs to the right of the given tab */
-  closeTabsToRight(tabId: string) {
+  closeTabsToRight(tabId: string): void {
     const idx = this._tabs().findIndex(t => t.id === tabId);
     if (idx === -1) return;
     const keep = this._tabs().slice(0, idx + 1);
@@ -109,22 +129,53 @@ export class TabService {
     }
   }
 
-  /** Set a tab as active */
-  setActiveTab(tabId: string) {
+  /** Set a tab as active and navigate to its route */
+  setActiveTab(tabId: string): void {
     const tab = this._tabs().find(t => t.id === tabId);
     if (tab) {
       this._activeTabId.set(tabId);
       if (tab.path) {
         this.router.navigate([tab.path]);
+      } else if (tabId === 'tab-home') {
+        this.router.navigate(['/']);
       }
     }
   }
 
+  // ══════════════════════════════════════════════════════════════
+  //  PRIVATE HELPERS
+  // ══════════════════════════════════════════════════════════════
+
+  /**
+   * Enrich a tab with module metadata from the registry.
+   * Fills in icon from the module if not provided.
+   */
+  private enrichTab(tab: Omit<Tab, 'id'> & Partial<Pick<Tab, 'id'>>): Omit<Tab, 'id'> & Partial<Pick<Tab, 'id'>> {
+    if (!tab.moduleId) return tab;
+
+    const mod = this.registry.getModuleById(tab.moduleId);
+    if (!mod) return tab;
+
+    return {
+      ...tab,
+      icon: tab.icon ?? mod.icon,
+    };
+  }
+
+  /** Generate a route path for a tab based on its module and id */
+  private generatePath(tab: Tab): string {
+    if (tab.moduleId) {
+      return `/${tab.moduleId}/${tab.id}`;
+    }
+    return `/${tab.id}`;
+  }
+
+  /** Match the current URL to an existing tab and sync the active tab */
   private syncTabFromUrl(url: string): void {
     const tab = this._tabs().find(t => t.path && url.includes(t.path));
     if (tab && tab.id !== this._activeTabId()) {
       this._activeTabId.set(tab.id);
-    } else if (!tab && this._activeTabId() !== HOME_TAB.id) {
+    } else if (!tab && (url === '/' || url === '' || url === '#/')) {
       this._activeTabId.set(HOME_TAB.id);
     }
   }

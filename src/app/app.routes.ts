@@ -1,3 +1,15 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * APP ROUTES
+ *
+ * Feature routes are generated from the static MODULES array and
+ * the MODULE_IMPORT_MAP that lives inside ModuleRegistryService.
+ *
+ * We use a standalone helper here (not the service instance) because
+ * the route array must exist before the injector boots.
+ * At runtime, ModuleRegistryService handles all reactive state.
+ * ══════════════════════════════════════════════════════════════════
+ */
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layouts/main-layout/main-layout';
 import { LoginComponent } from './pages/login/login.component';
@@ -6,9 +18,9 @@ import { loggedInGuard } from './core/auth/guards/logged-in.guard';
 import { MODULES } from './shared/components/sidebar/sidebar.constants';
 
 // ── Static Import Map ───────────────────────────────────────────
-// Each implemented module MUST have a static import() entry here
-// so the bundler can resolve it at build time.
-const MODULE_IMPORT_MAP: Record<string, () => Promise<any>> = {
+// Mirrors the map inside ModuleRegistryService, kept here because
+// the Router config is evaluated before the DI tree is ready.
+const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
   hcm: () => import('./features/hcm/hcm.routes'),
   merchandising: () => import('./features/merchandising/merchandising.routes'),
   administration: () => import('./features/administration/administration.routes'),
@@ -35,23 +47,24 @@ function loadModuleRoutes(moduleId: string): () => Promise<Routes> {
   // Module exists → try to load with fallback on error
   return () =>
     importFn()
-      .then(m => {
+      .then((m: unknown) => {
+        const mod = m as Record<string, unknown>;
         const routeKey = `${moduleId.toUpperCase()}_ROUTES`;
-        if (m[routeKey]) return m[routeKey];
-        if (m.default) return m.default;
+        if (mod[routeKey]) return mod[routeKey] as Routes;
+        if (mod['default']) return mod['default'] as Routes;
 
-        const fallbackKey = Object.keys(m).find(
-          key => Array.isArray(m[key]) && m[key].length > 0
+        const fallbackKey = Object.keys(mod).find(
+          key => Array.isArray(mod[key]) && (mod[key] as unknown[]).length > 0
         );
         if (fallbackKey) {
           console.warn(`[Router] Using fallback export '${fallbackKey}' for module: ${moduleId}`);
-          return m[fallbackKey];
+          return mod[fallbackKey] as Routes;
         }
 
         console.warn(`[Router] No routes found for module: ${moduleId}`);
-        return [];
+        return [] as Routes;
       })
-      .catch(error => {
+      .catch((error: unknown) => {
         console.error(`[Router] Failed to load module '${moduleId}':`, error);
         return [
           {
@@ -73,8 +86,6 @@ const featureRoutes: Routes = MODULES.map(mod => ({
   data: { moduleId: mod.id }
 }));
 
-
-
 export const routes: Routes = [
   {
     path: 'login',
@@ -92,7 +103,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/home/home').then(m => m.HomeComponent),
       },
-      // Feature routes (rendered inside TabContentComponent)
+      // Feature routes generated from the module registry
       ...featureRoutes,
       // Catch unknown module paths
       {
@@ -101,7 +112,7 @@ export const routes: Routes = [
           import('./pages/module-not-found/module-not-found.component').then(
             m => m.ModuleNotFoundComponent
           ),
-        data: { title: 'Module Not Found' }
+        data: { title: 'Module Not Found' },
       },
       // Global wildcard 404
       {
@@ -110,7 +121,7 @@ export const routes: Routes = [
           import('./pages/not-found/not-found.component').then(
             m => m.NotFoundComponent
           ),
-      }
+      },
     ],
   },
 ];

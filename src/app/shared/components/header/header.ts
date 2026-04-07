@@ -6,7 +6,7 @@ import { MessagesPanelComponent } from './messages-panel.component';
 import { ProfilePanelComponent } from './profile-panel.component';
 import { IssueTopic, UserProfile, AppNotification, Announcement } from './types';
 import { ThemeService, ThemeMode } from '../../../core/services/theme.service';
-import { ModuleService } from '../../../core/services/module.service';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { ModuleLauncherComponent } from './module-launcher.component';
 import { ModuleId } from '../../../core/models/module.model';
 import { HelpResourcesPanelComponent } from './help-resources-panel.component';
@@ -227,7 +227,7 @@ export class HeaderComponent {
   readonly authService = inject(AuthService);
   readonly currentUser = this.authService.currentUser;
   readonly themeService = inject(ThemeService);
-  readonly moduleService = inject(ModuleService);
+  readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
   readonly pageHeaderService = inject(PageHeaderService);
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
@@ -271,11 +271,11 @@ export class HeaderComponent {
   readonly SparklesIcon = Sparkles;
 
   /** Active module from service */
-  readonly activeModuleId = this.moduleService.activeModuleId;
+  readonly activeModuleId = this.registry.activeModuleId;
 
   /** Modules from central service */
   get modules() {
-    return this.moduleService.modules().map(m => ({ id: m.id, label: m.label, description: m.description }));
+    return this.registry.enabledModules().map(m => ({ id: m.id, label: m.label, description: m.description }));
   }
 
   /** Data */
@@ -302,7 +302,7 @@ export class HeaderComponent {
   }
 
   onModuleChange(id: ModuleId): void {
-    this.moduleService.setActiveModule(id);
+    this.registry.setActiveModule(id);
     this.moduleChange.emit(id);
   }
 

@@ -1,6 +1,6 @@
 import {
   AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef,
-  signal, computed, ViewChild, input, output
+  signal, computed, ViewChild, input, output, inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -9,7 +9,7 @@ import {
   Home, X, ChevronLeft, ChevronRight, ChevronsDown, Search, FileText
 } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
-import { MODULES } from '../sidebar/sidebar.constants';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 
 @Component({
   selector: 'app-tab-bar',
@@ -207,11 +207,13 @@ export class TabBarComponent implements AfterViewChecked {
     this.tabContainerRef?.nativeElement.scrollBy({ left: 240, behavior: 'smooth' });
   }
 
+  private readonly registry = inject(ModuleRegistryService);
+
   getTabIcon(tab: Tab): LucideIconData {
     if (tab.title === 'Home' || tab.id === 'tab-home') return this.HomeIcon;
     if (tab.icon) return tab.icon;
     if (tab.moduleId) {
-      const mod = MODULES.find(m => m.id === tab.moduleId);
+      const mod = this.registry.getModuleById(tab.moduleId);
       if (mod?.icon) return mod.icon;
     }
     return tab.breadcrumbIcons?.[0] || this.FileTextIcon;

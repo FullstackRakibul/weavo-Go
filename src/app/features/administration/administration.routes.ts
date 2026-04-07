@@ -8,11 +8,11 @@ export const ADMINISTRATION_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'users', pathMatch: 'full' },
       {
-        path: 'users',
+        path: 'user-mgmt',
         loadComponent: () => import('./pages/users/users.component').then(m => m.UsersComponent)
       },
       {
-        path: 'roles',
+        path: 'role-perms',
         loadComponent: () => import('./pages/roles/roles.component').then(m => m.RolesComponent)
       },
       {
@@ -24,7 +24,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
         loadComponent: () => import('./pages/active-sessions/active-sessions.component').then(m => m.ActiveSessionsComponent)
       },
       {
-        path: 'system-status',
+        path: 'overview-system-status',
         loadComponent: () => import('./pages/system-status/system-status.component').then(m => m.SystemStatusComponent)
       }
     ]

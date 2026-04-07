@@ -41,10 +41,10 @@ import {
 })
 export class AdministrationComponent {
   readonly navItems = [
-    { path: 'users', label: 'Users', icon: Users, exact: false },
-    { path: 'roles', label: 'Roles', icon: Shield, exact: false },
+    { path: 'user-mgmt', label: 'User Management', icon: Users, exact: false },
+    { path: 'role-perms', label: 'Role & Permissions', icon: Shield, exact: false },
     { path: 'audit-logs', label: 'Audit Logs', icon: FileText, exact: false },
     { path: 'sessions', label: 'Sessions', icon: Zap, exact: false },
-    { path: 'system-status', label: 'System Status', icon: Activity, exact: false },
+    { path: 'overview-system-status', label: 'System Status', icon: Activity, exact: false },
   ];
 }
