@@ -1,19 +1,46 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpInterceptor, HttpRequest, HttpHandler, HttpEvent } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { inject } from '@angular/core';
+import {
+  HttpInterceptorFn,
+  HttpErrorResponse,
+} from '@angular/common/http';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
-@Injectable()
-export class AuthInterceptor implements HttpInterceptor {
-  private auth = inject(AuthService);
+/**
+ * Auth Interceptor (Functional)
+ *
+ * Automatically:
+ * - Injects Bearer token into all outgoing requests
+ * - Handles 401 (Unauthorized) → logout + redirect to login
+ * - Handles 403 (Forbidden) → logs warning
+ *
+ * Registered in app.config.ts via:
+ *   provideHttpClient(withInterceptors([authInterceptor]))
+ */
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
 
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const token = this.auth.getToken();
-    if (token) {
-      req = req.clone({
-        setHeaders: { Authorization: `Bearer ${token}` }
-      });
-    }
-    return next.handle(req);
+  // Attach Bearer token if available
+  const token = authService.getToken();
+  if (token) {
+    req = req.clone({
+      setHeaders: { Authorization: `Bearer ${token}` },
+    });
   }
-}
+
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401) {
+        // Token expired or invalid — force logout
+        authService.logout();
+        router.navigate(['/login']);
+      } else if (error.status === 403) {
+        // Forbidden — user doesn't have the required permission
+        console.warn('[Auth Interceptor] Access forbidden (403)', error.url);
+      }
+      return throwError(() => error);
+    })
+  );
+};
