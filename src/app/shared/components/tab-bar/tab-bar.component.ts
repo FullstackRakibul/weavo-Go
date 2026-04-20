@@ -17,8 +17,8 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
   imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-end h-8 select-none relative overflow-visible w-full "
-         [style.backgroundColor]="transparent() ? 'transparent' : '#f5f5f5'">
+    <div class="flex items-end h-7 select-none relative  overflow-visible w-full "
+         [style.backgroundColor]="transparent() ? 'transparent' : 'bg-background'">
 
       <!-- Left scroll button -->
       @if (canScrollLeft()) {
@@ -34,7 +34,7 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
         #tabContainer
         (scroll)="onScroll()"
         (wheel)="onWheel($event)"
-        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-full px-1">
+        class="flex-1 flex bg-[#f5f5f5] items-end overflow-x-auto scrollbar-none min-w-0 h-full">
 
         @for (tab of tabs(); track tab.id; let i = $index) {
           <button
@@ -224,9 +224,9 @@ export class TabBarComponent implements AfterViewChecked {
     const base = 'tab-btn relative group flex items-center transition-all cursor-pointer whitespace-nowrap shrink-0';
 
     if (isActive) {
-      return `${base} h-7 bg-background text-foreground font-semibold rounded-t-lg z-30`;
+      return `${base} h-full bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
-    return `${base} h-[calc(100%-6px)] mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
+    return `${base} h-[calc(100%-8px)] mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
   }
 
   handleCloseAllTabs(): void {

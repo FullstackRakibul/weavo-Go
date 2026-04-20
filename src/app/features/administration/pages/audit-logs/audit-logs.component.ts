@@ -2,8 +2,8 @@ import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  LucideAngularModule, Search, FileText, Filter, Download, CheckCircle,
-  XCircle, AlertTriangle, Clock, MapPin, Globe, ChevronDown, X
+  LucideAngularModule, Search, FileText, Download, CheckCircle,
+  XCircle, AlertTriangle, Monitor
 } from 'lucide-angular';
 import { AuditLogsService } from './audit-logs.service';
 import { AuditLog } from '../../models/administration.model';
@@ -22,27 +22,19 @@ export class AuditLogsComponent {
   // State
   searchQuery = '';
   moduleFilter = 'All';
-  statusFilter = 'All';
-  readonly expandedLogId = signal<string | null>(null);
 
   // Data
   readonly logs = this.auditService.logs;
   readonly modules = this.auditService.modules;
-  readonly statuses = this.auditService.statuses;
 
   // Icons
   readonly SearchIcon = Search;
   readonly FileTextIcon = FileText;
-  readonly FilterIcon = Filter;
   readonly DownloadIcon = Download;
   readonly CheckCircleIcon = CheckCircle;
   readonly XCircleIcon = XCircle;
   readonly AlertTriangleIcon = AlertTriangle;
-  readonly ClockIcon = Clock;
-  readonly MapPinIcon = MapPin;
-  readonly GlobeIcon = Globe;
-  readonly ChevronDownIcon = ChevronDown;
-  readonly XIcon = X;
+  readonly MonitorIcon = Monitor;
 
   filteredLogs(): AuditLog[] {
     let result = this.logs();
@@ -61,15 +53,7 @@ export class AuditLogsComponent {
       result = result.filter(log => log.module === this.moduleFilter);
     }
 
-    if (this.statusFilter !== 'All') {
-      result = result.filter(log => log.status === this.statusFilter);
-    }
-
     return result;
-  }
-
-  toggleExpand(logId: string): void {
-    this.expandedLogId.set(this.expandedLogId() === logId ? null : logId);
   }
 
   getStatusIcon(status: string): any {
@@ -83,20 +67,19 @@ export class AuditLogsComponent {
 
   getStatusColor(status: string): string {
     switch (status) {
-      case 'success': return 'text-green-600 dark:text-green-400 bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800';
-      case 'failure': return 'text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 border-red-200 dark:border-red-800';
-      case 'warning': return 'text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800';
-      default: return 'text-muted-foreground bg-muted border-border';
+      case 'success': return 'text-emerald-600 dark:text-emerald-400';
+      case 'failure': return 'text-rose-600 dark:text-rose-400';
+      case 'warning': return 'text-amber-600 dark:text-amber-400';
+      default: return 'text-muted-foreground';
     }
   }
 
-  getActionColor(action: string): string {
-    const lower = action.toLowerCase();
-    if (lower.includes('create')) return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400';
-    if (lower.includes('update')) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400';
-    if (lower.includes('delete')) return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
-    if (lower.includes('export')) return 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400';
-    if (lower.includes('login')) return 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400';
-    return 'bg-muted text-muted-foreground';
+  getStatusBadge(status: string): string {
+    switch (status) {
+      case 'success': return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800';
+      case 'failure': return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/20 dark:text-rose-400 dark:border-rose-800';
+      case 'warning': return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800';
+      default: return 'bg-muted text-muted-foreground border-border';
+    }
   }
 }

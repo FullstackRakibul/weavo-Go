@@ -36,8 +36,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="w-full bg-background h-8 relative z-50">
-      <div class="flex items-center h-full ">
+    <header class="w-full bg-[#f5f5f5] h-9 relative z-50">
+      <div class="flex items-center h-full">
         <!-- Brand Section -->
         <app-header-brand
           [collapsed]="sidebarCollapsed()"

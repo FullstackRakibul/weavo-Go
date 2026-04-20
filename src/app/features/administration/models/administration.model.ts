@@ -46,6 +46,22 @@ export interface Role {
   lastUpdated?: string;
 }
 
+export interface PermissionResource {
+  id: string;
+  name: string;
+  module: string;
+  description: string;
+}
+
+export interface CrudPermission {
+  create: boolean;
+  read: boolean;
+  update: boolean;
+  delete: boolean;
+}
+
+export type RolePermissions = Record<string, CrudPermission>;
+
 export interface AuditLog {
   id: string;
   timestamp: string;
@@ -82,11 +98,13 @@ export interface ActiveSession {
   isCurrent: boolean;
 }
 
+export type ServiceStatusType = 'operational' | 'degraded' | 'down' | 'maintenance';
+
 export interface ServiceStatus {
   id: string;
   name: string;
-  status: 'operational' | 'degraded' | 'down' | 'maintenance';
+  status: ServiceStatusType;
   latency: string;
   uptime: string;
-  icon: any;
+  iconType: string;
 }

@@ -6,7 +6,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
     path: '',
     component: AdministrationComponent,
     children: [
-      { path: '', redirectTo: 'users', pathMatch: 'full' },
+      { path: '', redirectTo: 'user-mgmt', pathMatch: 'full' },
       {
         path: 'user-mgmt',
         loadComponent: () => import('./pages/users/users.component').then(m => m.UsersComponent)
