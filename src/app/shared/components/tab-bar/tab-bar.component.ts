@@ -228,7 +228,7 @@ export class TabBarComponent implements AfterViewChecked {
     if (isActive) {
       return `${base} h-full bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
-    return `${base} h-[calc(100%-8px)] mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
+    return `${base} h-full mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
   }
 
   handleCloseAllTabs(): void {
