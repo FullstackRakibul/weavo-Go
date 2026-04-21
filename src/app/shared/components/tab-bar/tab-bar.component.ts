@@ -10,6 +10,7 @@ import {
 } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
+import { ThemeService } from '../../../core/services/theme.service';
 
 @Component({
   selector: 'app-tab-bar',
@@ -17,8 +18,8 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
   imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-end h-7 select-none relative  overflow-visible w-full "
-         [style.backgroundColor]="transparent() ? 'transparent' : 'bg-background'">
+    <div class="flex items-end h-8 select-none relative overflow-visible w-full"
+         [class]="transparent() ? 'bg-transparent' : 'bg-muted'">
 
       <!-- Left scroll button -->
       @if (canScrollLeft()) {
@@ -34,7 +35,7 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
         #tabContainer
         (scroll)="onScroll()"
         (wheel)="onWheel($event)"
-        class="flex-1 flex bg-[#f5f5f5] items-end overflow-x-auto scrollbar-none min-w-0 h-full">
+        class="flex-1 flex bg-muted items-end overflow-x-auto scrollbar-none min-w-0 h-full">
 
         @for (tab of tabs(); track tab.id; let i = $index) {
           <button
@@ -45,7 +46,7 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
             
             <!-- Separator between inactive tabs -->
             @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
-              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-black/20"></div>
+              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-foreground/15"></div>
             }
 
             <div class="flex items-center gap-1.5 px-3 h-full">
@@ -64,14 +65,14 @@ import { ModuleRegistryService } from '../../../core/services/module-registry.se
             <!-- SVG Wings (active tab only) -->
             @if (tab.id === activeTabId()) {
               <svg width="8" height="8" viewBox="0 0 8 8"
-                   class="absolute bottom-0 -left-2 z-10"
+                   class="absolute bottom-0 -left-2 z-10 text-background"
                    preserveAspectRatio="none">
-                <path d="M 8 0 A 8 8 0 0 1 0 8 L 8 8 Z" fill="#fff" />
+                <path d="M 8 0 A 8 8 0 0 1 0 8 L 8 8 Z" fill="currentColor" />
               </svg>
               <svg width="8" height="8" viewBox="0 0 8 8"
-                   class="absolute bottom-0 -right-2 z-10"
+                   class="absolute bottom-0 -right-2 z-10 text-background"
                    preserveAspectRatio="none">
-                <path d="M 0 0 A 8 8 0 0 0 8 8 L 0 8 Z" fill="#fff" />
+                <path d="M 0 0 A 8 8 0 0 0 8 8 L 0 8 Z" fill="currentColor" />
               </svg>
             }
           </button>
@@ -208,6 +209,7 @@ export class TabBarComponent implements AfterViewChecked {
   }
 
   private readonly registry = inject(ModuleRegistryService);
+  private readonly themeService = inject(ThemeService);
 
   getTabIcon(tab: Tab): LucideIconData {
     if (tab.title === 'Home' || tab.id === 'tab-home') return this.HomeIcon;
