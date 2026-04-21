@@ -1,31 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, throwError, map, catchError, tap } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { Observable, throwError, map, catchError } from 'rxjs';
 import { UserProfile } from '../../../shared/components/header/types';
 import { HttpService, ApiResponse } from '../../services/api/http.service';
 import { API_ENDPOINTS } from '../../constants/api-endpoints.const';
 import { LoginResponseDto, LoginRequest } from '../models/auth.models';
-import { environment } from '../../../../environments/environment';
-
-// Mock user for development (used when mockApi is enabled)
-const MOCK_USER: UserProfile = {
-  name: 'Rahajul Amin Shuvo',
-  role: 'Super Admin',
-  roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
-  units: ['Head Office', 'Unit-2 Wash Plant', 'Unit-3 Knitting'],
-  directPermissions: [
-    'Override Payroll Lock',
-    'Emergency System Shutdown',
-    'Audit Log Export',
-    'Manual Journal Entry',
-  ],
-  jobTitle: 'Chief Technology Officer',
-  email: 'rabbi.admin@weavogo.com',
-  image:
-    'https://media.licdn.com/dms/image/v2/D5603AQG5iTd4ceH4XA/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1729789521184?e=1773273600&v=beta&t=sPD8qRGq3vjsoHK0tSkAJWxafIAK8t7VIDNM-K0mP7Q',
-  employeeId: 'EMP-0001',
-};
+import { JwtUtils } from '../utils/jwt.utils';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -33,33 +13,58 @@ export class AuthService {
   private readonly router = inject(Router);
 
   private readonly TOKEN_KEY = 'weavo_auth_token';
-  private readonly REFRESH_TOKEN_KEY = 'weavo_refresh_token';
   private readonly USER_KEY = 'weavo_user';
+  private readonly EXPIRY_KEY = 'weavo_token_expiry';
 
   // Authentication state
-  private isAuthenticatedSignal = signal<boolean>(this.hasToken());
+  private isAuthenticatedSignal = signal<boolean>(this.hasValidToken());
   readonly isAuthenticated = this.isAuthenticatedSignal.asReadonly();
 
-  private currentUserSignal = signal<UserProfile>(this.loadUser());
+  private currentUserSignal = signal<UserProfile | null>(this.loadUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
 
   // ─── Token Management ──────────────────────────────────────────
 
-  private hasToken(): boolean {
-    return !!localStorage.getItem(this.TOKEN_KEY);
+  /**
+   * Check if a valid, non-expired token exists
+   */
+  private hasValidToken(): boolean {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    if (!token) return false;
+    return JwtUtils.isTokenValid(token);
   }
 
-  private loadUser(): UserProfile {
+  /**
+   * Load user profile from localStorage
+   */
+  private loadUser(): UserProfile | null {
     const userJson = localStorage.getItem(this.USER_KEY);
-    return userJson ? JSON.parse(userJson) : MOCK_USER;
+    return userJson ? JSON.parse(userJson) : null;
   }
 
+  /**
+   * Get the current auth token
+   */
   getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    // Return only if valid
+    return token && JwtUtils.isTokenValid(token) ? token : null;
   }
 
-  getRefreshToken(): string | null {
-    return localStorage.getItem(this.REFRESH_TOKEN_KEY);
+  /**
+   * Get token expiry date
+   */
+  getTokenExpiry(): Date | null {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    return token ? JwtUtils.getTokenExpiryDate(token) : null;
+  }
+
+  /**
+   * Check if token is expiring soon (within 5 minutes)
+   */
+  isTokenExpiringSoon(): boolean {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    return token ? JwtUtils.isTokenExpiringSoon(token, 300) : false;
   }
 
   // ─── Login ─────────────────────────────────────────────────────
@@ -68,29 +73,22 @@ export class AuthService {
    * Authenticate user against the backend API.
    *
    * Backend returns:
-   *   200 OK → ApiResponseDto<LoginResponseDto> { Status: true, Message: "...", Data: { token, user } }
-   *   401    → Results.Unauthorized()
-   *
-   * When mockApi is enabled, skips the HTTP call and returns mock data.
+   *   200 OK → ApiResponseDto<LoginResponseDto> {
+   *     status: true,
+   *     message: "Login successful.",
+   *     data: {
+   *       token: "eyJ...",
+   *       expiresAt: "2026-04-20T17:13:35Z",
+   *       userId: "...",
+   *       name: "System Administrator",
+   *       email: "admin@calcifer.local",
+   *       employeeId: "EMP-0001",
+   *       roles: ["SUPERADMIN"],
+   *       unitRoles: []
+   *     }
+   *   }
    */
   login(email: string, password: string): Observable<UserProfile> {
-    // ── Mock mode for development ──
-    if (environment.features.mockApi) {
-      if (
-        (email === 'admin@weavogo.com' && password === 'p@ssword') ||
-        (email === 'EMP-0001' && password === 'p@ssword')
-      ) {
-        const user = MOCK_USER;
-        localStorage.setItem(this.TOKEN_KEY, 'mock-jwt-token');
-        localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-        this.isAuthenticatedSignal.set(true);
-        this.currentUserSignal.set(user);
-        return of(user).pipe(delay(800));
-      }
-      return throwError(() => new Error('Invalid credentials'));
-    }
-
-    // ── Real API call ──
     const body: LoginRequest = { email, password };
 
     return this.httpService
@@ -103,23 +101,21 @@ export class AuthService {
 
           const loginData = response.data;
 
-          // Store tokens
+          // Store token and expiry
           localStorage.setItem(this.TOKEN_KEY, loginData.token);
-          if (loginData.refreshToken) {
-            localStorage.setItem(this.REFRESH_TOKEN_KEY, loginData.refreshToken);
-          }
+          localStorage.setItem(this.EXPIRY_KEY, loginData.expiresAt);
 
-          // Map LoginResponseDto.user → UserProfile
+          // Map LoginResponseDto → UserProfile
           const userProfile: UserProfile = {
-            name: loginData.user.name,
-            email: loginData.user.email,
-            role: loginData.user.role,
-            roles: loginData.user.roles ?? [],
-            units: loginData.user.units ?? [],
-            directPermissions: loginData.user.directPermissions ?? [],
-            jobTitle: loginData.user.jobTitle ?? '',
-            image: loginData.user.image ?? '',
-            employeeId: loginData.user.employeeId ?? '',
+            name: loginData.name,
+            email: loginData.email,
+            role: loginData.roles?.[0] || 'USER', // Primary role
+            roles: loginData.roles || [],
+            units: loginData.unitRoles || [],
+            directPermissions: [],
+            jobTitle: '',
+            image: '',
+            employeeId: loginData.employeeId,
           };
 
           // Persist user info & update signals
@@ -141,50 +137,11 @@ export class AuthService {
 
   logout(): void {
     localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.REFRESH_TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
+    localStorage.removeItem(this.EXPIRY_KEY);
     this.isAuthenticatedSignal.set(false);
-    this.currentUserSignal.set(MOCK_USER);
+    this.currentUserSignal.set(null);
     this.router.navigate(['/login']);
-  }
-
-  // ─── Token Refresh ─────────────────────────────────────────────
-
-  /**
-   * Refresh the access token using the stored refresh token.
-   * Returns an Observable that emits the new token string.
-   */
-  refreshToken(): Observable<string> {
-    const refreshToken = this.getRefreshToken();
-    if (!refreshToken) {
-      return throwError(() => new Error('No refresh token available'));
-    }
-
-    return this.httpService
-      .postRaw<LoginResponseDto>(
-        API_ENDPOINTS.AUTH.REFRESH_TOKEN,
-        { refreshToken }
-      )
-      .pipe(
-        map((response: ApiResponse<LoginResponseDto>) => {
-          if (!response.status) {
-            throw new Error('Token refresh failed');
-          }
-
-          const loginData = response.data;
-          localStorage.setItem(this.TOKEN_KEY, loginData.token);
-          if (loginData.refreshToken) {
-            localStorage.setItem(this.REFRESH_TOKEN_KEY, loginData.refreshToken);
-          }
-
-          return loginData.token;
-        }),
-        catchError((err) => {
-          // Refresh failed — force logout
-          this.logout();
-          return throwError(() => err);
-        })
-      );
   }
 
   // ─── Password Management ──────────────────────────────────────

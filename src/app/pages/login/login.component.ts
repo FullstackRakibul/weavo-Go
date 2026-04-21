@@ -110,7 +110,7 @@ type LoginStep = 'identifier' | 'password';
                     [(ngModel)]="identifier"
                     name="identifier"
                     class="w-full h-11 pl-10 pr-4 rounded-lg border border-border bg-background/50 focus:bg-background focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all text-sm placeholder:text-muted-foreground/50"
-                    [placeholder]="loginMethod() === 'email' ? 'admin@weavogo.com' : 'e.g. EMP-0001'"
+                    [placeholder]="loginMethod() === 'email' ? 'admin@calcifer.local' : 'e.g. EMP-0001'"
                     required
                     autofocus
                   />
@@ -306,7 +306,7 @@ export class LoginComponent {
   // State
   loginMethod = signal<LoginMethod>('email');
   step = signal<LoginStep>('identifier');
-  identifier = 'admin@weavogo.com';
+  identifier = 'admin@calcifer.local';
   password = '';
   showPassword = signal(false);
   loading = signal(false);
@@ -346,7 +346,7 @@ export class LoginComponent {
 
     // Set default demo creds for convenience based on method
     if (method === 'email') {
-      this.identifier = 'admin@weavogo.com';
+      this.identifier = 'admin@calcifer.local';
     } else {
       this.identifier = 'EMP-0001';
     }
@@ -354,31 +354,19 @@ export class LoginComponent {
 
   handleIdentifierSubmit(): void {
     this.error.set(null);
-    this.loading.set(true);
 
-    // Simulate identifier validation
-    setTimeout(() => {
-      let isValid = false;
+    // Just proceed to password step
+    // Real validation happens on the backend during password submission
+    if (!this.identifier || (this.identifier.trim().length === 0)) {
+      this.error.set(
+        this.loginMethod() === 'email'
+          ? 'Please enter your email address'
+          : 'Please enter your employee ID'
+      );
+      return;
+    }
 
-      if (this.loginMethod() === 'email') {
-        isValid = this.identifier.includes('@') && this.identifier === 'admin@weavogo.com';
-      } else {
-        isValid = this.identifier.length > 3 &&
-                 (this.identifier === 'EMP-0001' || this.identifier.startsWith('EMP-'));
-      }
-
-      if (isValid) {
-        this.step.set('password');
-        this.loading.set(false);
-      } else {
-        this.loading.set(false);
-        this.error.set(
-          this.loginMethod() === 'email'
-            ? 'Account not found. Please check your email.'
-            : 'Employee ID not found.'
-        );
-      }
-    }, 600);
+    this.step.set('password');
   }
 
   handlePasswordSubmit(): void {
@@ -387,7 +375,7 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set(null);
 
-    // Use the real AuthService login
+    // Use the real AuthService login with email
     this.authService.login(this.identifier, this.password).subscribe({
       next: () => {
         this.router.navigate(['/']);

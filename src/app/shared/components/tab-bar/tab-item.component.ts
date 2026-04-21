@@ -27,7 +27,7 @@ import { MODULES } from '../sidebar/sidebar.constants';
         <lucide-icon
           [img]="getTabIcon()"
           [size]="14"
-          class="flex-shrink-0 text-foreground"
+          class="text-foreground"
         ></lucide-icon>
 
         <span

@@ -47,7 +47,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- Search Bar -->
         <div class="flex-1 min-w-0 overflow-visible">
-           
+
           <div class=" md:flex justify-center items-center w-full max-w-full">
             <app-global-search
               [modules]="modules"
@@ -60,7 +60,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- Actions Section -->
         <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
-          
+
 
           <!-- Ask AI -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
@@ -225,12 +225,31 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 export class HeaderComponent {
   /** Services */
   readonly authService = inject(AuthService);
-  readonly currentUser = this.authService.currentUser;
+  readonly currentUser = computed(() =>
+    this.authService.currentUser() || this.getDefaultUser()
+  );
   readonly themeService = inject(ThemeService);
   readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
   readonly pageHeaderService = inject(PageHeaderService);
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
+
+  /**
+   * Default user object for unauthenticated state
+   */
+  private getDefaultUser(): UserProfile {
+    return {
+      name: 'Guest',
+      email: '',
+      role: 'USER',
+      roles: [],
+      units: [],
+      directPermissions: [],
+      jobTitle: '',
+      image: 'assets/images/user.png',
+      employeeId: '',
+    };
+  }
 
   // Inputs
   sidebarCollapsed = input.required<boolean>();
