@@ -331,11 +331,10 @@ export class LoginComponent {
 
   getMethodButtonClass(method: LoginMethod): string {
     const isActive = this.loginMethod() === method;
-    return `flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-md transition-all cursor-pointer ${
-      isActive
-        ? 'bg-background text-foreground shadow-sm ring-1 ring-border/50'
-        : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-    }`;
+    return `flex items-center justify-center gap-2 py-2 text-xs font-semibold rounded-md transition-all cursor-pointer ${isActive
+      ? 'bg-background text-foreground shadow-sm ring-1 ring-border/50'
+      : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+      }`;
   }
 
   handleMethodChange(method: LoginMethod): void {
@@ -375,8 +374,8 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set(null);
 
-    // Use the real AuthService login with email
-    this.authService.login(this.identifier, this.password).subscribe({
+    // Use the real AuthService login with the selected method
+    this.authService.login(this.identifier, this.password, this.loginMethod()).subscribe({
       next: () => {
         this.router.navigate(['/']);
       },

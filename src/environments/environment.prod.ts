@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api.weavogo.com/api',
+  apiUrl: 'https://192.168.3.12:9090/api',
   apiVersion: 'v1',
   timeout: 30000,
   retryAttempts: 2,

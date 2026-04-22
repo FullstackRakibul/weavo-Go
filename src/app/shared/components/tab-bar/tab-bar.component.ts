@@ -27,15 +27,15 @@ import { ThemeService } from '../../../core/services/theme.service';
         <div class="relative shrink-0 flex items-center h-full z-30">
           <button
             (click)="showDropdown.set(!showDropdown())"
-            [class]="'w-7 h-full flex items-center justify-center transition-colors cursor-pointer ' +
-              (showDropdown() ? 'text-foreground bg-foreground/5' : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5')"
+            [class]="'relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer mx-1.5 ' +
+              (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15')"
             title="Show all tabs">
             <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
           </button>
 
           @if (showDropdown()) {
-            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false)"></div>
-            <div class="absolute left-0 top-full mt-0.5 w-72 bg-popover border border-border rounded-xl shadow-2xl z-50 overflow-hidden chrome-dropdown">
+            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false); showCloseAllConfirm.set(false)"></div>
+            <div class="absolute left-0 top-full mt-0.5 w-72 bg-popover border border-border rounded-md shadow-2xl z-50 overflow-hidden chrome-dropdown">
               <!-- Search header -->
               <div class="px-3 py-2.5 border-b border-border flex items-center gap-2.5">
                 <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground shrink-0"></lucide-icon>
@@ -46,13 +46,30 @@ import { ThemeService } from '../../../core/services/theme.service';
                   class="flex-1 bg-transparent text-xs outline-none text-foreground placeholder:text-muted-foreground/50" />
                 @if (tabs().length > 1) {
                   <button
-                    (click)="handleCloseAllTabs()"
+                    (click)="showCloseAllConfirm.set(true)"
                     class="p-1 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0 cursor-pointer"
                     title="Close All">
                     <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
                   </button>
                 }
               </div>
+
+              <!-- Close All Confirmation -->
+              @if (showCloseAllConfirm()) {
+                <div class="px-3 py-2.5 border-b border-destructive/20 bg-destructive/5 flex items-center gap-2 chrome-dropdown">
+                  <span class="flex-1 text-xs text-destructive font-medium">Close all {{ tabs().length }} tabs?</span>
+                  <button
+                    (click)="confirmCloseAllTabs()"
+                    class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-destructive text-white hover:bg-destructive/90 transition-colors cursor-pointer">
+                    Close All
+                  </button>
+                  <button
+                    (click)="showCloseAllConfirm.set(false)"
+                    class="px-2.5 py-1 text-[11px] font-medium rounded-md bg-foreground/5 text-muted-foreground hover:bg-foreground/10 transition-colors cursor-pointer">
+                    Cancel
+                  </button>
+                </div>
+              }
 
               <!-- Open Tabs section -->
               <div class="px-3 pt-2.5 pb-1">
@@ -116,20 +133,27 @@ import { ThemeService } from '../../../core/services/theme.service';
 
             <!-- Separator between inactive tabs -->
             @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
-              <div class="absolute left-0 top-[20%] bottom-[20%] w-px bg-foreground/10"></div>
+              <!-- <div class="absolute left-0 top-[30%] bottom-[30%] w-px bg-foreground/10"></div> -->
+               <div class="absolute left-0 top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
             }
 
             <div class="flex items-center gap-1.5 px-3 h-full">
               <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
               <span class="truncate text-[11px] leading-none max-w-28">{{ tab.title }}</span>
 
-              @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+              <!-- @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
                 <button
                   (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
                   class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-foreground/10 transition-all cursor-pointer shrink-0">
                   <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
                 </button>
-              }
+                
+              } -->
+              <button
+                  (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                  class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-red-600/20 hover:text-white transition-all cursor-pointer shrink-0">
+                  <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
+                </button>
             </div>
 
             <!-- SVG Wings (active tab only) — Chrome trapezoid curves -->
@@ -196,6 +220,7 @@ export class TabBarComponent implements AfterViewChecked {
   readonly hasOverflow = signal(false);
   readonly showDropdown = signal(false);
   readonly searchQuery = signal('');
+  readonly showCloseAllConfirm = signal(false);
 
   // Computed
   readonly activeIndex = computed(() =>
@@ -263,9 +288,14 @@ export class TabBarComponent implements AfterViewChecked {
   }
 
   handleCloseAllTabs(): void {
+    this.showCloseAllConfirm.set(true);
+  }
+
+  confirmCloseAllTabs(): void {
     this.closeAllTabs.emit();
     this.showDropdown.set(false);
     this.searchQuery.set('');
+    this.showCloseAllConfirm.set(false);
   }
 
   private checkOverflow(): void {

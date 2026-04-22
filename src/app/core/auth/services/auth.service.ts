@@ -88,8 +88,10 @@ export class AuthService {
    *     }
    *   }
    */
-  login(email: string, password: string): Observable<UserProfile> {
-    const body: LoginRequest = { email, password };
+  login(identifier: string, password: string, method: 'email' | 'employee_id' = 'email'): Observable<UserProfile> {
+    const body: LoginRequest = method === 'email'
+      ? { email: identifier, password }
+      : { employeeId: identifier, password };
 
     return this.httpService
       .postRaw<LoginResponseDto>(API_ENDPOINTS.AUTH.LOGIN, body)
