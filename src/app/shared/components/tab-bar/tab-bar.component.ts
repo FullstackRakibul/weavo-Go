@@ -18,15 +18,85 @@ import { ThemeService } from '../../../core/services/theme.service';
   imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex items-end h-8 select-none relative overflow-visible w-full"
-         [class]="transparent() ? 'bg-transparent' : 'bg-muted'">
+    <div class="chrome-tab-bar flex items-end select-none relative overflow-visible w-full"
+         [class]="transparent() ? 'bg-transparent' : 'bg-muted'"
+         [style.height.px]="32">
 
-      <!-- Left scroll button -->
+      <!-- Overflow dropdown (left side, Chrome-style) -->
+      @if (hasOverflow()) {
+        <div class="relative shrink-0 flex items-center h-full z-30">
+          <button
+            (click)="showDropdown.set(!showDropdown())"
+            [class]="'w-7 h-full flex items-center justify-center transition-colors cursor-pointer ' +
+              (showDropdown() ? 'text-foreground bg-foreground/5' : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5')"
+            title="Show all tabs">
+            <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
+          </button>
+
+          @if (showDropdown()) {
+            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false)"></div>
+            <div class="absolute left-0 top-full mt-0.5 w-72 bg-popover border border-border rounded-xl shadow-2xl z-50 overflow-hidden chrome-dropdown">
+              <!-- Search header -->
+              <div class="px-3 py-2.5 border-b border-border flex items-center gap-2.5">
+                <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground shrink-0"></lucide-icon>
+                <input
+                  [ngModel]="searchQuery()"
+                  (ngModelChange)="searchQuery.set($event)"
+                  placeholder="Search Tabs"
+                  class="flex-1 bg-transparent text-xs outline-none text-foreground placeholder:text-muted-foreground/50" />
+                @if (tabs().length > 1) {
+                  <button
+                    (click)="handleCloseAllTabs()"
+                    class="p-1 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0 cursor-pointer"
+                    title="Close All">
+                    <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
+                  </button>
+                }
+              </div>
+
+              <!-- Open Tabs section -->
+              <div class="px-3 pt-2.5 pb-1">
+                <span class="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Open Tabs</span>
+              </div>
+              <div class="max-h-80 overflow-y-auto pb-1">
+                @for (tab of dropdownTabs(); track tab.id) {
+                  <button
+                    (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
+                    [class]="'w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer group/item ' +
+                      (tab.id === activeTabId()
+                        ? 'bg-foreground/8 text-foreground'
+                        : 'hover:bg-foreground/5 text-muted-foreground hover:text-foreground')">
+                    <div [class]="'w-6 h-6 rounded-md flex items-center justify-center shrink-0 ' +
+                      (tab.id === activeTabId() ? 'bg-primary/15 text-primary' : 'bg-foreground/5 text-muted-foreground')">
+                      <lucide-icon [img]="getTabIcon(tab)" [size]="13"></lucide-icon>
+                    </div>
+                    <div class="flex-1 min-w-0 text-left">
+                      <div class="truncate font-medium leading-tight">{{ tab.title }}</div>
+                    </div>
+                    @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+                      <button
+                        (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                        class="w-5 h-5 flex items-center justify-center rounded-md opacity-0 group-hover/item:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all cursor-pointer shrink-0">
+                        <lucide-icon [img]="XIcon" [size]="11"></lucide-icon>
+                      </button>
+                    }
+                  </button>
+                }
+                @if (dropdownTabs().length === 0) {
+                  <div class="px-3 py-6 text-center text-xs text-muted-foreground/60">No tabs found</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Left scroll fade -->
       @if (canScrollLeft()) {
         <button
           (click)="scrollLeft()"
-          class="shrink-0 h-full flex items-center justify-center px-1 text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
-          <lucide-icon [img]="ChevronLeftIcon" [size]="14"></lucide-icon>
+          class="shrink-0 h-full flex items-center justify-center px-0.5 text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
+          <lucide-icon [img]="ChevronLeftIcon" [size]="13"></lucide-icon>
         </button>
       }
 
@@ -35,7 +105,7 @@ import { ThemeService } from '../../../core/services/theme.service';
         #tabContainer
         (scroll)="onScroll()"
         (wheel)="onWheel($event)"
-        class="flex-1 flex bg-muted items-end overflow-x-auto scrollbar-none min-w-0 h-full">
+        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-full bg-muted">
 
         @for (tab of tabs(); track tab.id; let i = $index) {
           <button
@@ -43,26 +113,26 @@ import { ThemeService } from '../../../core/services/theme.service';
             (click)="tabChange.emit(tab.id)"
             [class]="getTabClass(tab)"
             [title]="tab.title">
-            
+
             <!-- Separator between inactive tabs -->
             @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
-              <div class="absolute left-0 top-1/4 bottom-1/4 w-px bg-foreground/15"></div>
+              <div class="absolute left-0 top-[20%] bottom-[20%] w-px bg-foreground/10"></div>
             }
 
             <div class="flex items-center gap-1.5 px-3 h-full">
-              <lucide-icon [img]="getTabIcon(tab)" [size]="14" class="shrink-0"></lucide-icon>
-              <span class="truncate text-[11px] leading-none max-w-30">{{ tab.title }}</span>
+              <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
+              <span class="truncate text-[11px] leading-none max-w-28">{{ tab.title }}</span>
 
               @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
                 <button
                   (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-                  class="ml-1 w-4 h-4 flex items-center justify-center rounded-sm opacity-0 group-hover:opacity-100 hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
-                  <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
+                  class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-foreground/10 transition-all cursor-pointer shrink-0">
+                  <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
                 </button>
               }
             </div>
 
-            <!-- SVG Wings (active tab only) -->
+            <!-- SVG Wings (active tab only) — Chrome trapezoid curves -->
             @if (tab.id === activeTabId()) {
               <svg width="8" height="8" viewBox="0 0 8 8"
                    class="absolute bottom-0 -left-2 z-10 text-background"
@@ -79,60 +149,13 @@ import { ThemeService } from '../../../core/services/theme.service';
         }
       </div>
 
-      <!-- Right scroll button -->
+      <!-- Right scroll fade -->
       @if (canScrollRight()) {
         <button
           (click)="scrollRight()"
-          class="shrink-0 px-1 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
-          <lucide-icon [img]="ChevronRightIcon" [size]="14"></lucide-icon>
+          class="shrink-0 px-0.5 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors z-20 cursor-pointer">
+          <lucide-icon [img]="ChevronRightIcon" [size]="13"></lucide-icon>
         </button>
-      }
-
-      <!-- Overflow dropdown -->
-      @if (hasOverflow()) {
-        <div class="relative shrink-0 flex items-center px-1 h-full">
-          <button
-            (click)="showDropdown.set(!showDropdown())"
-            class="w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 rounded-md transition-colors cursor-pointer">
-            <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
-          </button>
-
-          @if (showDropdown()) {
-            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false)"></div>
-            <div class="absolute right-0 top-full mt-1 w-64 bg-popover border border-border rounded-lg shadow-xl z-50 py-1 overflow-hidden">
-              <div class="px-3 py-2 border-b border-border bg-muted/20 flex items-center gap-2">
-                <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground"></lucide-icon>
-                <input
-                  [ngModel]="searchQuery()"
-                  (ngModelChange)="searchQuery.set($event)"
-                  placeholder="Search tabs..."
-                  class="flex-1 bg-transparent text-xs outline-none text-foreground" />
-                @if (tabs().length > 1) {
-                  <button
-                    (click)="handleCloseAllTabs()"
-                    class="p-1 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                    title="Close All">
-                    <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
-                  </button>
-                }
-              </div>
-              <div class="max-h-64 overflow-y-auto">
-                @for (tab of dropdownTabs(); track tab.id) {
-                  <button
-                    (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
-                    [class]="'w-full flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer ' +
-                      (tab.id === activeTabId() ? 'bg-accent text-foreground font-medium' : 'hover:bg-accent text-muted-foreground')">
-                    <lucide-icon [img]="getTabIcon(tab)" [size]="14" class="shrink-0"></lucide-icon>
-                    <span class="truncate flex-1 text-left">{{ tab.title }}</span>
-                  </button>
-                }
-                @if (dropdownTabs().length === 0) {
-                  <div class="px-3 py-4 text-center text-xs text-muted-foreground">No tabs found</div>
-                }
-              </div>
-            </div>
-          }
-        </div>
       }
     </div>
   `,
@@ -140,6 +163,14 @@ import { ThemeService } from '../../../core/services/theme.service';
     .scrollbar-none::-webkit-scrollbar { display: none; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .tab-btn { overflow: visible; outline: none; }
+
+    .chrome-dropdown {
+      animation: dropdownSlide 0.15s ease-out;
+    }
+    @keyframes dropdownSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   `]
 })
 export class TabBarComponent implements AfterViewChecked {

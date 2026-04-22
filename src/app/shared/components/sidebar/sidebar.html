@@ -19,23 +19,24 @@
       <button
         (click)="toggleModuleMenu()"
         [class]="
-          'w-full flex items-center gap-3  p-2  rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
+          'w-full flex items-center gap-3 p-2 rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
           (isModuleMenuOpen()
-            ? 'bg-muted/50 border-border shadow-sm '
-            : ' border-border/60 hover:bg-muted/30 bg-black hover:border-border') +
-          (!activeModule ? ' border-destructive/30' : '')
+            ? 'bg-muted/60 border-border shadow-lg'
+            : (activeModule
+              ? 'bg-foreground/5 border-border/40 hover:bg-muted/50 hover:border-border'
+              : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10 hover:border-destructive/40'))
         "
       >
         <!-- Module Icon -->
         <div
           [class]="
-            'w-9 h-9 rounded-md flex items-center justify-center shrink-0 transition-all duration-200 ' +
+            'w-8 h-8 rounded-md flex items-center justify-center shrink-0 transition-all duration-200 ' +
             (activeModule
-              ? 'bg-muted text-muted-foreground'
+              ? 'bg-foreground/8 text-foreground'
               : 'bg-destructive/10 text-destructive animate-pulse')
           "
         >
-          <lucide-icon [img]="ActiveIcon" class="w-4.5 h-4.5"></lucide-icon>
+          <lucide-icon [img]="ActiveIcon" class="w-4 h-4"></lucide-icon>
         </div>
 
         <!-- Text Info -->
@@ -43,14 +44,14 @@
           <span
             [class]="
               'text-[10px] font-semibold uppercase tracking-wider leading-none mb-0.5 ' +
-              (!activeModule ? 'text-destructive' : 'text-muted-foreground')
+              (!activeModule ? 'text-destructive/80' : 'text-muted-foreground/70')
             "
           >
             {{ activeModule ? 'MODULE' : 'Action Required' }}
           </span>
           <span
             [class]="
-              'text-[13px]  font-bold truncate leading-tight tracking-tight ' +
+              'text-[13px] font-bold truncate leading-tight tracking-tight ' +
               (!activeModule ? 'text-destructive' : 'text-foreground')
             "
           >
@@ -80,7 +81,7 @@
 
         <!-- Dropdown Panel -->
         <div
-          class="absolute left-0 right-0 top-full mt-1.5 bg-popover border border-border rounded-md shadow-xl z-40 overflow-hidden flex flex-col"
+          class="absolute left-0 right-0 top-full mt-1.5 bg-popover border border-border rounded-md shadow-xl z-40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-1 duration-150"
           style="max-height: 75vh"
           (click)="$event.stopPropagation()"
         >
@@ -113,18 +114,18 @@
               <button
                 (click)="selectModule(module.id)"
                 [class]="
-                  'w-full flex items-center gap-3 px-2.5 py-2.5 text-left transition-all duration-150 rounded-lg cursor-pointer group mb-0.5 ' +
+                  'w-full flex items-center gap-3 px-2.5 py-2.5 text-left transition-all duration-150 rounded-md cursor-pointer group mb-0.5 ' +
                   (isActive
-                    ? (isDark ? 'bg-rose-500/10' : 'bg-rose-50')
+                    ? 'bg-foreground/8'
                     : 'hover:bg-muted/60')
                 "
               >
                 <!-- Module Icon -->
                 <div
                   [class]="
-                    'w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ' +
+                    'w-8 h-8 rounded-md flex items-center justify-center shrink-0 transition-all duration-200 ' +
                     (isActive
-                      ? (isDark ? 'bg-rose-500/20 text-rose-400' : 'bg-rose-100 text-rose-600')
+                      ? 'bg-foreground/10 text-foreground'
                       : 'bg-muted text-muted-foreground group-hover:text-foreground')
                   "
                 >
@@ -136,9 +137,7 @@
                   <span
                     [class]="
                       'text-[13px] font-semibold tracking-tight leading-tight ' +
-                      (isActive
-                        ? (isDark ? 'text-rose-400' : 'text-rose-700')
-                        : 'text-foreground')
+                      (isActive ? 'text-foreground' : 'text-foreground')
                     "
                   >
                     {{ module.label }}
@@ -153,7 +152,7 @@
                   [class]="
                     'text-[11px] font-semibold tabular-nums shrink-0 min-w-5 text-center py-0.5 rounded-md ' +
                     (isActive
-                      ? (isDark ? 'text-rose-400 bg-rose-500/20' : 'text-rose-600 bg-rose-100')
+                      ? 'text-foreground/70 bg-foreground/8'
                       : 'text-muted-foreground')
                   "
                 >
@@ -164,7 +163,7 @@
                 @if (isActive) {
                   <lucide-icon
                     [img]="CheckIcon"
-                    [class]="'w-4 h-4 shrink-0 ' + (isDark ? 'text-rose-400' : 'text-rose-600')"
+                    class="w-4 h-4 shrink-0 text-foreground"
                   ></lucide-icon>
                 }
               </button>
