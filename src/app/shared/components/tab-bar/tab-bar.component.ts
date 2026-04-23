@@ -122,39 +122,34 @@ import { ThemeService } from '../../../core/services/theme.service';
         #tabContainer
         (scroll)="onScroll()"
         (wheel)="onWheel($event)"
-        class="flex-1 flex items-end overflow-x-auto scrollbar-none min-w-0 h-full bg-muted">
+        class="flex-1 flex items-end gap-px overflow-x-auto scrollbar-none min-w-0 h-full bg-muted px-0.5">
 
         @for (tab of tabs(); track tab.id; let i = $index) {
           <button
             [id]="idPrefix() + 'tab-node-' + tab.id"
             (click)="tabChange.emit(tab.id)"
-            [class]="getTabClass(tab)"
-            [title]="tab.title">
+            (mouseenter)="onTabHover(tab)"
+            (mouseleave)="onTabLeave()"
+            [class]="getTabClass(tab)">
+            
 
-            <!-- Separator between inactive tabs -->
-            @if (tab.id !== activeTabId() && i !== 0 && i !== activeIndex() + 1) {
-              <!-- <div class="absolute left-0 top-[30%] bottom-[30%] w-px bg-foreground/10"></div> -->
-               <div class="absolute left-0 top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
-            }
-
-            <div class="flex items-center gap-1.5 px-3 h-full">
+            <div class="flex items-center gap-1.5 px-2.5 h-full w-full min-w-0">
               <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
-              <span class="truncate text-[11px] leading-none max-w-28">{{ tab.title }}</span>
+              <span class="flex-1 min-w-0 truncate text-[11px] leading-none">{{ tab.title }}</span>
 
-              <!-- @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
-                <button
-                  (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-                  class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 hover:bg-foreground/10 transition-all cursor-pointer shrink-0">
-                  <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
-                </button>
-                
-              } -->
               <button
-                  (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-                  class="ml-0.5 w-4 h-4 flex items-center justify-center rounded-full hover:bg-red-600/20 hover:text-white transition-all cursor-pointer shrink-0">
-                  <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
-                </button>
+                (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                class="ml-auto w-4 h-4 flex items-center justify-center rounded-full hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
+                <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
+              </button>
             </div>
+
+            
+            <!-- Separator between inactive tabs -->
+             @if (tab.id !== 'tab-home' && i !== 0 ) {
+            <div class="absolute -left-[5px] top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
+             }
+
 
             <!-- SVG Wings (active tab only) — Chrome trapezoid curves -->
             @if (tab.id === activeTabId()) {
@@ -168,6 +163,33 @@ import { ThemeService } from '../../../core/services/theme.service';
                    preserveAspectRatio="none">
                 <path d="M 0 0 A 8 8 0 0 0 8 8 L 0 8 Z" fill="currentColor" />
               </svg>
+            }
+
+            <!-- Hover preview card (inactive tabs only) -->
+            @if (tab.id !== activeTabId() && hoveredTabId() === tab.id) {
+              <div class="tab-preview-card absolute left-1/2 -translate-x-1/2 top-full mt-2 w-64 bg-popover border border-border rounded-lg shadow-2xl z-[60] overflow-hidden pointer-events-none">
+                <!-- Header -->
+                <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-border/50 bg-muted/30">
+                  <div class="w-5 h-5 rounded flex items-center justify-center bg-primary/10 text-primary shrink-0">
+                    <lucide-icon [img]="getTabIcon(tab)" [size]="12"></lucide-icon>
+                  </div>
+                  <span class="text-xs font-semibold text-foreground truncate">{{ tab.title }}</span>
+                </div>
+                <!-- Details -->
+                <div class="px-3 py-2 space-y-1.5">
+                  @if (getTabModuleName(tab)) {
+                    <div class="text-[10px] text-primary/80 font-medium">{{ getTabModuleName(tab) }}</div>
+                  }
+                  @if (tab.breadcrumbs && tab.breadcrumbs.length > 0) {
+                    <div class="text-[10px] text-muted-foreground truncate">
+                      {{ tab.breadcrumbs.join(' › ') }}
+                    </div>
+                  }
+                  @if (tab.description) {
+                    <div class="text-[10px] text-muted-foreground/70 line-clamp-2">{{ tab.description }}</div>
+                  }
+                </div>
+              </div>
             }
           </button>
         }
@@ -195,6 +217,21 @@ import { ThemeService } from '../../../core/services/theme.service';
       from { opacity: 0; transform: translateY(-4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    .tab-preview-card {
+      animation: previewFadeIn 0.15s ease-out;
+    }
+    @keyframes previewFadeIn {
+      from { opacity: 0; transform: translate(-50%, 4px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
   `]
 })
 export class TabBarComponent implements AfterViewChecked {
@@ -221,6 +258,8 @@ export class TabBarComponent implements AfterViewChecked {
   readonly showDropdown = signal(false);
   readonly searchQuery = signal('');
   readonly showCloseAllConfirm = signal(false);
+  readonly hoveredTabId = signal<string | null>(null);
+  private hoverTimer: any = null;
 
   // Computed
   readonly activeIndex = computed(() =>
@@ -279,12 +318,31 @@ export class TabBarComponent implements AfterViewChecked {
 
   getTabClass(tab: Tab): string {
     const isActive = tab.id === this.activeTabId();
-    const base = 'tab-btn relative group flex items-center transition-all cursor-pointer whitespace-nowrap shrink-0';
+    const base = 'tab-btn relative group flex items-center transition-all duration-150 cursor-pointer shrink-0 w-36';
 
     if (isActive) {
-      return `${base} h-full bg-background text-foreground font-semibold rounded-t-lg z-30`;
+      return `${base} h-[calc(100%-4px)] mx-1 bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
-    return `${base} h-full mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
+    return `${base} h-[calc(100%-8px)] my-auto mx-1 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/8 rounded-md z-10`;
+  }
+
+  getTabModuleName(tab: Tab): string {
+    if (!tab.moduleId) return '';
+    const mod = this.registry.getModuleById(tab.moduleId);
+    return mod?.name || '';
+  }
+
+  onTabHover(tab: Tab): void {
+    if (tab.id === this.activeTabId()) return;
+    clearTimeout(this.hoverTimer);
+    this.hoverTimer = setTimeout(() => {
+      this.hoveredTabId.set(tab.id);
+    }, 400);
+  }
+
+  onTabLeave(): void {
+    clearTimeout(this.hoverTimer);
+    this.hoveredTabId.set(null);
   }
 
   handleCloseAllTabs(): void {
