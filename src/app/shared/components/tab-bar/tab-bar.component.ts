@@ -282,7 +282,7 @@ export class TabBarComponent implements AfterViewChecked {
     const base = 'tab-btn relative group flex items-center transition-all cursor-pointer whitespace-nowrap shrink-0';
 
     if (isActive) {
-      return `${base} h-full bg-background text-foreground font-semibold rounded-t-lg z-30`;
+      return `${base} h-[calc(100%-2px)] bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
     return `${base} h-full mb-0 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10 hover:rounded-t-lg z-10`;
   }
