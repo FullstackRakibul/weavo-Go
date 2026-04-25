@@ -7,7 +7,7 @@ import {
 } from 'lucide-angular';
 import { UsersService } from './users.service';
 import {
-  AdminUser, BusinessUnit, Role, UserRoleAssignment, DirectPermission
+  User, BusinessUnit, Role, UserRoleAssignment, DirectPermission
 } from '../../models/administration.model';
 
 @Component({
@@ -70,7 +70,7 @@ export class UsersComponent {
   ];
 
   // Computed
-  filteredUsers(): AdminUser[] {
+  filteredUsers(): User[] {
     const query = this.searchQuery.toLowerCase();
     if (!query) return this.users();
     return this.users().filter(u =>
@@ -107,7 +107,7 @@ export class UsersComponent {
   }
 
   getUniqueBusinessUnitsCount(): number {
-    return new Set(this.selectedUser()?.assignments?.map((a: UserRoleAssignment) => a.businessUnitId)).size;
+    return new Set(this.selectedUser()?.assignments?.map(a => a.businessUnitId)).size;
   }
 
   openRoleModal(): void {

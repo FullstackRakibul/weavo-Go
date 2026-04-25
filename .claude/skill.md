@@ -419,12 +419,13 @@ The `MainLayoutComponent` orchestrates the entire UI:
 │ │          │ │                            │ │
 │ │          │ │     Tab Content Area       │ │
 │ │          │ │     (router-outlet)        │ │
-│ │          │ │                            │ │
+│ ├──────────┤ │                            │ │
+│ │ Footer   │ │                            │ │
+│ │(fixed)   │ │                            │ │
 │ └──────────┘ └────────────────────────────┘ │
-├─────────────────────────────────────────────┤
-│                 Footer (fixed)              │
 └─────────────────────────────────────────────┘
 ```
+
 
 ### Responsive Behavior
 - **Desktop (≥1024px)**: Sidebar visible, full layout
@@ -485,25 +486,40 @@ export const HCM_ROUTES: Routes = [
 
 ---
 
-## 16. Responsive Design
+## 16. Responsive Design (MANDATORY)
 
-**Desktop-first** approach:
+> **⚠️ CRITICAL RULE: Every UI element, component, page, and layout MUST be fully responsive.**
+> All designs MUST fit the screen — no horizontal scrollbars, no overflow, no cut-off content.
+> This applies to mobile phones, tablets, small laptops, large desktops, and ultra-wide screens.
 
-| Breakpoint | Tailwind  | Use           |
-| ---------- | --------- | ------------- |
-| < 640px    | (default) | Mobile        |
-| ≥ 640px    | `sm:`     | Large phones  |
-| ≥ 768px    | `md:`     | Tablets       |
-| ≥ 1024px   | `lg:`     | Desktop       |
-| ≥ 1280px   | `xl:`     | Large desktop |
-| ≥ 1536px   | `2xl:`    | Ultra-wide    |
+**Desktop-first** approach with mandatory mobile adaptation:
+
+| Breakpoint | Tailwind  | Use                | Must Fit? |
+| ---------- | --------- | ------------------ | --------- |
+| < 640px    | (default) | Mobile phones      | ✅ YES    |
+| ≥ 640px    | `sm:`     | Large phones       | ✅ YES    |
+| ≥ 768px    | `md:`     | Tablets            | ✅ YES    |
+| ≥ 1024px   | `lg:`     | Small laptops      | ✅ YES    |
+| ≥ 1280px   | `xl:`     | Desktop            | ✅ YES    |
+| ≥ 1536px   | `2xl:`    | Ultra-wide / 4K    | ✅ YES    |
+
+### Responsive Rules
+1. **Every component** must render correctly at all breakpoints — no exceptions
+2. **Use `hidden sm:flex` / `flex sm:hidden`** pattern for variant switching (e.g., icon on mobile, bar on desktop)
+3. **Use `flex-1 min-w-0`** on flexible containers to prevent overflow
+4. **Use `shrink-0`** on fixed-width elements (icons, buttons, avatars)
+5. **Use `truncate` / `text-overflow: ellipsis`** on text that may overflow
+6. **Modals/Panels**: Use `max-h-[55vh]` or `max-h-[65vh]` with `overflow-y: auto`
+7. **Touch targets**: Minimum **44px** on mobile for all interactive elements
+8. **Font sizes**: Minimum **14px body** and **16px inputs** on mobile to prevent zoom
 
 ### Layout Adaptations
 - Navigation: Sidebar (desktop) → Drawer (tablet) → Overlay (mobile)
 - Tables: Full (desktop) → Scrollable (tablet) → Cards (mobile)
 - Forms: 2–3 col (desktop) → 2 col (tablet) → 1 col (mobile)
-- Min touch target: **44px** on mobile
-- Min font: **14px body / 16px inputs** on mobile
+- Search: Bar trigger (desktop) → Icon trigger (mobile) → Full modal on activation
+- Header actions: Full spacing (desktop) → Compact spacing (mobile)
+- Grid layouts: Use responsive `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`
 
 ---
 

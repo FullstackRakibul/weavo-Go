@@ -45,13 +45,22 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           (onToggle)="toggleSidebar.emit()"
         />
 
-        <!-- Search Bar -->
-        <div class="flex-1 min-w-0 overflow-visible">
-
-          <div class=" md:flex justify-center items-center w-full max-w-full">
+        <!-- Search Bar — compact trigger, centered, responsive -->
+        <div class="flex-1 min-w-0  flex justify-center items-center px-1 sm:px-2">
+          <!-- Bar variant on md+ screens -->
+          <div class="hidden sm:flex justify-center w-full max-w-full">
             <app-global-search
               [modules]="modules"
               [variant]="'bar'"
+              (onModuleChange)="moduleChange.emit($event)"
+              (onAddTab)="addTab.emit($event)"
+            />
+          </div>
+          <!-- Icon-only trigger on mobile -->
+          <div class="flex sm:hidden justify-center">
+            <app-global-search
+              [modules]="modules"
+              [variant]="'icon'"
               (onModuleChange)="moduleChange.emit($event)"
               (onAddTab)="addTab.emit($event)"
             />
@@ -60,8 +69,6 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- Actions Section -->
         <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
-
-
           <!-- Ask AI -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button

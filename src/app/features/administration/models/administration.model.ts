@@ -1,23 +1,18 @@
-// ── Business Units ──────────────────────────────────────────────
-export interface BusinessUnit {
+export interface User {
   id: string;
-  name: string;
-  location: string;
-  type: 'Factory' | 'Office' | 'Warehouse';
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  department: string;
+  baseUnitId: string;
+  status: 'active' | 'inactive' | 'pending';
+  joinedDate: string;
+  avatarUrl?: string;
+  assignments: UserRoleAssignment[];
+  directPermissions: DirectPermission[];
 }
 
-// ── Roles ───────────────────────────────────────────────────────
-export interface Role {
-  id: string;
-  name: string;
-  description: string;
-  usersCount: number;
-  isSystem: boolean;
-  lastUpdated: string;
-  allowedUnitTypes?: ('Factory' | 'Office' | 'Warehouse')[];
-}
-
-// ── Users ───────────────────────────────────────────────────────
 export interface UserRoleAssignment {
   id: string;
   businessUnitId: string;
@@ -34,33 +29,21 @@ export interface DirectPermission {
   delete: boolean;
 }
 
-export interface AdminUser {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  department: string;
-  baseUnitId: string;
-  status: 'active' | 'inactive' | 'pending';
-  joinedDate: string;
-  assignments: UserRoleAssignment[];
-  directPermissions: DirectPermission[];
-}
-
-// ── Permissions ─────────────────────────────────────────────────
-export interface PermissionResource {
+export interface BusinessUnit {
   id: string;
   name: string;
-  module: string;
-  description: string;
+  location: string;
+  type: 'Factory' | 'Office' | 'Warehouse';
 }
 
-export interface PermissionSet {
-  create: boolean;
-  read: boolean;
-  update: boolean;
-  delete: boolean;
+export interface Role {
+  id: string;
+  name: string;
+  description: string;
+  allowedUnitTypes?: ('Factory' | 'Office' | 'Warehouse')[];
+  isSystem?: boolean;
+  usersCount?: number;
+  lastUpdated?: string;
 }
 
 export interface PermissionResource {
@@ -99,7 +82,11 @@ export interface AuditLog {
 export interface ActiveSession {
   id: string;
   userId: string;
-  user: { name: string; email: string; role: string };
+  user: {
+    name: string;
+    email: string;
+    role: string;
+  };
   deviceType: 'desktop' | 'mobile' | 'tablet';
   deviceModel: string;
   browser: string;
