@@ -13,6 +13,7 @@ import { ModuleId } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
 import { TabContentComponent } from "../../shared/components/tab-bar/tab-content.component";
 import { AuthService } from '../../core/auth/services/auth.service';
+import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
 
 @Component({
   selector: 'app-main-layout',
@@ -23,13 +24,14 @@ import { AuthService } from '../../core/auth/services/auth.service';
     SidebarComponent,
     TabBarComponent,
     FooterComponent,
-    TabContentComponent
+    TabContentComponent,
+    LucideAngularModule
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
       <!-- Sidebar -->
-      <div [class]="getSidebarClass()">
+      <div [class]="getSidebarClass()" class="relative">
         <app-sidebar
           [activeModule]="registry.activeModuleId()"
           [collapsed]="isMobile() ? false : sidebarCollapsed()"
@@ -39,6 +41,37 @@ import { AuthService } from '../../core/auth/services/auth.service';
           (onPinChange)="handlePinChange($event)"
           (onClose)="sidebarCollapsed.set(true)"
         ></app-sidebar>
+
+        <!-- Sidebar Edge Toggle Button (desktop + pinned only) -->
+        @if (sidebarPinned() && !isMobile() && !sidebarCollapsed()) {
+          <button
+            (click)="toggleSidebar()"
+            class="absolute top-1/2 -translate-y-1/2 -right-3 z-30
+                   w-6 h-6 rounded-full bg-primary text-primary-foreground
+                   flex items-center justify-center
+                   shadow-md hover:shadow-lg hover:scale-110
+                   transition-all duration-200 cursor-pointer
+                   border-2 border-background "
+            title="Collapse Sidebar"
+          >
+            <lucide-icon [img]="ChevronLeftIcon" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
+          </button>
+        }
+
+        @if (sidebarPinned() && !isMobile() && sidebarCollapsed()) {
+          <button
+            (click)="sidebarCollapsed.set(false)"
+            class="absolute top-1/2 -translate-y-1/2 -right-3 z-30
+                   w-6 h-6 rounded-full bg-primary text-primary-foreground
+                   flex items-center justify-center
+                   shadow-md hover:shadow-lg hover:scale-110
+                   transition-all duration-200 cursor-pointer
+                   border-2 border-background"
+            title="Expand Sidebar"
+          >
+            <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
+          </button>
+        }
       </div>
 
       <!-- Main Content Wrapper -->
@@ -105,9 +138,13 @@ export class MainLayoutComponent {
   private readonly authService = inject(AuthService);
   private readonly responsiveService = inject(ResponsiveService);
 
+  // Icons
+  readonly ChevronLeftIcon = ChevronLeft;
+  readonly ChevronRightIcon = ChevronRight;
+
   // State
   readonly sidebarCollapsed = signal(false);
-  readonly sidebarPinned = signal(false);
+  readonly sidebarPinned = signal(true);
   readonly quickAccessStyle = signal<'grid' | 'list'>('grid');
   readonly menuBehavior = signal<'collapsible' | 'always-open'>('always-open');
   readonly showRecentlyVisited = signal(false);
@@ -174,9 +211,6 @@ export class MainLayoutComponent {
   }
 
   toggleSidebar(): void {
-    if (this.sidebarPinned() && !this.isMobile()) {
-      return;
-    }
     this.sidebarCollapsed.update(v => !v);
   }
 

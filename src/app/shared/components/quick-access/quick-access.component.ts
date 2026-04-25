@@ -213,7 +213,7 @@ export class QuickAccessComponent {
   @Input() currentPage = 0;
   @Input() totalPages = 0;
   @Input() isMobile = false;
-  @Input() pinned = false;
+  @Input() pinned = true;
   @Input() quickAccessStyle: 'grid' | 'list' = 'grid';
   @Input() fixedIds: string[] = [];
 
