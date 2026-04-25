@@ -38,10 +38,9 @@ type LoginStep = 'identifier' | 'password';
         <!-- WeavoGo Logo + Label -->
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-            <!-- <lucide-icon [img]="weavoLogo" class="w-5 h-5 text-primary-foreground"></lucide-icon> -->
             <div class="w-full h-full rounded-full border-4 border-border bg-card flex items-center justify-center overflow-hidden">
-                <img [src]="brandLogo" alt="Ha-Meem Group" class="h-8 w-auto object-contain" />
-              </div>
+              <img [src]="brandLogo" alt="Ha-Meem Group" class="h-8 w-auto object-contain" />
+            </div>
           </div>
           <div>
             <!-- <span class="text-foreground text-lg font-bold tracking-tight">WeavoGo</span> -->
