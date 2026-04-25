@@ -1,11 +1,11 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  LucideAngularModule, Activity, CheckCircle, AlertTriangle, XCircle, Wrench,
-  ArrowUpRight, ArrowDownRight, Minus, Server, Gauge, RefreshCw, Clock
+  LucideAngularModule, Activity, CheckCircle2, AlertCircle, XCircle,
+  Clock, Server, Database, Globe, Shield, History, Info
 } from 'lucide-angular';
-import { SystemStatusService, SystemMetric } from './system-status.service';
-import { ServiceStatus } from '../../models/administration.model';
+import { SystemStatusService } from './system-status.service';
+import { ServiceStatus, ServiceStatusType } from '../../models/administration.model';
 
 @Component({
   selector: 'app-system-status',
@@ -19,21 +19,19 @@ export class SystemStatusComponent {
   private statusService = inject(SystemStatusService);
 
   readonly services = this.statusService.services;
-  readonly metrics = this.statusService.metrics;
 
   // Icons
   readonly ActivityIcon = Activity;
-  readonly CheckCircleIcon = CheckCircle;
-  readonly AlertTriangleIcon = AlertTriangle;
+  readonly CheckCircle2Icon = CheckCircle2;
+  readonly AlertCircleIcon = AlertCircle;
   readonly XCircleIcon = XCircle;
-  readonly WrenchIcon = Wrench;
-  readonly ArrowUpRightIcon = ArrowUpRight;
-  readonly ArrowDownRightIcon = ArrowDownRight;
-  readonly MinusIcon = Minus;
-  readonly ServerIcon = Server;
-  readonly GaugeIcon = Gauge;
-  readonly RefreshCwIcon = RefreshCw;
   readonly ClockIcon = Clock;
+  readonly ServerIcon = Server;
+  readonly DatabaseIcon = Database;
+  readonly GlobeIcon = Globe;
+  readonly ShieldIcon = Shield;
+  readonly HistoryIcon = History;
+  readonly InfoIcon = Info;
 
   getOperationalCount(): number {
     return this.statusService.getOperationalCount();
@@ -43,59 +41,41 @@ export class SystemStatusComponent {
     return this.statusService.getTotalCount();
   }
 
-  getStatusIcon(status: string): any {
+  getServiceIcon(iconType: string): any {
+    switch (iconType) {
+      case 'globe': return this.GlobeIcon;
+      case 'database': return this.DatabaseIcon;
+      case 'shield': return this.ShieldIcon;
+      case 'server': return this.ServerIcon;
+      case 'activity': return this.ActivityIcon;
+      default: return this.ServerIcon;
+    }
+  }
+
+  getStatusColor(status: ServiceStatusType): string {
     switch (status) {
-      case 'operational': return this.CheckCircleIcon;
-      case 'degraded': return this.AlertTriangleIcon;
+      case 'operational': return 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800';
+      case 'degraded': return 'text-amber-600 bg-amber-50 dark:bg-amber-900/20 dark:text-amber-400 border-amber-200 dark:border-amber-800';
+      case 'down': return 'text-rose-600 bg-rose-50 dark:bg-rose-900/20 dark:text-rose-400 border-rose-200 dark:border-rose-800';
+      case 'maintenance': return 'text-blue-600 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 border-blue-200 dark:border-blue-800';
+    }
+  }
+
+  getStatusIcon(status: ServiceStatusType): any {
+    switch (status) {
+      case 'operational': return this.CheckCircle2Icon;
+      case 'degraded': return this.AlertCircleIcon;
       case 'down': return this.XCircleIcon;
-      case 'maintenance': return this.WrenchIcon;
-      default: return this.CheckCircleIcon;
+      case 'maintenance': return this.ClockIcon;
     }
   }
 
-  getStatusColor(status: string): string {
+  getStatusLabel(status: ServiceStatusType): string {
     switch (status) {
-      case 'operational': return 'text-green-600 dark:text-green-400';
-      case 'degraded': return 'text-amber-600 dark:text-amber-400';
-      case 'down': return 'text-red-600 dark:text-red-400';
-      case 'maintenance': return 'text-blue-600 dark:text-blue-400';
-      default: return 'text-muted-foreground';
+      case 'operational': return 'Operational';
+      case 'degraded': return 'Degraded';
+      case 'down': return 'Outage';
+      case 'maintenance': return 'Maintenance';
     }
-  }
-
-  getStatusBadge(status: string): string {
-    switch (status) {
-      case 'operational': return 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800';
-      case 'degraded': return 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800';
-      case 'down': return 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800';
-      case 'maintenance': return 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800';
-      default: return 'bg-muted text-muted-foreground border-border';
-    }
-  }
-
-  getStatusDot(status: string): string {
-    switch (status) {
-      case 'operational': return 'bg-green-500';
-      case 'degraded': return 'bg-amber-500';
-      case 'down': return 'bg-red-500';
-      case 'maintenance': return 'bg-blue-500';
-      default: return 'bg-muted-foreground';
-    }
-  }
-
-  getTrendIcon(trend: string): any {
-    switch (trend) {
-      case 'up': return this.ArrowUpRightIcon;
-      case 'down': return this.ArrowDownRightIcon;
-      default: return this.MinusIcon;
-    }
-  }
-
-  getTrendColor(trend: string, label: string): string {
-    // For error rate, "up" is bad
-    if (label.toLowerCase().includes('error')) {
-      return trend === 'up' ? 'text-red-500' : trend === 'down' ? 'text-green-500' : 'text-muted-foreground';
-    }
-    return trend === 'up' ? 'text-green-500' : trend === 'down' ? 'text-red-500' : 'text-muted-foreground';
   }
 }

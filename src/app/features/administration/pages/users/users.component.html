@@ -1,7 +1,7 @@
 <div class="flex h-full w-full bg-background overflow-hidden relative">
   
   <!-- LEFT PANEL: USER LIST -->
-  <div [class]="'w-full md:w-80  flex flex-col border-r border-border bg-muted/10 transition-all ' + (showDetailOnMobile() ? 'hidden md:flex' : 'flex')">
+  <div [class]="'w-full md:w-80 flex flex-col border-r border-border bg-muted/10 transition-all ' + (showDetailOnMobile() ? 'hidden md:flex' : 'flex')">
     <div class="p-4 border-b border-border space-y-4 bg-background/50 backdrop-blur-sm">
       <div class="flex items-center justify-between">
         <h2 class="font-semibold text-lg flex items-center gap-2">
@@ -49,13 +49,13 @@
     
     @if (selectedUser(); as user) {
       <!-- Detail Header -->
-      <div class="min-h-[4rem] h-auto py-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between px-4 md:px-6 shrink-0 bg-background/50 backdrop-blur-sm gap-3">
+      <div class="min-h-16 h-auto py-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between px-4 md:px-6 shrink-0 bg-background/50 backdrop-blur-sm gap-3">
         <div class="flex items-start sm:items-center gap-2 md:gap-4 w-full sm:w-auto">
           <button (click)="showDetailOnMobile.set(false)" class="md:hidden p-2 -ml-2 -mt-1 text-muted-foreground hover:text-foreground shrink-0">
             <lucide-icon [img]="ChevronRightIcon" class="w-5 h-5 rotate-180"></lucide-icon>
           </button>
           <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
+            <div class="w-12 h-12 rounded-full bg-linear-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold text-lg shadow-md">
               {{ user.firstName[0] }}{{ user.lastName[0] }}
             </div>
             <div>

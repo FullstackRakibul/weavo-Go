@@ -51,7 +51,7 @@ export class ActiveSessionsService {
 
   revokeSession(sessionId: string): void {
     this.sessionsSignal.update(sessions =>
-      sessions.filter(s => s.id !== sessionId)
+      sessions.map(s => s.id === sessionId ? { ...s, status: 'inactive' as const } : s)
     );
   }
 

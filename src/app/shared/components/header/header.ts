@@ -1,5 +1,5 @@
 import { Component, HostListener, ChangeDetectionStrategy, signal, inject, output, input, effect, computed } from '@angular/core';
-import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen, PanelLeftOpen, PanelRightOpen, MessageSquareDot, Sparkles } from 'lucide-angular';
+import { LucideAngularModule, Star, CircleHelp, Maximize, Minimize, Bell, MessageCircle, ChevronDown, Bookmark, ShieldCheck, Menu, LayoutGrid, Grip, BookOpen, PanelLeftOpen, PanelRightOpen, MessageSquareDot, MessageSquareIcon, MessageCircleMoreIcon } from 'lucide-angular';
 import { GlobalSearchComponent } from './global-search.component';
 import { NotificationsPanelComponent } from './notifications-panel.component';
 import { MessagesPanelComponent } from './messages-panel.component';
@@ -36,8 +36,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="w-full bg-background h-8 relative z-50">
-      <div class="flex items-center h-full ">
+    <header class="w-full h-9 relative z-50">
+      <div class="flex items-center h-full">
         <!-- Brand Section -->
         <app-header-brand
           [collapsed]="sidebarCollapsed()"
@@ -47,7 +47,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- Search Bar -->
         <div class="flex-1 min-w-0 overflow-visible">
-           
+
           <div class=" md:flex justify-center items-center w-full max-w-full">
             <app-global-search
               [modules]="modules"
@@ -60,16 +60,32 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
 
         <!-- Actions Section -->
         <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
-          
+
 
           <!-- Ask AI -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('askAI')"
-              [class]="getButtonClass(showAskAI())"
+              [class]="getAIButtonClass(showAskAI())"
               title="Ask AI"
             >
-              <lucide-icon [img]="SparklesIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
+              <div class="ai-icon-wrapper" [class.ai-icon-active]="showAskAI()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+                  <defs>
+                    <linearGradient id="aiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#c084fc"/>
+                      <stop offset="50%" stop-color="#818cf8"/>
+                      <stop offset="100%" stop-color="#22d3ee"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Large star -->
+                  <path class="ai-star ai-star-lg" fill="url(#aiGrad)" d="M15 1 Q15 11 23 11 Q15 11 15 21 Q15 11 7 11 Q15 11 15 1Z"/>
+                  <!-- Medium star -->
+                  <path class="ai-star ai-star-md" fill="url(#aiGrad)" d="M7 13 Q7 18 12 18 Q7 18 7 23 Q7 18 2 18 Q7 18 7 13Z"/>
+                  <!-- Tiny star -->
+                  <path class="ai-star ai-star-sm" fill="url(#aiGrad)" d="M4.5 7 Q4.5 9 6.5 9 Q4.5 9 4.5 11 Q4.5 9 2.5 9 Q4.5 9 4.5 7Z"/>
+                </svg>
+              </div>
             </button>
             <app-ask-ai-panel
               [isOpen]="showAskAI()"
@@ -99,10 +115,10 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               [class]="getButtonClass(showMessages())"
               title="Resolution Board"
             >
-              <lucide-icon [img]="MessageSquareDotIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
+              <lucide-icon [img]="MessageCircleMoreIcon" [size]="14"  [strokeWidth]="2"></lucide-icon>
               @if (unreadIssues() > 0) {
                 <span
-                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full border-2 border-secondary pointer-events-none"
+                  class="absolute flex  items-center justify-center bg-red-600 text-white rounded-full border-2 border-secondary pointer-events-none"
                   [style.top.px]="-5"
                   [style.right.px]="-7"
                   [style.minWidth.px]="18"
@@ -220,17 +236,89 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
       </div>
     </header>
   `,
-  styles: []
+  styles: [`
+    .ai-icon-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 0 2px rgba(168, 130, 255, 0.4));
+      transition: filter 0.3s ease, transform 0.3s ease;
+    }
+    .ai-icon-wrapper:hover {
+      filter: drop-shadow(0 0 5px rgba(168, 130, 255, 0.7)) drop-shadow(0 0 10px rgba(34, 211, 238, 0.4));
+      transform: scale(1.12);
+    }
+    .ai-icon-active {
+      filter: drop-shadow(0 0 5px rgba(168, 130, 255, 0.8)) drop-shadow(0 0 12px rgba(34, 211, 238, 0.5));
+      animation: aiGlow 2.5s ease-in-out infinite;
+    }
+
+    /* Individual star twinkle animations */
+    .ai-star {
+      transform-origin: center;
+    }
+    .ai-star-lg {
+      animation: twinkleLg 3s ease-in-out infinite;
+    }
+    .ai-star-md {
+      animation: twinkleMd 2.4s ease-in-out 0.6s infinite;
+    }
+    .ai-star-sm {
+      animation: twinkleSm 2s ease-in-out 1.2s infinite;
+    }
+
+    @keyframes twinkleLg {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(0.92); }
+    }
+    @keyframes twinkleMd {
+      0%, 100% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+    @keyframes twinkleSm {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.6); }
+    }
+    @keyframes aiGlow {
+      0%, 100% {
+        filter: drop-shadow(0 0 4px rgba(168, 130, 255, 0.6)) drop-shadow(0 0 8px rgba(34, 211, 238, 0.3));
+      }
+      50% {
+        filter: drop-shadow(0 0 8px rgba(168, 130, 255, 0.95)) drop-shadow(0 0 16px rgba(34, 211, 238, 0.6));
+        transform: scale(1.08);
+      }
+    }
+  `]
 })
 export class HeaderComponent {
   /** Services */
   readonly authService = inject(AuthService);
-  readonly currentUser = this.authService.currentUser;
+  readonly currentUser = computed(() =>
+    this.authService.currentUser() || this.getDefaultUser()
+  );
   readonly themeService = inject(ThemeService);
   readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
   readonly pageHeaderService = inject(PageHeaderService);
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
+  MessageCircleMoreIcon = MessageCircleMoreIcon;
+
+  /**
+   * Default user object for unauthenticated state
+   */
+  private getDefaultUser(): UserProfile {
+    return {
+      name: 'Guest',
+      email: '',
+      role: 'USER',
+      roles: [],
+      units: [],
+      directPermissions: [],
+      jobTitle: '',
+      image: 'assets/images/user.png',
+      employeeId: '',
+    };
+  }
 
   // Inputs
   sidebarCollapsed = input.required<boolean>();
@@ -268,7 +356,7 @@ export class HeaderComponent {
   readonly BellIcon = Bell;
   readonly MessageSquareDotIcon = MessageSquareDot;
   readonly BookOpenIcon = BookOpen;
-  readonly SparklesIcon = Sparkles;
+
 
   /** Active module from service */
   readonly activeModuleId = this.registry.activeModuleId;
@@ -307,9 +395,16 @@ export class HeaderComponent {
   }
 
   getButtonClass(isActive: boolean): string {
-    return `relative w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer ${isActive
-      ? 'bg-muted border-foreground/20 text-foreground'
-      : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15'
+    return `relative w-8 h-8  sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer ${isActive
+      ? 'bg-muted  border-foreground/20 text-foreground'
+      : 'bg-background  border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15'
+      }`;
+  }
+
+  getAIButtonClass(isActive: boolean): string {
+    return `relative w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-200 cursor-pointer ${isActive
+      ? 'bg-purple-500/10 border-purple-400/40 text-foreground'
+      : 'bg-background border-purple-400/20 hover:bg-purple-500/10 hover:border-purple-400/30'
       }`;
   }
 

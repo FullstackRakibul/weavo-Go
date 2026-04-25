@@ -59,6 +59,7 @@ export class SidebarComponent {
   isAddActionOpen = signal(false);
   currentPage = signal(0);
   searchQuery = signal('');
+  menuFilterQuery = signal('');
   readonly ITEMS_PER_PAGE = 4;
 
   // ── Computed ─────────────────────────────────────
@@ -126,6 +127,37 @@ export class SidebarComponent {
 
   get currentNav() {
     return this.activeModule ? (this.registry.getNavigationForModule(this.activeModule)) : [];
+  }
+
+  /** Navigation items filtered by the menu filter query */
+  get filteredCurrentNav(): NavItem[] {
+    const query = this.menuFilterQuery().toLowerCase().trim();
+    if (!query) return this.currentNav;
+
+    return this.currentNav
+      .map(item => {
+        // If the top-level label matches, return the whole branch
+        if (item.label.toLowerCase().includes(query)) return item;
+        // If it has children, filter children
+        if (item.children?.length) {
+          const matched = item.children.filter(c =>
+            c.label.toLowerCase().includes(query)
+          );
+          if (matched.length) return { ...item, children: matched };
+        }
+        return null;
+      })
+      .filter((item): item is NavItem => item !== null);
+  }
+
+  /** Count all leaf navigation items for a given module (used in dropdown badges) */
+  getModuleMenuCount(moduleId: string): number {
+    const nav = this.registry.getNavigationForModule(moduleId as ModuleId);
+    let count = 0;
+    for (const item of nav) {
+      count += item.children?.length || 1;
+    }
+    return count;
   }
 
   get isDark() {
