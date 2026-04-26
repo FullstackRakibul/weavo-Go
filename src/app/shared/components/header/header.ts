@@ -42,6 +42,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
         <app-header-brand
           [collapsed]="sidebarCollapsed()"
           [pinned]="sidebarPinned()"
+          [isMobile]="isMobile()"
           (onToggle)="toggleSidebar.emit()"
         />
 
@@ -68,9 +69,9 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
         </div>
 
         <!-- Actions Section -->
-        <div class="flex items-center gap-1 sm:gap-2 px-2.5 shrink-0">
-          <!-- Ask AI -->
-          <div class="relative shrink-0 flex items-center justify-center h-full">
+        <div class="flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 shrink-0">
+          <!-- Ask AI (hidden on mobile) -->
+          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('askAI')"
               [class]="getAIButtonClass(showAskAI())"
@@ -100,8 +101,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             />
           </div>
 
-          <!-- Help & Resources -->
-          <div class="relative shrink-0 flex items-center justify-center h-full">
+          <!-- Help & Resources (hidden on mobile) -->
+          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('help')"
               [class]="getButtonClass(showHelp())"
@@ -183,8 +184,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             ></app-notifications-panel>
           </div>
 
-          <!-- Module Launcher -->
-          <div class="relative shrink-0 flex items-center justify-center h-full">
+          <!-- Module Launcher (hidden on mobile) -->
+          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('moduleLauncher')"
               [class]="getButtonClass(showModuleLauncher())"
@@ -201,8 +202,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             ></app-module-launcher>
           </div>
 
-          <!-- Divider before profile -->
-          <div class="h-5 w-px bg-border mx-0.5"></div>
+          <!-- Divider before profile (hidden on mobile) -->
+          <div class="h-5 w-px bg-border mx-0.5 hidden md:block"></div>
 
           <!-- Profile -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
@@ -331,6 +332,7 @@ export class HeaderComponent {
   sidebarCollapsed = input.required<boolean>();
   sidebarPinned = input.required<boolean>();
   issues = input.required<IssueTopic[]>();
+  isMobile = input<boolean>(false);
   quickAccessStyle = input<'grid' | 'list'>();
   menuBehavior = input<'collapsible' | 'always-open'>();
   showRecentlyVisited = input<boolean>();

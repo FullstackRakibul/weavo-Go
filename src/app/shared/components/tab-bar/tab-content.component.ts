@@ -15,7 +15,7 @@ import { TabService } from '../../../core/services/tab.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (activeTab()) {
-      <div class="flex-1 min-h-0 overflow-y-auto bg-background">
+      <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-12 md:pb-0">
         <!-- Page Header Section -->
         <div class="px-2 py-1 border-b border-border bg-background/95 shrink-0">
           <div class="flex items-center justify-between">

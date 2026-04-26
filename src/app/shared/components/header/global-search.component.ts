@@ -34,14 +34,14 @@ const SEARCHABLE_PAGES: Tab[] = [
       class="search-trigger"
       [class.search-trigger--bar]="variant === 'bar'"
       [class.search-trigger--icon]="variant === 'icon'"
-      title="Search (⊞ + K)"
+      title="Search (Ctrl + K)"
       aria-label="Open search"
     >
       <lucide-icon [img]="SearchIcon" [size]="14" class="search-trigger__icon "></lucide-icon>
       @if (variant === 'bar') {
         <span class="search-trigger__label">Search...</span>
         <kbd class="search-trigger__kbd">
-          <span class="search-trigger__kbd-win">⊞</span>
+          <span class="search-trigger__kbd-win">Ctrl</span>
           <span>+ K</span>
         </kbd>
       }

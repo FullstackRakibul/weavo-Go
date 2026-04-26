@@ -31,11 +31,12 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
   template: `
     <div class="h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
       <!-- Sidebar -->
-      <div [class]="getSidebarClass()" class="relative">
+      <div [class]="getSidebarClass()">
         <app-sidebar
           [activeModule]="registry.activeModuleId()"
           [collapsed]="isMobile() ? false : sidebarCollapsed()"
           [pinned]="sidebarPinned()"
+          [isMobile]="isMobile()"
           (onModuleChange)="handleModuleChange($event)"
           (onAddTab)="handleAddTab($event)"
           (onPinChange)="handlePinChange($event)"
@@ -81,6 +82,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
           [sidebarCollapsed]="sidebarCollapsed()"
           [sidebarPinned]="sidebarPinned()"
           [issues]="issues"
+          [isMobile]="isMobile()"
           [quickAccessStyle]="quickAccessStyle()"
           [menuBehavior]="menuBehavior()"
           [showRecentlyVisited]="showRecentlyVisited()"
@@ -92,7 +94,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
           class=" shrink-0"
         ></app-header>
 
-        <!-- Tab Bar -->
+        <!-- Tab Bar (desktop only) -->
         <app-tab-bar
           [tabs]="tabService.tabs()"
           [activeTabId]="tabService.activeTabId()"
@@ -104,6 +106,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
           (tabClose)="tabService.closeTab($event)"
           (closeAllTabs)="tabService.closeAllTabs()"
           class="z-20 shrink-0"
+          [class.hidden]="isMobile()"
         ></app-tab-bar>
 
         <!-- Tab Content (This handles routing and display) -->
@@ -121,6 +124,23 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
       [isMobile]="isMobile()"
       [sidebarCollapsed]="sidebarCollapsed()"
     ></app-footer>
+
+    <!-- Mobile Bottom Tab Bar -->
+    @if (isMobile()) {
+      <div class="fixed bottom-0 left-0 right-0 z-[60] bg-background border-t border-border shadow-lg">
+        <app-tab-bar
+          [tabs]="tabService.tabs()"
+          [activeTabId]="tabService.activeTabId()"
+          [effectiveTheme]="effectiveTheme()"
+          [isFooter]="true"
+          [transparent]="false"
+          [showHomeFixed]="true"
+          (tabChange)="tabService.setActiveTab($event)"
+          (tabClose)="tabService.closeTab($event)"
+          (closeAllTabs)="tabService.closeAllTabs()"
+        ></app-tab-bar>
+      </div>
+    }
   `,
   styles: [`
     :host {
@@ -151,8 +171,8 @@ export class MainLayoutComponent {
 
   private prevMobile = false;
 
-  // Computed
-  readonly isMobile = computed(() => this.responsiveService.isMobile());
+  // Computed — treat both mobile & tablet as "small screen" for overlay sidebar
+  readonly isMobile = computed(() => this.responsiveService.isMobile() || this.responsiveService.isTablet());
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
 
   // Constants
@@ -199,15 +219,14 @@ export class MainLayoutComponent {
   }
 
   getSidebarClass(): string {
-    const base = this.isMobile()
-      ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out'
-      : 'absolute top-0 bottom-0 left-0';
-
-    const collapse = this.isMobile() && this.sidebarCollapsed()
-      ? '-translate-x-full'
-      : 'translate-x-0';
-
-    return `${base} ${collapse} lg:static lg:shadow-none lg:z-auto lg:translate-x-0`;
+    if (this.isMobile()) {
+      // Mobile: fixed full-screen overlay, hidden when collapsed
+      return this.sidebarCollapsed()
+        ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full pointer-events-none'
+        : 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out translate-x-0';
+    }
+    // Desktop: static in flex flow, relative for toggle button positioning
+    return 'relative';
   }
 
   toggleSidebar(): void {
