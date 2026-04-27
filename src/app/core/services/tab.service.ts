@@ -9,12 +9,26 @@
  * (icon, module info) and to determine if a module is routable.
  * ══════════════════════════════════════════════════════════════════
  */
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Tab, ModuleId } from '../models/module.model';
 import { ModuleRegistryService } from './module-registry.service';
 import { Home } from 'lucide-angular';
+
+/** Key used for localStorage persistence */
+const STORAGE_KEY = 'weavo_open_tabs';
+const ACTIVE_TAB_KEY = 'weavo_active_tab';
+
+/** Serializable version of Tab (no icon references — those can't be JSON-stringified) */
+interface SerializableTab {
+  id: string;
+  title: string;
+  description?: string;
+  breadcrumbs?: string[];
+  moduleId: ModuleId | null;
+  path?: string;
+}
 
 const HOME_TAB: Tab = {
   id: 'tab-home',
@@ -44,11 +58,21 @@ export class TabService {
   );
 
   constructor() {
+    // Restore saved tabs from localStorage
+    this.loadTabs();
+
     // Listen to router navigations and keep the active tab in sync
     this.router.events.pipe(
       filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd)
     ).subscribe((event: NavigationEnd) => {
       this.syncTabFromUrl(event.urlAfterRedirects);
+    });
+
+    // Auto-save tabs whenever they change
+    effect(() => {
+      const tabs = this._tabs();
+      const activeId = this._activeTabId();
+      this.saveTabs(tabs, activeId);
     });
   }
 
@@ -118,6 +142,14 @@ export class TabService {
     this.router.navigate(['/']);
   }
 
+  /** Clear saved tabs from localStorage (call on logout) */
+  clearSavedTabs(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(ACTIVE_TAB_KEY);
+    } catch { /* ignore storage errors */ }
+  }
+
   /** Close all tabs to the right of the given tab */
   closeTabsToRight(tabId: string): void {
     const idx = this._tabs().findIndex(t => t.id === tabId);
@@ -178,5 +210,67 @@ export class TabService {
     } else if (!tab && (url === '/' || url === '' || url === '#/')) {
       this._activeTabId.set(HOME_TAB.id);
     }
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  PERSISTENCE
+  // ══════════════════════════════════════════════════════════════
+
+  /** Save tabs to localStorage (strips non-serializable icon refs) */
+  private saveTabs(tabs: Tab[], activeTabId: string): void {
+    try {
+      const serializable: SerializableTab[] = tabs.map(t => ({
+        id: t.id,
+        title: t.title,
+        description: t.description,
+        breadcrumbs: t.breadcrumbs,
+        moduleId: t.moduleId,
+        path: t.path,
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      localStorage.setItem(ACTIVE_TAB_KEY, activeTabId);
+    } catch { /* ignore quota / private browsing errors */ }
+  }
+
+  /** Load tabs from localStorage and re-hydrate icon references */
+  private loadTabs(): void {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const savedActiveId = localStorage.getItem(ACTIVE_TAB_KEY);
+      if (!raw) return;
+
+      const saved: SerializableTab[] = JSON.parse(raw);
+      if (!Array.isArray(saved) || saved.length === 0) return;
+
+      // Re-hydrate tabs with icon references from the registry
+      const hydrated: Tab[] = saved.map(s => {
+        // Home tab is special — always use the constant
+        if (s.id === 'tab-home') return { ...HOME_TAB };
+
+        // Re-attach module icon from registry
+        const mod = s.moduleId ? this.registry.getModuleById(s.moduleId) : null;
+        return {
+          ...s,
+          icon: mod?.icon ?? undefined,
+          breadcrumbIcons: undefined, // breadcrumbIcons can't be restored, not critical
+        } as Tab;
+      });
+
+      // Ensure Home tab is always first
+      if (!hydrated.find(t => t.id === 'tab-home')) {
+        hydrated.unshift({ ...HOME_TAB });
+      }
+
+      this._tabs.set(hydrated);
+
+      // Restore active tab
+      if (savedActiveId && hydrated.find(t => t.id === savedActiveId)) {
+        this._activeTabId.set(savedActiveId);
+        const activeTab = hydrated.find(t => t.id === savedActiveId);
+        if (activeTab?.path) {
+          this.router.navigate([activeTab.path]);
+        }
+      }
+    } catch { /* ignore parse / storage errors */ }
   }
 }

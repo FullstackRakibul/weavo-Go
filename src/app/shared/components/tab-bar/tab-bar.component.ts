@@ -1,5 +1,5 @@
 import {
-  AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef,
+  AfterViewChecked, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef,
   signal, computed, ViewChild, input, output, inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -128,7 +128,7 @@ import { ThemeService } from '../../../core/services/theme.service';
           <button
             [id]="idPrefix() + 'tab-node-' + tab.id"
             (click)="tabChange.emit(tab.id)"
-            (mouseenter)="onTabHover(tab)"
+            (mouseenter)="onTabHover(tab, $event)"
             (mouseleave)="onTabLeave()"
             [class]="getTabClass(tab)">
             
@@ -165,32 +165,7 @@ import { ThemeService } from '../../../core/services/theme.service';
               </svg>
             }
 
-            <!-- Hover preview card (inactive tabs only) -->
-            @if (tab.id !== activeTabId() && hoveredTabId() === tab.id) {
-              <div class="tab-preview-card absolute left-1/2 -translate-x-1/2 top-full mt-2 w-64 bg-popover border border-border rounded-lg shadow-2xl z-[60] overflow-hidden pointer-events-none">
-                <!-- Header -->
-                <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-border/50 bg-muted/30">
-                  <div class="w-5 h-5 rounded flex items-center justify-center bg-primary/10 text-primary shrink-0">
-                    <lucide-icon [img]="getTabIcon(tab)" [size]="12"></lucide-icon>
-                  </div>
-                  <span class="text-xs font-semibold text-foreground truncate">{{ tab.title }}</span>
-                </div>
-                <!-- Details -->
-                <div class="px-3 py-2 space-y-1.5">
-                  @if (getTabModuleName(tab)) {
-                    <div class="text-[10px] text-primary/80 font-medium">{{ getTabModuleName(tab) }}</div>
-                  }
-                  @if (tab.breadcrumbs && tab.breadcrumbs.length > 0) {
-                    <div class="text-[10px] text-muted-foreground truncate">
-                      {{ tab.breadcrumbs.join(' › ') }}
-                    </div>
-                  }
-                  @if (tab.description) {
-                    <div class="text-[10px] text-muted-foreground/70 line-clamp-2">{{ tab.description }}</div>
-                  }
-                </div>
-              </div>
-            }
+            <!-- Hover preview card removed from here — rendered outside scroll container -->
           </button>
         }
       </div>
@@ -204,6 +179,36 @@ import { ThemeService } from '../../../core/services/theme.service';
         </button>
       }
     </div>
+
+    <!-- Hover preview card (rendered outside scroll container to avoid clipping) -->
+    @if (hoveredTab() && hoveredTabId()) {
+      <div
+        class="tab-preview-card fixed w-64 bg-popover border border-border rounded-lg shadow-2xl z-[60] overflow-hidden pointer-events-none"
+        [style.left.px]="previewPos().x"
+        [style.top.px]="previewPos().y">
+        <!-- Header -->
+        <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-border/50 bg-muted/30">
+          <div class="w-5 h-5 rounded flex items-center justify-center bg-primary/10 text-primary shrink-0">
+            <lucide-icon [img]="getTabIcon(hoveredTab()!)" [size]="12"></lucide-icon>
+          </div>
+          <span class="text-xs font-semibold text-foreground truncate">{{ hoveredTab()!.title }}</span>
+        </div>
+        <!-- Details -->
+        <div class="px-3 py-2 space-y-1.5">
+          @if (getTabModuleName(hoveredTab()!)) {
+            <div class="text-[10px] text-primary/80 font-medium">{{ getTabModuleName(hoveredTab()!) }}</div>
+          }
+          @if (hoveredTab()!.breadcrumbs && hoveredTab()!.breadcrumbs!.length > 0) {
+            <div class="text-[10px] text-muted-foreground truncate">
+              {{ hoveredTab()!.breadcrumbs!.join(' \u203a ') }}
+            </div>
+          }
+          @if (hoveredTab()!.description) {
+            <div class="text-[10px] text-muted-foreground/70 line-clamp-2">{{ hoveredTab()!.description }}</div>
+          }
+        </div>
+      </div>
+    }
   `,
   styles: [`
     .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -222,8 +227,8 @@ import { ThemeService } from '../../../core/services/theme.service';
       animation: previewFadeIn 0.15s ease-out;
     }
     @keyframes previewFadeIn {
-      from { opacity: 0; transform: translate(-50%, 4px); }
-      to { opacity: 1; transform: translate(-50%, 0); }
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .line-clamp-2 {
@@ -259,7 +264,10 @@ export class TabBarComponent implements AfterViewChecked {
   readonly searchQuery = signal('');
   readonly showCloseAllConfirm = signal(false);
   readonly hoveredTabId = signal<string | null>(null);
+  readonly hoveredTab = signal<Tab | null>(null);
+  readonly previewPos = signal<{ x: number; y: number }>({ x: 0, y: 0 });
   private hoverTimer: any = null;
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Computed
   readonly activeIndex = computed(() =>
@@ -332,17 +340,26 @@ export class TabBarComponent implements AfterViewChecked {
     return mod?.name || '';
   }
 
-  onTabHover(tab: Tab): void {
+  onTabHover(tab: Tab, event: MouseEvent): void {
     if (tab.id === this.activeTabId()) return;
     clearTimeout(this.hoverTimer);
+    const target = (event.currentTarget as HTMLElement);
     this.hoverTimer = setTimeout(() => {
+      const rect = target.getBoundingClientRect();
+      // Center horizontally under the tab, position below it
+      const x = rect.left + rect.width / 2 - 128; // 128 = half of w-64 (256px)
+      const y = rect.bottom + 6;
+      this.previewPos.set({ x, y });
+      this.hoveredTab.set(tab);
       this.hoveredTabId.set(tab.id);
+      this.cdr.markForCheck();
     }, 400);
   }
 
   onTabLeave(): void {
     clearTimeout(this.hoverTimer);
     this.hoveredTabId.set(null);
+    this.hoveredTab.set(null);
   }
 
   handleCloseAllTabs(): void {
