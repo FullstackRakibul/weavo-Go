@@ -7,9 +7,12 @@
  *
  * Enhanced: Uses ModuleRegistryService to enrich tab metadata
  * (icon, module info) and to determine if a module is routable.
+ *
+ * Tab Persistence: Automatically saves and restores tab state
+ * to/from localStorage so tabs survive browser close/refresh.
  * ══════════════════════════════════════════════════════════════════
  */
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Tab, ModuleId } from '../models/module.model';
@@ -25,6 +28,23 @@ const HOME_TAB: Tab = {
   moduleId: null,
 };
 
+/**
+ * Serializable subset of a Tab — excludes non-JSON-safe fields
+ * like `icon` and `breadcrumbIcons` (Lucide component references).
+ */
+interface PersistedTab {
+  id: string;
+  title: string;
+  description?: string;
+  breadcrumbs?: string[];
+  moduleId: ModuleId | null;
+  path?: string;
+}
+
+/** localStorage keys */
+const STORAGE_KEY_TABS = 'weavo_tabs';
+const STORAGE_KEY_ACTIVE = 'weavo_active_tab';
+
 @Injectable({ providedIn: 'root' })
 export class TabService {
   private readonly router = inject(Router);
@@ -33,6 +53,9 @@ export class TabService {
   // ── Private state ──────────────────────────────────────────────
   private readonly _tabs = signal<Tab[]>([HOME_TAB]);
   private readonly _activeTabId = signal<string>('tab-home');
+
+  /** Flag to prevent persistence during initial restoration */
+  private _restoringState = false;
 
   // ── Public readonly signals ────────────────────────────────────
   readonly tabs = this._tabs.asReadonly();
@@ -44,7 +67,19 @@ export class TabService {
   );
 
   constructor() {
-    // Listen to router navigations and keep the active tab in sync
+    // 1. Restore persisted tabs BEFORE router sync starts
+    this.restoreState();
+
+    // 2. Auto-save tab state on every change
+    effect(() => {
+      const tabs = this._tabs();
+      const activeId = this._activeTabId();
+      if (!this._restoringState) {
+        this.persistState(tabs, activeId);
+      }
+    });
+
+    // 3. Listen to router navigations and keep the active tab in sync
     this.router.events.pipe(
       filter((event: RouterEvent): event is NavigationEnd => event instanceof NavigationEnd)
     ).subscribe((event: NavigationEnd) => {
@@ -139,6 +174,105 @@ export class TabService {
       } else if (tabId === 'tab-home') {
         this.router.navigate(['/']);
       }
+    }
+  }
+
+  /**
+   * Clear all persisted tab state.
+   * Call this on logout to ensure a fresh session on next login.
+   */
+  clearPersistedState(): void {
+    localStorage.removeItem(STORAGE_KEY_TABS);
+    localStorage.removeItem(STORAGE_KEY_ACTIVE);
+    this._tabs.set([HOME_TAB]);
+    this._activeTabId.set('tab-home');
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  PERSISTENCE
+  // ══════════════════════════════════════════════════════════════
+
+  /**
+   * Save current tab state to localStorage.
+   * Only serializable fields are persisted (no Lucide icon refs).
+   */
+  private persistState(tabs: Tab[], activeTabId: string): void {
+    try {
+      const serializable: PersistedTab[] = tabs
+        .filter(t => t.id !== 'tab-home') // Home tab is always recreated
+        .map(t => ({
+          id: t.id,
+          title: t.title,
+          description: t.description,
+          breadcrumbs: t.breadcrumbs,
+          moduleId: t.moduleId,
+          path: t.path,
+        }));
+
+      localStorage.setItem(STORAGE_KEY_TABS, JSON.stringify(serializable));
+      localStorage.setItem(STORAGE_KEY_ACTIVE, activeTabId);
+    } catch {
+      // localStorage may be full or unavailable — fail silently
+      console.warn('[TabService] Failed to persist tab state');
+    }
+  }
+
+  /**
+   * Restore tab state from localStorage on app startup.
+   * Re-enriches each tab with Lucide icon refs from the ModuleRegistry.
+   */
+  private restoreState(): void {
+    try {
+      const tabsJson = localStorage.getItem(STORAGE_KEY_TABS);
+      const activeId = localStorage.getItem(STORAGE_KEY_ACTIVE);
+
+      if (!tabsJson) return;
+
+      const persisted: PersistedTab[] = JSON.parse(tabsJson);
+      if (!Array.isArray(persisted) || persisted.length === 0) return;
+
+      this._restoringState = true;
+
+      // Re-hydrate each persisted tab with icon from module registry
+      const restoredTabs: Tab[] = persisted.map(pt => {
+        const enriched: Tab = {
+          id: pt.id,
+          title: pt.title,
+          description: pt.description,
+          breadcrumbs: pt.breadcrumbs,
+          moduleId: pt.moduleId,
+          path: pt.path,
+        };
+
+        // Restore icon from module registry
+        if (pt.moduleId) {
+          const mod = this.registry.getModuleById(pt.moduleId);
+          if (mod?.icon) {
+            enriched.icon = mod.icon;
+          }
+        }
+
+        return enriched;
+      });
+
+      // Set state: Home tab always first + restored tabs
+      this._tabs.set([HOME_TAB, ...restoredTabs]);
+
+      // Restore active tab (validate it still exists)
+      if (activeId) {
+        const exists = [HOME_TAB, ...restoredTabs].some(t => t.id === activeId);
+        if (exists) {
+          this._activeTabId.set(activeId);
+        }
+      }
+
+      this._restoringState = false;
+    } catch {
+      // Corrupted data — start fresh
+      console.warn('[TabService] Failed to restore tab state, starting fresh');
+      localStorage.removeItem(STORAGE_KEY_TABS);
+      localStorage.removeItem(STORAGE_KEY_ACTIVE);
+      this._restoringState = false;
     }
   }
 

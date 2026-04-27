@@ -6,11 +6,13 @@ import { HttpService, ApiResponse } from '../../services/api/http.service';
 import { API_ENDPOINTS } from '../../constants/api-endpoints.const';
 import { LoginResponseDto, LoginRequest } from '../models/auth.models';
 import { JwtUtils } from '../utils/jwt.utils';
+import { TabService } from '../../services/tab.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly httpService = inject(HttpService);
   private readonly router = inject(Router);
+  private readonly tabService = inject(TabService);
 
   private readonly TOKEN_KEY = 'weavo_auth_token';
   private readonly USER_KEY = 'weavo_user';
@@ -143,6 +145,10 @@ export class AuthService {
     localStorage.removeItem(this.EXPIRY_KEY);
     this.isAuthenticatedSignal.set(false);
     this.currentUserSignal.set(null);
+
+    // Clear persisted tab state so next login starts fresh
+    this.tabService.clearPersistedState();
+
     this.router.navigate(['/login']);
   }
 
