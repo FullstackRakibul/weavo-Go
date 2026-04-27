@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'lucide-angular';
 import { AuditLogsService } from './audit-logs.service';
 import { AuditLog } from '../../models/administration.model';
+import { PageHeaderService } from '../../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-audit-logs',
@@ -16,8 +17,9 @@ import { AuditLog } from '../../models/administration.model';
   templateUrl: './audit-logs.component.html',
   styles: [`:host { display: block; height: 100%; }`]
 })
-export class AuditLogsComponent {
+export class AuditLogsComponent implements OnInit, OnDestroy {
   private auditService = inject(AuditLogsService);
+  private readonly pageHeader = inject(PageHeaderService);
 
   // State
   searchQuery = '';
@@ -81,5 +83,25 @@ export class AuditLogsComponent {
       case 'warning': return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800';
       default: return 'bg-muted text-muted-foreground border-border';
     }
+  }
+
+  // ── Page Header Registration ────────────────────────────────────
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'Audit Logs',
+      description: 'Track all system activity and security events',
+      buttons: [
+        {
+          label: 'Export Logs',
+          icon: this.DownloadIcon,
+          variant: 'secondary',
+          action: () => console.log('Export audit logs'),
+        }
+      ],
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader();
   }
 }

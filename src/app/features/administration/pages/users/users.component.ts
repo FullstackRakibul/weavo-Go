@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,6 +9,7 @@ import { UsersService } from './users.service';
 import {
   User, BusinessUnit, Role, UserRoleAssignment, DirectPermission
 } from '../../models/administration.model';
+import { PageHeaderService } from '../../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-users',
@@ -18,8 +19,9 @@ import {
   templateUrl: './users.component.html',
   styles: [`:host { display: block; height: 100%; }`]
 })
-export class UsersComponent {
+export class UsersComponent implements OnInit, OnDestroy {
   private usersService = inject(UsersService);
+  private readonly pageHeader = inject(PageHeaderService);
 
   // State
   searchQuery = '';
@@ -201,5 +203,25 @@ export class UsersComponent {
 
   removeDirectPermission(permissionId: string): void {
     this.usersService.removeDirectPermission(this.selectedUserId(), permissionId);
+  }
+
+  // ── Page Header Registration ────────────────────────────────────
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'User Management',
+      description: 'Manage users, roles, and permissions',
+      buttons: [
+        {
+          label: 'Add User',
+          icon: this.PlusIcon,
+          variant: 'primary',
+          action: () => this.openRoleModal(),
+        }
+      ],
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader();
   }
 }

@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'lucide-angular';
 import { ActiveSessionsService } from './active-sessions.service';
 import { ActiveSession } from '../../models/administration.model';
+import { PageHeaderService } from '../../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-active-sessions',
@@ -16,8 +17,9 @@ import { ActiveSession } from '../../models/administration.model';
   templateUrl: './active-sessions.component.html',
   styles: [`:host { display: block; height: 100%; }`]
 })
-export class ActiveSessionsComponent {
+export class ActiveSessionsComponent implements OnInit, OnDestroy {
   private sessionsService = inject(ActiveSessionsService);
+  private readonly pageHeader = inject(PageHeaderService);
 
   searchQuery = '';
   readonly sessions = this.sessionsService.sessions;
@@ -64,5 +66,19 @@ export class ActiveSessionsComponent {
 
   revokeSession(sessionId: string): void {
     this.sessionsService.revokeSession(sessionId);
+  }
+
+  // ── Page Header Registration ────────────────────────────────────
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'Active Sessions',
+      description: 'Monitor and manage active user sessions',
+      buttons: [],
+      badge: { label: 'Live Monitoring', variant: 'info' },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader();
   }
 }

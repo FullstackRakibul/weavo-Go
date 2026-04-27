@@ -178,36 +178,6 @@ import { ThemeService } from '../../../core/services/theme.service';
           <lucide-icon [img]="ChevronRightIcon" [size]="13"></lucide-icon>
         </button>
       }
-
-      <!-- Floating hover preview card (rendered OUTSIDE the scroll container) -->
-      @if (hoveredTab() && hoveredTabId() !== activeTabId()) {
-        <div
-          class="tab-preview-card absolute w-64 bg-popover border border-border rounded-lg shadow-2xl overflow-hidden pointer-events-none"
-          [style.left.px]="previewLeft()"
-          [style.top.px]="32 + 6">
-          <!-- Header -->
-          <div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-border/50 bg-muted/30">
-            <div class="w-5 h-5 rounded flex items-center justify-center bg-primary/10 text-primary shrink-0">
-              <lucide-icon [img]="getTabIcon(hoveredTab()!)" [size]="12"></lucide-icon>
-            </div>
-            <span class="text-xs font-semibold text-foreground truncate">{{ hoveredTab()!.title }}</span>
-          </div>
-          <!-- Details -->
-          <div class="px-3 py-2 space-y-1.5">
-            @if (getTabModuleName(hoveredTab()!)) {
-              <div class="text-[10px] text-primary/80 font-medium">{{ getTabModuleName(hoveredTab()!) }}</div>
-            }
-            @if (hoveredTab()!.breadcrumbs && hoveredTab()!.breadcrumbs!.length > 0) {
-              <div class="text-[10px] text-muted-foreground truncate">
-                {{ hoveredTab()!.breadcrumbs!.join(' › ') }}
-              </div>
-            }
-            @if (hoveredTab()!.description) {
-              <div class="text-[10px] text-muted-foreground/70 line-clamp-2">{{ hoveredTab()!.description }}</div>
-            }
-          </div>
-        </div>
-      }
     </div>
 
     <!-- Hover preview card (rendered outside scroll container to avoid clipping) -->
@@ -255,7 +225,6 @@ import { ThemeService } from '../../../core/services/theme.service';
 
     .tab-preview-card {
       animation: previewFadeIn 0.15s ease-out;
-      z-index: 999;
     }
     @keyframes previewFadeIn {
       from { opacity: 0; transform: translateY(4px); }
@@ -320,20 +289,12 @@ export class TabBarComponent implements AfterViewChecked {
   readonly SearchIcon: LucideIconData = Search;
   readonly FileTextIcon: LucideIconData = FileText;
 
-  private readonly elRef = inject(ElementRef);
-
   ngAfterViewChecked(): void {
     this.checkOverflow();
   }
 
   onScroll(): void {
     this.checkOverflow();
-    // Clear preview on scroll to prevent stale positioning
-    if (this.hoveredTabId()) {
-      clearTimeout(this.hoverTimer);
-      this.hoveredTabId.set(null);
-      this.hoveredTab.set(null);
-    }
   }
 
   onWheel(event: WheelEvent): void {
@@ -381,7 +342,6 @@ export class TabBarComponent implements AfterViewChecked {
 
   onTabHover(tab: Tab, event: MouseEvent): void {
     if (tab.id === this.activeTabId()) return;
-    this.hoveredElement = event.currentTarget as HTMLElement;
     clearTimeout(this.hoverTimer);
     const target = (event.currentTarget as HTMLElement);
     this.hoverTimer = setTimeout(() => {

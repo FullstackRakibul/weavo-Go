@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule, Activity, CheckCircle2, AlertCircle, XCircle,
@@ -6,6 +6,7 @@ import {
 } from 'lucide-angular';
 import { SystemStatusService } from './system-status.service';
 import { ServiceStatus, ServiceStatusType } from '../../models/administration.model';
+import { PageHeaderService } from '../../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-system-status',
@@ -15,8 +16,9 @@ import { ServiceStatus, ServiceStatusType } from '../../models/administration.mo
   templateUrl: './system-status.component.html',
   styles: [`:host { display: block; height: 100%; }`]
 })
-export class SystemStatusComponent {
+export class SystemStatusComponent implements OnInit, OnDestroy {
   private statusService = inject(SystemStatusService);
+  private readonly pageHeader = inject(PageHeaderService);
 
   readonly services = this.statusService.services;
 
@@ -77,5 +79,26 @@ export class SystemStatusComponent {
       case 'down': return 'Outage';
       case 'maintenance': return 'Maintenance';
     }
+  }
+
+  // ── Page Header Registration ────────────────────────────────────
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'System Status',
+      description: 'Real-time health monitoring of all services',
+      buttons: [
+        {
+          label: 'Refresh',
+          icon: this.HistoryIcon,
+          variant: 'ghost',
+          action: () => console.log('Refresh status'),
+        }
+      ],
+      badge: { label: 'All Systems Operational', variant: 'success' },
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader();
   }
 }

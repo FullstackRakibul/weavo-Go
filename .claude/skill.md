@@ -532,13 +532,122 @@ export const HCM_ROUTES: Routes = [
 
 ---
 
-## 18. Design Benchmark
+## 18. Page Header Architecture (Signal-Driven)
+
+Each page component owns its header via `PageHeaderService`. The `tab-content` component reads these signals to render the dynamic header. **Zero hardcoding** of buttons per page.
+
+### Pattern: Every page declares its header
+
+```typescript
+import { PageHeaderService } from '../../../../core/services/page-header.service';
+
+export class MyPageComponent implements OnInit, OnDestroy {
+  private readonly pageHeader = inject(PageHeaderService);
+
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'Page Title',
+      description: 'Short description for the sub-header',
+      buttons: [
+        {
+          label: 'Primary Action',
+          icon: PlusIcon,          // Lucide icon (optional)
+          variant: 'primary',      // 'primary' | 'secondary' | 'destructive' | 'ghost'
+          action: () => this.doSomething(),
+        },
+        {
+          label: 'Export',
+          icon: DownloadIcon,
+          variant: 'secondary',
+          action: () => this.exportData(),
+        }
+      ],
+      badge: { label: 'Live', variant: 'success' }, // optional status badge
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader(); // ALWAYS clear on destroy
+  }
+}
+```
+
+### Rules
+
+1. **Always call `clearHeader()` in `ngOnDestroy()`** to prevent stale data when switching tabs
+2. **Buttons interact with page content via closures** - the `action` callback references the page methods
+3. **Never hardcode buttons in `tab-content.component.ts`** - all buttons come from PageHeaderService signals
+4. **Use `variant`** to style buttons consistently: `primary` (filled), `secondary` (bordered), `destructive` (red), `ghost` (transparent)
+
+### HeaderButton Interface
+
+```typescript
+interface HeaderButton {
+  label: string;
+  action: () => void;
+  icon?: LucideIconType;
+  variant?: 'primary' | 'secondary' | 'destructive' | 'ghost';
+  disabled?: boolean;
+}
+```
+
+### HeaderBadge Interface
+
+```typescript
+interface HeaderBadge {
+  label: string;
+  variant: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
+}
+```
+
+---
+
+## 19. Feature Module Pattern (Microservice-Style)
+
+Each feature module is **self-contained**. Removing its folder entirely will not harm the rest of the project.
+
+### Module Folder Structure
+
+```
+src/app/features/<module-name>/
+  <module-name>.component.ts       # Shell (pass-through router-outlet only)
+  <module-name>.routes.ts          # Lazy-loaded child routes
+  models/
+    <module-name>.model.ts
+  services/
+    <module-name>.service.ts
+  pages/
+    overview/                      # Module landing page (card grid + stats)
+      <module>-overview.component.ts
+    <feature-a>/
+      <feature-a>.component.ts
+      <feature-a>.component.html
+      <feature-a>.service.ts       # Page-level service (optional)
+    <feature-b>/
+      ...
+```
+
+### Key Principles
+
+1. **Shell component is minimal** - just `<router-outlet>`, no internal tab bar
+2. **Routes default to `overview`** page which shows feature cards
+3. **Each page registers its own header** via `PageHeaderService.setHeader()` on `ngOnInit()`
+4. **Each page clears its header** via `PageHeaderService.clearHeader()` on `ngOnDestroy()`
+5. **Pages are opened as tabs** from sidebar navigation or overview cards
+6. **Services are page-level** (co-located) or module-level (in `/services/`)
+7. **Models live in `/models/`** and are shared within the module
+8. **All components use `OnPush` change detection**
+9. **All feature modules are lazy-loaded** via `loadComponent()` in routes
+
+---
+
+## 20. Design Benchmark
 
 Target quality comparable to: **SAP Fiori** (enterprise clarity), **Workday** (responsive enterprise UX), **Vercel / Linear / Notion** (modern layout discipline).
 
 ---
 
-## 19. Key Files Quick Reference
+## 21. Key Files Quick Reference
 
 | Purpose                     | Path                                                     |
 |-----------------------------|----------------------------------------------------------|
@@ -549,11 +658,13 @@ Target quality comparable to: **SAP Fiori** (enterprise clarity), **Workday** (r
 | Core type definitions       | `src/app/core/models/module.model.ts`                    |
 | Module registry (SSoT)      | `src/app/core/services/module-registry.service.ts`       |
 | Tab management              | `src/app/core/services/tab.service.ts`                   |
+| **Page header service**     | **`src/app/core/services/page-header.service.ts`**       |
 | Theme management            | `src/app/core/services/theme.service.ts`                 |
 | Auth service                | `src/app/core/auth/services/auth.service.ts`             |
 | API endpoints               | `src/app/core/constants/api-endpoints.const.ts`          |
 | HTTP service                | `src/app/core/services/api/http.service.ts`              |
 | Main layout                 | `src/app/layouts/main-layout/main-layout.ts`             |
 | Header types                | `src/app/shared/components/header/types.ts`              |
+| Tab content (page header)   | `src/app/shared/components/tab-bar/tab-content.component.ts` |
 | Governance guidelines       | `guidelines/Guidelines.md`                               |
 | Design governance           | `guidelines/demo.md`                                     |

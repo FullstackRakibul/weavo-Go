@@ -137,7 +137,7 @@ export class MerchandisingDemoComponent implements OnInit {
     this.headerService.setHeader({
       title: 'Merchandising',
       description: 'Product Lifecycle & Inventory Hub',
-      breadcrumb: ['Features', 'Merchandising', 'Dashboard'],
+      breadcrumbs: ['Features', 'Merchandising', 'Dashboard'],
       buttons: [
         { label: 'Bulk Edit', action: () => console.log('Bulk Edit') },
         { label: 'Stock Audit', action: () => console.log('Stock Audit') }

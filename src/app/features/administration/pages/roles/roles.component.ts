@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, HostListener, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -7,6 +7,7 @@ import {
   UserPlus, Save, Edit2, LayoutGrid
 } from 'lucide-angular';
 import { RolesService, RoleDetail } from './roles.service';
+import { PageHeaderService } from '../../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-roles',
@@ -16,8 +17,9 @@ import { RolesService, RoleDetail } from './roles.service';
   templateUrl: './roles.component.html',
   styles: [`:host { display: block; height: 100%; }`]
 })
-export class RolesComponent {
+export class RolesComponent implements OnInit, OnDestroy {
   private rolesService = inject(RolesService);
+  private readonly pageHeader = inject(PageHeaderService);
 
   // State
   searchQuery = '';
@@ -215,5 +217,25 @@ export class RolesComponent {
     this.rolesService.addRole(newRole);
     this.selectedRoleId.set(newRole.id);
     this.closeCreateModal();
+  }
+
+  // ── Page Header Registration ────────────────────────────────────
+  ngOnInit(): void {
+    this.pageHeader.setHeader({
+      title: 'Roles & Permissions',
+      description: 'Define roles with granular CRUD permissions per resource',
+      buttons: [
+        {
+          label: 'Create Role',
+          icon: this.PlusIcon,
+          variant: 'primary',
+          action: () => this.openCreateModal(),
+        }
+      ],
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader();
   }
 }

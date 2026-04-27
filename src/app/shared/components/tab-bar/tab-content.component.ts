@@ -1,12 +1,23 @@
-// tab-content.component.ts
-import { Component, ChangeDetectionStrategy, inject, computed, effect, OnInit, OnDestroy } from '@angular/core';
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * TAB CONTENT COMPONENT
+ *
+ * Renders the active tab's page header (title, breadcrumbs, buttons)
+ * and the routed page content via <router-outlet>.
+ *
+ * Header buttons come from PageHeaderService — each page component
+ * registers its own buttons via signals. Zero hardcoding here.
+ * ══════════════════════════════════════════════════════════════════
+ */
+import { Component, ChangeDetectionStrategy, inject, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router, NavigationEnd, ActivatedRoute } from '@angular/router';
+import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
-import { LucideAngularModule, Construction, Home, ChevronRight } from 'lucide-angular';
+import { LucideAngularModule, Home, ChevronRight } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
+import { PageHeaderService } from '../../../core/services/page-header.service';
 
 @Component({
   selector: 'app-tab-content',
@@ -29,7 +40,18 @@ import { TabService } from '../../../core/services/tab.service';
                 <p class="text-xs text-muted-foreground max-w-md">{{ activeTab()?.description }}</p>
               }
 
-              @if (!isRoutedTab()) {
+              <!-- Status badge from PageHeaderService -->
+              @if (pageHeader.badge()) {
+                <div [class]="getBadgeClass(pageHeader.badge()!.variant)">
+                  <span class="w-1.5 h-1.5 rounded-full animate-pulse"
+                    [class]="getBadgeDotClass(pageHeader.badge()!.variant)"></span>
+                  <span class="text-[10px] font-medium uppercase tracking-wider">
+                    {{ pageHeader.badge()!.label }}
+                  </span>
+                </div>
+              }
+
+              @if (!isRoutedTab() && !pageHeader.badge()) {
                 <div class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1">
                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                   <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider">
@@ -39,14 +61,18 @@ import { TabService } from '../../../core/services/tab.service';
               }
             </div>
 
-            <!-- Page Actions -->
-            @if (activeTab() && getButtonsForTab(activeTab()!).length) {
+            <!-- Dynamic Page Actions from PageHeaderService -->
+            @if (pageHeader.buttons().length) {
               <div class="flex items-center gap-2">
-                @for (btn of getButtonsForTab(activeTab()!); track btn.label) {
+                @for (btn of pageHeader.buttons(); track btn.label) {
                   <button
                     (click)="btn.action()"
-                    class="px-4 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors shadow-sm"
+                    [disabled]="btn.disabled ?? false"
+                    [class]="getButtonClass(btn.variant ?? 'primary')"
                   >
+                    @if (btn.icon) {
+                      <lucide-icon [img]="btn.icon" [size]="14" class="shrink-0"></lucide-icon>
+                    }
                     {{ btn.label }}
                   </button>
                 }
@@ -110,13 +136,13 @@ import { TabService } from '../../../core/services/tab.service';
 export class TabContentComponent implements OnInit, OnDestroy {
   private readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
+  readonly pageHeader = inject(PageHeaderService);
   readonly router = inject(Router);
   private routeSubscription?: Subscription;
 
   readonly activeTab = this.tabService.activeTab;
 
   readonly HomeIcon = Home;
-  readonly ConstructionIcon = Construction;
   readonly ChevronRightIcon = ChevronRight;
 
   // Determine if this tab should show routed content
@@ -165,23 +191,48 @@ export class TabContentComponent implements OnInit, OnDestroy {
     }
   }
 
-  getButtonsForTab(tab: Tab): Array<{ label: string; action: () => void }> {
-    const buttons: Array<{ label: string; action: () => void }> = [];
-
-    if (tab.moduleId === 'hcm' && tab.title === 'Employee Database') {
-      buttons.push({
-        label: 'Add Employee',
-        action: () => console.log('Add employee clicked'),
-      });
+  /** Get CSS class for action button based on variant */
+  getButtonClass(variant: string): string {
+    const base = 'inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md transition-colors shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    switch (variant) {
+      case 'primary':
+        return `${base} bg-primary text-primary-foreground hover:bg-primary/90`;
+      case 'secondary':
+        return `${base} bg-muted text-foreground hover:bg-muted/80 border border-border`;
+      case 'destructive':
+        return `${base} bg-destructive text-white hover:bg-destructive/90`;
+      case 'ghost':
+        return `${base} bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground shadow-none`;
+      default:
+        return `${base} bg-primary text-primary-foreground hover:bg-primary/90`;
     }
+  }
 
-    if (tab.moduleId === 'hcm' && tab.title === 'Onboarding') {
-      buttons.push({
-        label: 'New Onboarding',
-        action: () => console.log('New onboarding clicked'),
-      });
+  /** Get CSS class for badge based on variant */
+  getBadgeClass(variant: string): string {
+    const base = 'inline-flex items-center gap-2 rounded-full px-3 py-1';
+    switch (variant) {
+      case 'success':
+        return `${base} bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400`;
+      case 'warning':
+        return `${base} bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400`;
+      case 'danger':
+        return `${base} bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400`;
+      case 'info':
+        return `${base} bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400`;
+      default:
+        return `${base} bg-muted border border-border text-muted-foreground`;
     }
+  }
 
-    return buttons;
+  /** Get CSS class for badge dot */
+  getBadgeDotClass(variant: string): string {
+    switch (variant) {
+      case 'success': return 'bg-emerald-500';
+      case 'warning': return 'bg-amber-500';
+      case 'danger': return 'bg-red-500';
+      case 'info': return 'bg-blue-500';
+      default: return 'bg-muted-foreground';
+    }
   }
 }
