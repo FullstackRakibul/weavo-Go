@@ -23,23 +23,62 @@ export const API_ENDPOINTS = {
     PERFORMANCE_REVIEW: (id: string) => `/hcm/performance/${id}`,
   },
 
-  // Administration Module
+  // Administration Module — RBAC Engine
   ADMIN: {
-    USERS: '/admin/users',
-    USER_BY_ID: (id: string) => `/admin/users/${id}`,
-    USER_ROLES: (userId: string) => `/admin/users/${userId}/roles`,
-    ROLES: '/admin/roles',
-    ROLE_BY_ID: (id: string) => `/admin/roles/${id}`,
-    ROLE_PERMISSIONS: (roleId: string) => `/admin/roles/${roleId}/permissions`,
-    PERMISSIONS: '/admin/permissions',
-    AUDIT_LOGS: '/admin/audit-logs',
-    AUDIT_LOGS_FILTERED: (params: Record<string, string | number | boolean>) =>
-      `/admin/audit-logs?${new URLSearchParams(
-        Object.entries(params).map(([key, value]) => [key, value.toString()])
-      ).toString()}`,
-    SESSIONS: '/admin/sessions',
-    SESSION_REVOKE: (sessionId: string) => `/admin/sessions/${sessionId}/revoke`,
-    SYSTEM_STATUS: '/admin/system-status',
+    // Overview
+    OVERVIEW_STATS: '/rbac/overview/stats',
+
+    // Users
+    USERS: '/rbac/users',
+    USER_BY_ID: (id: string) => `/rbac/users/${id}`,
+
+    // User → Unit Roles
+    USER_UNIT_ROLES: (userId: string) => `/rbac/users/${userId}/unit-roles`,
+    ASSIGN_UNIT_ROLE: (userId: string) => `/rbac/users/${userId}/unit-roles`,
+    REVOKE_UNIT_ROLE: (userId: string) => `/rbac/users/${userId}/unit-roles/revoke`,
+
+    // User → Direct Permissions
+    USER_DIRECT_PERMISSIONS: (userId: string) => `/rbac/users/${userId}/direct-permissions`,
+    SET_DIRECT_PERMISSION: (userId: string) => `/rbac/users/${userId}/direct-permissions`,
+    REMOVE_DIRECT_PERMISSION: (userId: string, permissionId: number) =>
+      `/rbac/users/${userId}/direct-permissions/${permissionId}`,
+
+    // User → Effective Permissions (cached summary)
+    USER_PERMISSIONS_SUMMARY: (userId: string) => `/rbac/users/${userId}/permissions`,
+
+    // Roles
+    ROLES: '/rbac/roles',
+    ROLE_BY_ID: (id: string) => `/rbac/roles/${id}`,
+
+    // Role → Permissions
+    ROLE_PERMISSIONS: (roleId: string) => `/rbac/roles/${roleId}/permissions`,
+    ASSIGN_ROLE_PERMISSION: (roleId: string) => `/rbac/roles/${roleId}/permissions`,
+    REMOVE_ROLE_PERMISSION: (roleId: string, permissionId: number) =>
+      `/rbac/roles/${roleId}/permissions/${permissionId}`,
+
+    // Permissions catalog
+    PERMISSIONS: '/rbac/permissions',
+    PERMISSION_BY_ID: (id: number) => `/rbac/permissions/${id}`,
+
+    // Org Units
+    ORG_UNITS: '/rbac/org-units',
+    ORG_UNIT_BY_ID: (id: number) => `/rbac/org-units/${id}`,
+    ORG_UNITS_TREE: '/rbac/org-units/tree',
+
+    // Audit Logs
+    AUDIT_LOGS: '/rbac/audit-logs',
+    AUDIT_LOG_EXPORT: '/rbac/audit-logs/export',
+
+    // Active Sessions
+    SESSIONS: '/rbac/sessions',
+    SESSION_REVOKE: (sessionId: string) => `/rbac/sessions/${sessionId}/revoke`,
+    SESSION_REVOKE_ALL: '/rbac/sessions/revoke-all',
+
+    // System Status
+    SYSTEM_STATUS: '/rbac/system-status',
+
+    // Legacy aliases (backward compat)
+    USER_ROLES: (userId: string) => `/rbac/users/${userId}/unit-roles`,
   },
 
   // Production Module
