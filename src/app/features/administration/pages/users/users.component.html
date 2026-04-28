@@ -14,7 +14,7 @@
       </div>
       
       <div class="relative group">
-        <lucide-icon [img]="SearchIcon" class="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors"></lucide-icon>
+        <lucide-icon [img]="SearchIcon" [size]="16" class="absolute left-1.5 top-1.5 text-muted-foreground group-focus-within:text-primary transition-colors"></lucide-icon>
         <input type="text" [(ngModel)]="searchQuery" placeholder="Search users..."
           class="w-full pl-9 pr-3 py-2 text-sm bg-background border border-input rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all shadow-sm" />
       </div>

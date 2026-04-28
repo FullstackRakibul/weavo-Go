@@ -127,7 +127,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
 
     <!-- Mobile Bottom Tab Bar -->
     @if (isMobile()) {
-      <div class="fixed bottom-0 left-0 right-0 z-[60] bg-background border-t border-border shadow-lg">
+      <div class="fixed bottom-0 left-0 right-0 z-60 bg-background border-t border-border shadow-lg">
         <app-tab-bar
           [tabs]="tabService.tabs()"
           [activeTabId]="tabService.activeTabId()"

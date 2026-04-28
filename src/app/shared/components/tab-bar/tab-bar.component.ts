@@ -147,7 +147,7 @@ import { ThemeService } from '../../../core/services/theme.service';
             
             <!-- Separator between inactive tabs -->
              @if (tab.id !== 'tab-home' && i !== 0 ) {
-            <div class="absolute -left-[5px] top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
+            <div class="absolute -left-1.25 top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
              }
 
 
@@ -183,7 +183,7 @@ import { ThemeService } from '../../../core/services/theme.service';
     <!-- Hover preview card (rendered outside scroll container to avoid clipping) -->
     @if (hoveredTab() && hoveredTabId()) {
       <div
-        class="tab-preview-card fixed w-64 bg-popover border border-border rounded-lg shadow-2xl z-[60] overflow-hidden pointer-events-none"
+        class="tab-preview-card fixed w-64 bg-popover border border-border rounded-lg shadow-2xl z-60 overflow-hidden pointer-events-none"
         [style.left.px]="previewPos().x"
         [style.top.px]="previewPos().y">
         <!-- Header -->
