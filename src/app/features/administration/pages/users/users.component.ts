@@ -82,13 +82,18 @@ export class UsersComponent implements OnInit, OnDestroy {
     );
   }
 
-  readonly selectedUser = computed(() =>
-    this.usersService.getUserById(this.selectedUserId())
+  readonly selectedUser = computed(() => {
+    const user = this.usersService.getUserById(this.selectedUserId());
+    console.log("this is from the API call used ID : ", user, "selected user id : ", this.selectedUserId());
+    return user;
+  }
   );
 
   filteredBusinessUnits(): BusinessUnit[] {
     if (!this.newRoleId) return [];
     const role = this.allRoles.find(r => r.id === this.newRoleId);
+
+
     if (!role?.allowedUnitTypes) return this.allBusinessUnits;
     return this.allBusinessUnits.filter(bu => role.allowedUnitTypes!.includes(bu.type));
   }

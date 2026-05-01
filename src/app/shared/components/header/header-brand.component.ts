@@ -9,9 +9,9 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Desktop: Logo only -->
-    <div class="hidden md:flex items-center h-full pl-2.5 pr-0 shrink-0 gap-2">
+    <div class="pl-3 hidden md:flex items-center h-full shrink-0 gap-2">
       <div
-        class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm mx-2.5"
+        class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm"
       >
         <img
           src="assets/logo/weavo-go.png"

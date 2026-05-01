@@ -29,12 +29,12 @@ export const API_ENDPOINTS = {
     OVERVIEW_STATS: '/rbac/overview/stats',
 
     // Users
-    USERS: '/rbac/users',
-    USER_BY_ID: (id: string) => `/rbac/users/${id}`,
+    USERS: '/rbac/admin/users',
+    USER_BY_ID: (id: string) => `/rbac/admin/users/${id}`,
 
     // User → Unit Roles
-    USER_UNIT_ROLES: (userId: string) => `/rbac/users/${userId}/unit-roles`,
-    ASSIGN_UNIT_ROLE: (userId: string) => `/rbac/users/${userId}/unit-roles`,
+    USER_UNIT_ROLES: (userId: string) => `/rbac/admin/users/${userId}/unit-roles`,
+    ASSIGN_UNIT_ROLE: (userId: string) => `/rbac/admin/users/${userId}/unit-roles`,
     REVOKE_UNIT_ROLE: (userId: string) => `/rbac/users/${userId}/unit-roles/revoke`,
 
     // User → Direct Permissions

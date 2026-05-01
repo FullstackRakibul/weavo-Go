@@ -941,7 +941,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
   ],
   administration: [
     {
-      id: 'overview-system-status',
+      id: 'administration-overview-system-status',
       label: 'Overview & Features',
       description: 'Administration capabilities',
       icon: BookOpen,

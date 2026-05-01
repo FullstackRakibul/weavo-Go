@@ -65,6 +65,7 @@ export class RolesComponent implements OnInit, OnDestroy {
   filteredRoles(): RoleDetail[] {
     const query = this.searchQuery.toLowerCase();
     if (!query) return this.roles();
+
     return this.roles().filter(r =>
       r.name.toLowerCase().includes(query) ||
       r.description.toLowerCase().includes(query)

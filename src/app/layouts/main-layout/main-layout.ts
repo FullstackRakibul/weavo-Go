@@ -47,8 +47,8 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
         @if (sidebarPinned() && !isMobile() && !sidebarCollapsed()) {
           <button
             (click)="toggleSidebar()"
-            class="absolute top-1/2 -translate-y-1/2 -right-3 z-30
-                   w-6 h-6 rounded-full bg-primary text-primary-foreground
+            class="absolute top-3 -translate-y-1/2 -right-3.5 z-50
+                   w-5 h-5 rounded-full bg-primary text-primary-foreground
                    flex items-center justify-center
                    shadow-md hover:shadow-lg hover:scale-110
                    transition-all duration-200 cursor-pointer
@@ -62,15 +62,15 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
         @if (sidebarPinned() && !isMobile() && sidebarCollapsed()) {
           <button
             (click)="sidebarCollapsed.set(false)"
-            class="absolute top-1/2 -translate-y-1/2 -right-3 z-30
-                   w-6 h-6 rounded-full bg-primary text-primary-foreground
+            class="absolute top-3 -translate-y-1/2 -right-3.5 z-50
+                   w-5 h-5 rounded-full bg-primary text-primary-foreground
                    flex items-center justify-center
                    shadow-md hover:shadow-lg hover:scale-110
                    transition-all duration-200 cursor-pointer
                    border-2 border-background"
             title="Expand Sidebar"
           >
-            <lucide-icon [img]="ChevronRightIcon" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
+            <lucide-icon [img]="ChevronRightIcon"  class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
           </button>
         }
       </div>

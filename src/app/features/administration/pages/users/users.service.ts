@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, INJECTOR, Injector, signal } from '@angular/core';
 import { User, BusinessUnit, Role, UserRoleAssignment, DirectPermission } from '../../models/administration.model';
+import { AdministrationService } from '../../services';
 
 const BUSINESS_UNITS: BusinessUnit[] = [
   { id: 'hq', name: 'Corporate HQ', location: 'Dhaka', type: 'Office' },
@@ -56,6 +57,10 @@ const MOCK_USERS: User[] = [
 export class UsersService {
   private usersSignal = signal<User[]>(MOCK_USERS);
   readonly users = this.usersSignal.asReadonly();
+
+  // readonly ApplicationUserService = inject(AdministrationService);
+
+  // readonly user = this.ApplicationUserService.getAll();
 
   getBusinessUnits(): BusinessUnit[] {
     return BUSINESS_UNITS;
