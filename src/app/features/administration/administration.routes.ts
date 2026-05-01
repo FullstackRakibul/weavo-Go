@@ -16,7 +16,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'overview', pathMatch: 'full' },
       {
-        path: 'overview',
+        path: 'overview-stats',
         loadComponent: () =>
           import('./pages/overview/admin-overview.component').then(m => m.AdminOverviewComponent)
       },
@@ -41,7 +41,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
           import('./pages/active-sessions/active-sessions.component').then(m => m.ActiveSessionsComponent)
       },
       {
-        path: 'system-status',
+        path: 'status',
         loadComponent: () =>
           import('./pages/system-status/system-status.component').then(m => m.SystemStatusComponent)
       }

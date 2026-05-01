@@ -3,18 +3,26 @@
  * ADMINISTRATION — OVERVIEW PAGE
  *
  * Landing page for the Administration module.
- * Shows quick-links to all admin features with live stats.
+ * Shows quick-stats from API with feature cards linking to all admin features.
+ *
+ * API Integration:
+ *   - getOverviewStats() → fetches live data
+ *   - Signals-based state management
+ *   - Loading & error handling
+ *   - Auto-refresh capability
  *
  * Follows the Page Header pattern:
- *   onInit  → pageHeader.setHeader({ ... })
- *   onDestroy → pageHeader.clearHeader()
+ *   ngOnInit  → pageHeader.setHeader({ ... })
+ *   ngOnDestroy → pageHeader.clearHeader()
  * ══════════════════════════════════════════════════════════════════
  */
-import { Component, ChangeDetectionStrategy, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, OnInit, OnDestroy, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideAngularModule, Users, Shield, FileText, Zap, Activity, ArrowRight, Settings } from 'lucide-angular';
+import { LucideAngularModule, Users, Shield, FileText, Zap, Activity, ArrowRight, Settings, Loader, CircleChevronRight, RefreshCcwDot } from 'lucide-angular';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 import { TabService } from '../../../../core/services/tab.service';
+import { AdministrationService } from '../../services/administration.service';
+import { OverviewStats } from '../../models/administration.models';
 
 interface AdminFeatureCard {
   id: string;
@@ -27,84 +35,47 @@ interface AdminFeatureCard {
   path: string;
 }
 
+interface QuickStat {
+  label: string;
+  value: string | number;
+}
+
 @Component({
   selector: 'app-admin-overview',
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="p-4 md:p-6 space-y-6 overflow-y-auto h-full">
-      <!-- Quick Stats Bar -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        @for (stat of quickStats; track stat.label) {
-          <div class="bg-background border border-border rounded-lg px-4 py-3">
-            <div class="text-2xl font-bold text-foreground">{{ stat.value }}</div>
-            <div class="text-xs text-muted-foreground mt-0.5">{{ stat.label }}</div>
-          </div>
-        }
-      </div>
-
-      <!-- Feature Cards Grid -->
-      <div>
-        <h2 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Administration Features</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (feature of features; track feature.id) {
-            <button
-              (click)="openFeature(feature)"
-              class="group text-left bg-background border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all duration-200 cursor-pointer">
-              <!-- Icon + Title -->
-              <div class="flex items-start gap-3 mb-3">
-                <div [class]="'w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ' + feature.gradient">
-                  <lucide-icon [img]="feature.icon" [size]="20" class="text-white"></lucide-icon>
-                </div>
-                <div class="flex-1 min-w-0">
-                  <h3 class="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                    {{ feature.title }}
-                  </h3>
-                  <p class="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                    {{ feature.description }}
-                  </p>
-                </div>
-              </div>
-
-              <!-- Stat + Arrow -->
-              <div class="flex items-center justify-between pt-3 border-t border-border/50">
-                <div>
-                  <span class="text-lg font-bold text-foreground">{{ feature.stat }}</span>
-                  <span class="text-[10px] text-muted-foreground ml-1.5">{{ feature.statLabel }}</span>
-                </div>
-                <lucide-icon [img]="ArrowRightIcon" [size]="16"
-                  class="text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all">
-                </lucide-icon>
-              </div>
-            </button>
-          }
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
-    :host { display: block; height: 100%; }
-    .line-clamp-2 {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-  `]
+  templateUrl: './admin-overview.component.html',
+  styleUrl: './admin-overview.component.css',
 })
 export class AdminOverviewComponent implements OnInit, OnDestroy {
   private readonly pageHeader = inject(PageHeaderService);
   private readonly tabService = inject(TabService);
+  private readonly administrationService = inject(AdministrationService);
 
+  // ─── State Signals ────────────────────────────────────────────
+  private loading = signal(true);
+  private error = signal<string | null>(null);
+  private stats = signal<OverviewStats | null>(null);
+
+  // ─── Computed Signals ────────────────────────────────────────
+  readonly isLoading = computed(() => this.loading());
+  readonly hasError = computed(() => this.error());
+  readonly quickStats = computed<QuickStat[]>(() => {
+    const data = this.stats();
+    if (!data) return [];
+    return [
+      { label: 'Active Users', value: data.activeUsers },
+      { label: 'Total Users', value: data.totalUsers },
+      { label: 'Roles Defined', value: data.rolesCount },
+      { label: 'Audit Events (7d)', value: data.auditEventsLast7Days },
+    ];
+  });
+
+  // ─── Icons ──────────────────────────────────────────────────
   readonly ArrowRightIcon = ArrowRight;
-
-  readonly quickStats = [
-    { value: '24', label: 'Active Users' },
-    { value: '8', label: 'Roles Defined' },
-    { value: '156', label: 'Audit Events (7d)' },
-    { value: '3', label: 'Active Sessions' },
-  ];
+  readonly LoaderIcon = Loader;
+  readonly SettingsIcon = Settings;
 
   readonly features: AdminFeatureCard[] = [
     {
@@ -159,19 +130,54 @@ export class AdminOverviewComponent implements OnInit, OnDestroy {
     },
   ];
 
+  constructor() {
+    // Load data on component initialization
+    this.loadOverviewStats();
+  }
+
+  /**
+   * Load overview statistics from API
+   */
+  private loadOverviewStats(): void {
+    this.administrationService.getOverviewStats().subscribe({
+      next: (data) => {
+        this.stats.set(data);
+        this.error.set(null);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to load admin overview stats:', err);
+        this.error.set('Failed to load system statistics');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  /**
+   * Manually refresh stats
+   */
+  onRefresh(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.loadOverviewStats();
+  }
+
+  // ─── Page Header & Navigation ───────────────────────────────
   ngOnInit(): void {
     this.pageHeader.setHeader({
       title: 'Administration',
       description: 'System settings, users, roles & security',
       buttons: [
         {
-          label: 'Settings',
-          icon: Settings,
-          variant: 'secondary',
-          action: () => console.log('Open settings'),
-        }
+          label: '',
+          icon: RefreshCcwDot,
+          variant: 'ghost',
+          action: () => this.onRefresh(),
+        },
       ],
-      badge: { label: 'All Systems Operational', variant: 'success' },
+      badge: this.hasError()
+        ? { label: 'Error Loading Stats', variant: 'danger' }
+        : { label: 'All Systems Operational', variant: 'success' },
     });
   }
 
@@ -179,6 +185,9 @@ export class AdminOverviewComponent implements OnInit, OnDestroy {
     this.pageHeader.clearHeader();
   }
 
+  /**
+   * Navigate to feature page
+   */
   openFeature(feature: AdminFeatureCard): void {
     this.tabService.openTab({
       title: feature.title,

@@ -106,6 +106,8 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
             @if (activeTab()?.breadcrumbs && activeTab()?.breadcrumbs?.length) {
               @for (crumb of activeTab()?.breadcrumbs; track crumb; let last = $last) {
                 <span class="text-muted-foreground tracking-wider">{{ crumb }}</span>
+                <!-- Current Page -->
+                <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
                 @if (!last) {
                   <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 text-muted-foreground/40"></lucide-icon>
                 }
@@ -113,7 +115,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
             }
 
             <!-- Current Page -->
-            <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span>
+            <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
           </div>
         </div>
 

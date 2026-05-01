@@ -26,59 +26,60 @@ export const API_ENDPOINTS = {
   // Administration Module — RBAC Engine
   ADMIN: {
     // Overview
-    OVERVIEW_STATS: '/rbac/overview/stats',
+    // OVERVIEW_STATS: '/rbac/administration/overview/stats',
 
     // Users
-    USERS: '/rbac/admin/users',
-    USER_BY_ID: (id: string) => `/rbac/admin/users/${id}`,
+    USERS: '/rbac/administration/admin/users',
+    USER_BY_ID: (id: string) => `/rbac/administration/admin/users/${id}`,
 
     // User → Unit Roles
-    USER_UNIT_ROLES: (userId: string) => `/rbac/admin/users/${userId}/unit-roles`,
-    ASSIGN_UNIT_ROLE: (userId: string) => `/rbac/admin/users/${userId}/unit-roles`,
-    REVOKE_UNIT_ROLE: (userId: string) => `/rbac/users/${userId}/unit-roles/revoke`,
+    USER_UNIT_ROLES: (userId: string) => `/rbac/administration/admin/users/${userId}/unit-roles`,
+    ASSIGN_UNIT_ROLE: (userId: string) => `/rbac/administration/admin/users/${userId}/unit-roles`,
+    REVOKE_UNIT_ROLE: (userId: string) => `/rbac/administration/users/${userId}/unit-roles/revoke`,
 
     // User → Direct Permissions
-    USER_DIRECT_PERMISSIONS: (userId: string) => `/rbac/users/${userId}/direct-permissions`,
-    SET_DIRECT_PERMISSION: (userId: string) => `/rbac/users/${userId}/direct-permissions`,
+    USER_DIRECT_PERMISSIONS: (userId: string) => `/rbac/administration/users/${userId}/direct-permissions`,
+    SET_DIRECT_PERMISSION: (userId: string) => `/rbac/administration/users/${userId}/direct-permissions`,
     REMOVE_DIRECT_PERMISSION: (userId: string, permissionId: number) =>
-      `/rbac/users/${userId}/direct-permissions/${permissionId}`,
+      `/rbac/administration/users/${userId}/direct-permissions/${permissionId}`,
 
     // User → Effective Permissions (cached summary)
-    USER_PERMISSIONS_SUMMARY: (userId: string) => `/rbac/users/${userId}/permissions`,
+    USER_PERMISSIONS_SUMMARY: (userId: string) => `/rbac/administration/users/${userId}/permissions`,
 
     // Roles
-    ROLES: '/rbac/roles',
-    ROLE_BY_ID: (id: string) => `/rbac/roles/${id}`,
+    ROLES: '/rbac/administration/roles',
+    ROLE_BY_ID: (id: string) => `/rbac/administration/roles/${id}`,
 
     // Role → Permissions
-    ROLE_PERMISSIONS: (roleId: string) => `/rbac/roles/${roleId}/permissions`,
-    ASSIGN_ROLE_PERMISSION: (roleId: string) => `/rbac/roles/${roleId}/permissions`,
+    ROLE_PERMISSIONS: (roleId: string) => `/rbac/administration/roles/${roleId}/permissions`,
+    ASSIGN_ROLE_PERMISSION: (roleId: string) => `/rbac/administration/roles/${roleId}/permissions`,
     REMOVE_ROLE_PERMISSION: (roleId: string, permissionId: number) =>
-      `/rbac/roles/${roleId}/permissions/${permissionId}`,
+      `/rbac/administration/roles/${roleId}/permissions/${permissionId}`,
 
     // Permissions catalog
-    PERMISSIONS: '/rbac/permissions',
-    PERMISSION_BY_ID: (id: number) => `/rbac/permissions/${id}`,
+    PERMISSIONS: '/rbac/administration/permissions',
+    PERMISSION_BY_ID: (id: number) => `/rbac/administration/permissions/${id}`,
 
     // Org Units
-    ORG_UNITS: '/rbac/org-units',
-    ORG_UNIT_BY_ID: (id: number) => `/rbac/org-units/${id}`,
-    ORG_UNITS_TREE: '/rbac/org-units/tree',
+    ORG_UNITS: '/rbac/administration/org-units',
+    ORG_UNIT_BY_ID: (id: number) => `/rbac/administration/org-units/${id}`,
+    ORG_UNITS_TREE: '/rbac/administration/org-units/tree',
 
     // Audit Logs
-    AUDIT_LOGS: '/rbac/audit-logs',
-    AUDIT_LOG_EXPORT: '/rbac/audit-logs/export',
+    AUDIT_LOGS: '/rbac/administration/audit-logs',
+    AUDIT_LOG_EXPORT: '/rbac/administration/audit-logs/export',
 
     // Active Sessions
-    SESSIONS: '/rbac/sessions',
-    SESSION_REVOKE: (sessionId: string) => `/rbac/sessions/${sessionId}/revoke`,
-    SESSION_REVOKE_ALL: '/rbac/sessions/revoke-all',
+    SESSIONS: '/rbac/administration/sessions',
+    SESSION_REVOKE: (sessionId: string) => `/rbac/administration/sessions/${sessionId}/revoke`,
+    SESSION_REVOKE_ALL: '/rbac/administration/sessions/revoke-all',
 
-    // System Status
-    SYSTEM_STATUS: '/rbac/system-status',
+    // System Status & Overview
+    OVERVIEW_STATS: '/rbac/administration/overview/stats',
+    SYSTEM_STATUS: '/rbac/administration/system-status',
 
     // Legacy aliases (backward compat)
-    USER_ROLES: (userId: string) => `/rbac/users/${userId}/unit-roles`,
+    USER_ROLES: (userId: string) => `/rbac/administration/users/${userId}/unit-roles`,
   },
 
   // Production Module

@@ -941,7 +941,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
   ],
   administration: [
     {
-      id: 'administration-overview-system-status',
+      id: 'overview-stats',
       label: 'Overview & Features',
       description: 'Administration capabilities',
       icon: BookOpen,
@@ -966,13 +966,13 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
       ],
     },
     {
-      id: 'overview-system-status',
-      label: 'System Settings',
+      id: 'system',
+      label: 'System',
       icon: Settings,
       children: [
         {
-          id: 'global-config',
-          label: 'Global Configuration',
+          id: 'status',
+          label: 'Status',
           description: 'System-wide settings',
           icon: Settings,
         },

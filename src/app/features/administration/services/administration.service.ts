@@ -10,6 +10,7 @@ import {
   AuditLog,
   ActiveSession,
   SystemStatus,
+  OverviewStats,
 } from '../models/administration.models';
 
 @Injectable({ providedIn: 'root' })
@@ -206,9 +207,18 @@ export class AdministrationService extends BaseApiService<AdminUser> {
   // ─── System Status ────────────────────────────────────────────
 
   /**
+   * Get overview statistics
+   */
+  getOverviewStats(): Observable<OverviewStats> {
+    return this.http.get<OverviewStats>(API_ENDPOINTS.ADMIN.OVERVIEW_STATS);
+  }
+
+  /**
    * Get system health status
    */
-  getSystemStatus(): Observable<SystemStatus> {
-    return this.http.get<SystemStatus>(API_ENDPOINTS.ADMIN.SYSTEM_STATUS);
+  getSystemHealth(): Observable<SystemStatus> {
+    // TODO: Update endpoint when backend has dedicated /system-status endpoint
+    // For now, using OVERVIEW_STATS as placeholder
+    return this.http.get<SystemStatus>(API_ENDPOINTS.ADMIN.OVERVIEW_STATS);
   }
 }

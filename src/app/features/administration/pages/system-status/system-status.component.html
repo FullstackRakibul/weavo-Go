@@ -1,90 +1,132 @@
 <div class="flex flex-col h-full bg-background animate-in fade-in duration-300">
 
+  <!-- Error State -->
+  @if (hasError()) {
+    <div class="p-4 border-b border-border bg-destructive/5">
+      <div class="flex items-center gap-3 text-sm text-destructive">
+        <lucide-icon [img]="AlertCircleIcon" class="w-4 h-4 flex-shrink-0"></lucide-icon>
+        <span>{{ hasError() }}</span>
+        <button (click)="onRefresh()" class="ml-auto underline hover:no-underline text-xs font-medium">
+          Retry
+        </button>
+      </div>
+    </div>
+  }
+
   <!-- Metrics Bar -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-border border-b border-border shrink-0">
-    <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
-      <span class="text-3xl font-bold tracking-tight text-foreground">99.99%</span>
-      <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">Uptime</span>
-    </div>
-    <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
-      <span class="text-3xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">24ms</span>
-      <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">Avg Latency</span>
-    </div>
-    <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
-      <span class="text-3xl font-bold tracking-tight text-foreground">0</span>
-      <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">Incidents</span>
-    </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-border border-b border-border shrink-0">
+    @for (service of services(); track service.id; let last = $last) {
+      @if (last) {
+        <!-- Skip last item on mobile/tablet, show on desktop -->
+        <div class="hidden lg:flex bg-background p-6 flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
+          <span class="text-3xl font-bold tracking-tight text-foreground">{{ getOperationalCount() }}/{{ getTotalCount() }}</span>
+          <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">Services Operational</span>
+        </div>
+      }
+    }
+    <!-- Fallback for 4-column layout -->
+    @if (services().length > 0) {
+      <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
+        <span class="text-3xl font-bold tracking-tight text-foreground">{{ (services() | slice:0:1)[0]?.uptime || '—' }}</span>
+        <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">{{ (services() | slice:0:1)[0]?.name || 'Users' }}</span>
+      </div>
+      <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
+        <span class="text-3xl font-bold tracking-tight text-foreground">{{ (services() | slice:1:2)[0]?.uptime || '—' }}</span>
+        <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">{{ (services() | slice:1:2)[0]?.name || 'Roles' }}</span>
+      </div>
+      <div class="bg-background p-6 flex flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
+        <span class="text-3xl font-bold tracking-tight text-foreground">{{ (services() | slice:2:3)[0]?.uptime || '—' }}</span>
+        <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">{{ (services() | slice:2:3)[0]?.name || 'Audit' }}</span>
+      </div>
+      <div class="hidden sm:flex bg-background p-6 flex-col items-center justify-center text-center hover:bg-muted/5 transition-colors">
+        <span class="text-3xl font-bold tracking-tight text-foreground">{{ getOperationalCount() }}/{{ getTotalCount() }}</span>
+        <span class="text-xs uppercase font-semibold text-muted-foreground tracking-wider mt-1">Services</span>
+      </div>
+    }
   </div>
 
-  <!-- Scrollable Content -->
-  <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 max-w-5xl mx-auto w-full">
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="flex-1 flex flex-col items-center justify-center">
+      <lucide-icon [img]="LoaderIcon" class="w-8 h-8 text-muted-foreground animate-spin mb-4"></lucide-icon>
+      <p class="text-sm text-muted-foreground">Loading system status...</p>
+    </div>
+  } @else {
+    <!-- Scrollable Content -->
+    <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-8 max-w-5xl mx-auto w-full">
 
-    <!-- Services List -->
-    <div class="space-y-4">
-      <div class="flex items-center justify-between pb-2 border-b border-border/50">
-        <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <lucide-icon [img]="ActivityIcon" class="w-4 h-4"></lucide-icon>
-          Service Health
-        </h3>
-        <span class="text-xs text-muted-foreground bg-muted/50 px-2 py-1 rounded">Last updated: Just now</span>
-      </div>
+      <!-- Services List -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pb-2 border-b border-border/50">
+          <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+            <lucide-icon [img]="ActivityIcon" class="w-4 h-4"></lucide-icon>
+            Service Health
+          </h3>
+          <span class="text-xs text-muted-foreground bg-muted/50 px-2 py-1 rounded">Last updated: Just now</span>
+        </div>
 
-      <div class="divide-y divide-border border border-border rounded-lg overflow-hidden bg-card shadow-sm">
-        @for (service of services(); track service.id) {
-          <div class="flex items-center justify-between p-4 sm:p-5 hover:bg-muted/30 transition-colors group">
-            <div class="flex items-center gap-4">
-              <div class="p-2.5 rounded-lg bg-muted/50 text-muted-foreground group-hover:text-foreground transition-colors">
-                <lucide-icon [img]="getServiceIcon(service.iconType)" class="w-5 h-5"></lucide-icon>
-              </div>
-              <div>
-                <h4 class="text-sm font-medium text-foreground">{{ service.name }}</h4>
-                <div class="flex items-center gap-3 mt-1 text-xs text-muted-foreground font-mono opacity-80">
-                  <span class="flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/50"></span>
-                    {{ service.latency }}
-                  </span>
-                  <span class="text-border">|</span>
-                  <span>{{ service.uptime }}</span>
+        @if (services().length > 0) {
+          <div class="divide-y divide-border border border-border rounded-lg overflow-hidden bg-card shadow-sm">
+            @for (service of services(); track service.id) {
+              <div class="flex items-center justify-between p-4 sm:p-5 hover:bg-muted/30 transition-colors group">
+                <div class="flex items-center gap-4">
+                  <div class="p-2.5 rounded-lg bg-muted/50 text-muted-foreground group-hover:text-foreground transition-colors">
+                    <lucide-icon [img]="getServiceIcon(service.iconType)" class="w-5 h-5"></lucide-icon>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-medium text-foreground">{{ service.name }}</h4>
+                    <div class="flex items-center gap-3 mt-1 text-xs text-muted-foreground font-mono opacity-80">
+                      @if (service.latency !== '—') {
+                        <span class="flex items-center gap-1.5">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/50"></span>
+                          {{ service.latency }}
+                        </span>
+                        <span class="text-border">|</span>
+                      }
+                      <span>{{ service.uptime }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div [class]="'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ' + getStatusColor(service.status)">
+                  <lucide-icon [img]="getStatusIcon(service.status)" class="w-3.5 h-3.5"></lucide-icon>
+                  <span class="hidden sm:inline">{{ getStatusLabel(service.status) }}</span>
                 </div>
               </div>
-            </div>
-
-            <div [class]="'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border ' + getStatusColor(service.status)">
-              <lucide-icon [img]="getStatusIcon(service.status)" class="w-3.5 h-3.5"></lucide-icon>
-              <span class="hidden sm:inline">{{ getStatusLabel(service.status) }}</span>
-            </div>
+            }
           </div>
         }
       </div>
-    </div>
 
-    <!-- Incident History Stub -->
-    <div class="space-y-4">
-      <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2 pb-2 border-b border-border/50">
-        <lucide-icon [img]="HistoryIcon" class="w-4 h-4"></lucide-icon>
-        Recent Incidents
-      </h3>
-      <div class="flex flex-col items-center justify-center py-12 px-4 rounded-lg border border-dashed border-border bg-muted/5 text-center">
-        <div class="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-4 text-muted-foreground">
-          <lucide-icon [img]="CheckCircle2Icon" class="w-6 h-6"></lucide-icon>
+      <!-- Incident History Stub -->
+      <div class="space-y-4">
+        <h3 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2 pb-2 border-b border-border/50">
+          <lucide-icon [img]="HistoryIcon" class="w-4 h-4"></lucide-icon>
+          Recent Incidents
+        </h3>
+        <div class="flex flex-col items-center justify-center py-12 px-4 rounded-lg border border-dashed border-border bg-muted/5 text-center">
+          <div class="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-4 text-muted-foreground">
+            <lucide-icon [img]="CheckCircle2Icon" class="w-6 h-6"></lucide-icon>
+          </div>
+          <p class="text-base font-medium text-foreground">No incidents reported</p>
+          <p class="text-sm text-muted-foreground mt-1 max-w-sm">
+            All systems have been fully operational for the last 30 days. No outages or performance degradation detected.
+          </p>
         </div>
-        <p class="text-base font-medium text-foreground">No incidents reported</p>
-        <p class="text-sm text-muted-foreground mt-1 max-w-sm">
-          All systems have been fully operational for the last 30 days. No outages or performance degradation detected.
-        </p>
       </div>
     </div>
-  </div>
+  }
 
   <!-- Footer -->
   <div class="p-4 border-t border-border bg-muted/5 shrink-0 flex items-center justify-between text-xs text-muted-foreground">
     <div class="flex items-center gap-1.5">
       <lucide-icon [img]="InfoIcon" class="w-3.5 h-3.5"></lucide-icon>
-      <span>Refreshes automatically every 60s</span>
+      <span>Real-time monitoring active</span>
     </div>
     <div class="flex gap-4">
-      <span class="hover:text-foreground cursor-pointer">API Status</span>
-      <span class="hover:text-foreground cursor-pointer">Uptime History</span>
+      <button (click)="onRefresh()" class="hover:text-foreground cursor-pointer transition-colors">Refresh Now</button>
+      <span class="text-border">|</span>
+      <span>API v1</span>
     </div>
   </div>
 </div>

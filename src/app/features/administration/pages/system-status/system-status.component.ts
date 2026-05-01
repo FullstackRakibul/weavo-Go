@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, OnInit, OnDestroy } from '@
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule, Activity, CheckCircle2, AlertCircle, XCircle,
-  Clock, Server, Database, Globe, Shield, History, Info
+  Clock, Server, Database, Globe, Shield, History, Info, Loader
 } from 'lucide-angular';
 import { SystemStatusService } from './system-status.service';
 import { ServiceStatus, ServiceStatusType } from '../../models/administration.model';
@@ -21,6 +21,8 @@ export class SystemStatusComponent implements OnInit, OnDestroy {
   private readonly pageHeader = inject(PageHeaderService);
 
   readonly services = this.statusService.services;
+  readonly isLoading = this.statusService.isLoading;
+  readonly hasError = this.statusService.hasError;
 
   // Icons
   readonly ActivityIcon = Activity;
@@ -34,6 +36,7 @@ export class SystemStatusComponent implements OnInit, OnDestroy {
   readonly ShieldIcon = Shield;
   readonly HistoryIcon = History;
   readonly InfoIcon = Info;
+  readonly LoaderIcon = Loader;
 
   getOperationalCount(): number {
     return this.statusService.getOperationalCount();
@@ -41,6 +44,10 @@ export class SystemStatusComponent implements OnInit, OnDestroy {
 
   getTotalCount(): number {
     return this.statusService.getTotalCount();
+  }
+
+  onRefresh(): void {
+    this.statusService.refresh();
   }
 
   getServiceIcon(iconType: string): any {
@@ -90,11 +97,16 @@ export class SystemStatusComponent implements OnInit, OnDestroy {
         {
           label: 'Refresh',
           icon: this.HistoryIcon,
-          variant: 'ghost',
-          action: () => console.log('Refresh status'),
+          variant: 'destructive',
+          action: () => this.onRefresh(),
         }
       ],
-      badge: { label: 'All Systems Operational', variant: 'success' },
+      badge: {
+        label: this.getOperationalCount() === this.getTotalCount()
+          ? 'All Systems Operational'
+          : `${this.getOperationalCount()} of ${this.getTotalCount()} Operational`,
+        variant: this.getOperationalCount() === this.getTotalCount() ? 'success' : 'warning',
+      },
     });
   }
 

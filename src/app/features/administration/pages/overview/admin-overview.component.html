@@ -1,0 +1,75 @@
+<div class="flex flex-col h-full bg-background">
+  <!-- Error State -->
+  @if (hasError()) {
+    <div class="p-4 border-b border-border bg-destructive/5">
+      <div class="flex items-center gap-3 text-sm text-destructive">
+        <span>{{ hasError() }}</span>
+        <button (click)="onRefresh()" class="ml-auto underline hover:no-underline text-xs font-medium">
+          Retry
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="flex-1 flex flex-col items-center justify-center gap-3">
+      <lucide-icon [img]="LoaderIcon" class="w-8 h-8 text-muted-foreground animate-spin"></lucide-icon>
+      <p class="text-sm text-muted-foreground">Loading administration stats...</p>
+    </div>
+  } @else {
+    <!-- Main Content -->
+    <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+      <!-- Quick Stats Bar -->
+      <div class="space-y-4">
+        <h2 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Quick Stats</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          @for (stat of quickStats(); track stat.label) {
+            <div class="bg-card border border-border rounded-lg px-4 py-4 hover:border-primary/30 transition-colors">
+              <div class="text-2xl font-bold text-foreground">{{ stat.value }}</div>
+              <div class="text-xs text-muted-foreground mt-1">{{ stat.label }}</div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Feature Cards Grid -->
+      <div>
+        <h2 class="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Administration Features</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          @for (feature of features; track feature.id) {
+            <button
+              (click)="openFeature(feature)"
+              class="group text-left bg-card border border-border rounded-xl p-4 hover:border-primary/30 hover:shadow-md transition-all duration-200 cursor-pointer">
+              <!-- Icon + Title -->
+              <div class="flex items-start gap-3 mb-3">
+                <div [class]="'w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ' + feature.gradient">
+                  <lucide-icon [img]="feature.icon" [size]="20" class="text-white"></lucide-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <h3 class="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
+                    {{ feature.title }}
+                  </h3>
+                  <p class="text-xs text-muted-foreground mt-1 line-clamp-2">
+                    {{ feature.description }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Stat + Arrow -->
+              <div class="flex items-center justify-between pt-3 border-t border-border/50">
+                <div>
+                  <span class="text-lg font-bold text-foreground">{{ feature.stat }}</span>
+                  <span class="text-[10px] text-muted-foreground ml-1.5">{{ feature.statLabel }}</span>
+                </div>
+                <lucide-icon [img]="ArrowRightIcon" [size]="16"
+                  class="text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all">
+                </lucide-icon>
+              </div>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

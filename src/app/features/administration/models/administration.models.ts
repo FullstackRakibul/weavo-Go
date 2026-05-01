@@ -72,6 +72,35 @@ export interface ActiveSession {
   status: 'active' | 'idle';
 }
 
+/**
+ * Overview statistics from API
+ */
+export interface OverviewStats {
+  activeUsers: number;
+  totalUsers: number;
+  rolesCount: number;
+  auditEventsLast7Days: number;
+  activeSessionsCount: number;
+  systemUptime: string;
+}
+
+/**
+ * Service status display model
+ */
+export type ServiceStatusType = 'operational' | 'degraded' | 'down' | 'maintenance';
+
+export interface ServiceStatus {
+  id: string;
+  name: string;
+  status: ServiceStatusType;
+  latency: string;
+  uptime: string;
+  iconType: string;
+}
+
+/**
+ * Legacy system status (for backward compatibility)
+ */
 export interface SystemStatus {
   databaseStatus: 'online' | 'offline' | 'degraded';
   apiStatus: 'online' | 'offline' | 'degraded';
@@ -80,4 +109,39 @@ export interface SystemStatus {
   uptimePercentage: number;
   activeSessions: number;
   totalRequests: number;
+}
+
+/**
+ * System Status API response from /rbac/administration/system-status
+ */
+export interface SystemStatusResponse {
+  databaseHealthy: boolean;
+  cacheHealthy: boolean;
+  systemUptime: string;
+  activeUsers: number;
+  activeSessions: number;
+  totalRequests: number;
+  averageResponseTime: number;
+  lastHealthCheck: string;
+  additionalMetrics: {
+    DatabaseConnected: boolean;
+    CacheAvailable: boolean;
+    Timestamp: string;
+    Environment: string;
+  };
+}
+
+/**
+ * System Health for display
+ */
+export interface SystemHealth {
+  databaseHealthy: boolean;
+  cacheHealthy: boolean;
+  systemUptime: string;
+  activeUsers: number;
+  activeSessions: number;
+  totalRequests: number;
+  averageResponseTime: number;
+  lastHealthCheck: string;
+  environment: string;
 }
