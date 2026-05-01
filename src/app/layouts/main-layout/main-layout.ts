@@ -47,7 +47,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
         @if (sidebarPinned() && !isMobile() && !sidebarCollapsed()) {
           <button
             (click)="toggleSidebar()"
-            class="absolute top-3 -translate-y-1/2 -right-3.5 z-50
+            class="absolute top-4.5 -translate-y-1/2 -right-3 z-50
                    w-5 h-5 rounded-full bg-primary text-primary-foreground
                    flex items-center justify-center
                    shadow-md hover:shadow-lg hover:scale-110
@@ -62,7 +62,7 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
         @if (sidebarPinned() && !isMobile() && sidebarCollapsed()) {
           <button
             (click)="sidebarCollapsed.set(false)"
-            class="absolute top-3 -translate-y-1/2 -right-3.5 z-50
+            class="absolute top-4.5 -translate-y-1/2 -right-3 z-50
                    w-5 h-5 rounded-full bg-primary text-primary-foreground
                    flex items-center justify-center
                    shadow-md hover:shadow-lg hover:scale-110
@@ -218,6 +218,17 @@ export class MainLayoutComponent {
     });
   }
 
+  // getSidebarClass(): string {
+  //   if (this.isMobile()) {
+  //     // Mobile: fixed full-screen overlay, hidden when collapsed
+  //     return this.sidebarCollapsed()
+  //       ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full pointer-events-none'
+  //       : 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out translate-x-0';
+  //   }
+  //   // Desktop: static in flex flow, relative for toggle button positioning
+  //   return 'relative';
+  // }
+
   getSidebarClass(): string {
     if (this.isMobile()) {
       // Mobile: fixed full-screen overlay, hidden when collapsed
@@ -225,8 +236,9 @@ export class MainLayoutComponent {
         ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full pointer-events-none'
         : 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out translate-x-0';
     }
-    // Desktop: static in flex flow, relative for toggle button positioning
-    return 'relative';
+
+    // Desktop: Elevate the z-index to [60] so the toggle button sits ABOVE the header (z-50)
+    return 'relative z-[60] shrink-0';
   }
 
   toggleSidebar(): void {
