@@ -16,7 +16,7 @@ export const ADMINISTRATION_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'overview', pathMatch: 'full' },
       {
-        path: 'overview-stats',
+        path: 'stats',
         loadComponent: () =>
           import('./pages/overview/admin-overview.component').then(m => m.AdminOverviewComponent)
       },
