@@ -18,95 +18,95 @@ import { ThemeService } from '../../../core/services/theme.service';
   imports: [LucideAngularModule, FormsModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="chrome-tab-bar flex items-end select-none relative overflow-visible w-full"
+    <div class="flex items-end select-none relative overflow-visible w-full"
          [class]="transparent() ? 'bg-transparent' : 'bg-muted'"
-         [style.height.px]="32">
+         [style.height.px]="30">
 
       <!-- Overflow dropdown (left side, Chrome-style) -->
-      @if (hasOverflow()) {
-        <div class="relative shrink-0 flex items-center h-full z-30">
-          <button
-            (click)="showDropdown.set(!showDropdown())"
-            [class]="'relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer mx-1.5 ' +
-              (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15')"
-            title="Show all tabs">
-            <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
-          </button>
+      <div class="relative shrink-0 flex items-center h-full z-30">
+        <button
+          (click)="showDropdown.set(!showDropdown())"
+          [class]="'relative w-6 h-6 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer mx-1.5 ' +
+            (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15')"
+          title="Show all tabs">
+          <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
+        </button>
 
-          @if (showDropdown()) {
-            <div class="fixed inset-0 z-40" (click)="showDropdown.set(false); showCloseAllConfirm.set(false)"></div>
-            <div class="absolute left-0 top-full mt-0.5 w-72 bg-popover border border-border rounded-md shadow-2xl z-50 overflow-hidden chrome-dropdown">
-              <!-- Search header -->
-              <div class="px-3 py-2.5 border-b border-border flex items-center gap-2.5">
-                <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground shrink-0"></lucide-icon>
-                <input
-                  [ngModel]="searchQuery()"
-                  (ngModelChange)="searchQuery.set($event)"
-                  placeholder="Search Tabs"
-                  class="flex-1 bg-transparent text-xs outline-none text-foreground placeholder:text-muted-foreground/50" />
-                @if (tabs().length > 1) {
-                  <button
-                    (click)="showCloseAllConfirm.set(true)"
-                    class="p-1 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0 cursor-pointer"
-                    title="Close All">
-                    <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
-                  </button>
-                }
-              </div>
-
-              <!-- Close All Confirmation -->
-              @if (showCloseAllConfirm()) {
-                <div class="px-3 py-2.5 border-b border-destructive/20 bg-destructive/5 flex items-center gap-2 chrome-dropdown">
-                  <span class="flex-1 text-xs text-destructive font-medium">Close all {{ tabs().length }} tabs?</span>
-                  <button
-                    (click)="confirmCloseAllTabs()"
-                    class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-destructive text-white hover:bg-destructive/90 transition-colors cursor-pointer">
-                    Close All
-                  </button>
-                  <button
-                    (click)="showCloseAllConfirm.set(false)"
-                    class="px-2.5 py-1 text-[11px] font-medium rounded-md bg-foreground/5 text-muted-foreground hover:bg-foreground/10 transition-colors cursor-pointer">
-                    Cancel
-                  </button>
-                </div>
+        @if (showDropdown()) {
+          <div class="fixed inset-0 z-40" (click)="showDropdown.set(false); showCloseAllConfirm.set(false)"></div>
+          <div class="absolute left-0 top-full mt-0.5 w-72 bg-popover border border-border rounded-md shadow-2xl z-50 overflow-hidden chrome-dropdown">
+            <!-- Search header -->
+            <div class="px-3 py-2.5 border-b border-border flex items-center gap-2.5">
+              <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground shrink-0"></lucide-icon>
+              <input
+                [ngModel]="searchQuery()"
+                (ngModelChange)="searchQuery.set($event)"
+                placeholder="Search Tabs"
+                class="flex-1 bg-transparent text-xs outline-none text-foreground placeholder:text-muted-foreground/50" />
+              @if (tabs().length > 1) {
+                <button
+                  (click)="showCloseAllConfirm.set(true)"
+                  class="p-1 rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors shrink-0 cursor-pointer"
+                  title="Close All">
+                  <lucide-icon [img]="XIcon" [size]="12"></lucide-icon>
+                </button>
               }
-
-              <!-- Open Tabs section -->
-              <div class="px-3 pt-2.5 pb-1">
-                <span class="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Open Tabs</span>
-              </div>
-              <div class="max-h-80 overflow-y-auto pb-1">
-                @for (tab of dropdownTabs(); track tab.id) {
-                  <button
-                    (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
-                    [class]="'w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer group/item ' +
-                      (tab.id === activeTabId()
-                        ? 'bg-foreground/8 text-foreground'
-                        : 'hover:bg-foreground/5 text-muted-foreground hover:text-foreground')">
-                    <div [class]="'w-6 h-6 rounded-md flex items-center justify-center shrink-0 ' +
-                      (tab.id === activeTabId() ? 'bg-primary/15 text-primary' : 'bg-foreground/5 text-muted-foreground')">
-                      <lucide-icon [img]="getTabIcon(tab)" [size]="13"></lucide-icon>
-                    </div>
-                    <div class="flex-1 min-w-0 text-left">
-                      <div class="truncate font-medium leading-tight">{{ tab.title }}</div>
-                    </div>
-                    @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
-                      <button
-                        (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-                        class="w-5 h-5 flex items-center justify-center rounded-md opacity-0 group-hover/item:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all cursor-pointer shrink-0">
-                        <lucide-icon [img]="XIcon" [size]="11"></lucide-icon>
-                      </button>
-                    }
-                  </button>
-                }
-                @if (dropdownTabs().length === 0) {
-                  <div class="px-3 py-6 text-center text-xs text-muted-foreground/60">No tabs found</div>
-                }
-              </div>
             </div>
-          }
-        </div>
-      }
+
+            <!-- Close All Confirmation -->
+            @if (showCloseAllConfirm()) {
+              <div class="px-3 py-2.5 border-b border-destructive/20 bg-destructive/5 flex items-center gap-2 chrome-dropdown">
+                <span class="flex-1 text-xs text-destructive font-medium">Close all {{ tabs().length }} tabs?</span>
+                <button
+                  (click)="confirmCloseAllTabs()"
+                  class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-destructive text-white hover:bg-destructive/90 transition-colors cursor-pointer">
+                  Close All
+                </button>
+                <button
+                  (click)="showCloseAllConfirm.set(false)"
+                  class="px-2.5 py-1 text-[11px] font-medium rounded-md bg-foreground/5 text-muted-foreground hover:bg-foreground/10 transition-colors cursor-pointer">
+                  Cancel
+                </button>
+              </div>
+            }
+
+            <!-- Open Tabs section -->
+            <div class="px-3 pt-2.5 pb-1">
+              <span class="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Open Tabs</span>
+            </div>
+            <div class="max-h-80 overflow-y-auto pb-1">
+              @for (tab of dropdownTabs(); track tab.id) {
+                <button
+                  (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
+                  [class]="'w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer group/item ' +
+                    (tab.id === activeTabId()
+                      ? 'bg-foreground/8 text-foreground'
+                      : 'hover:bg-foreground/5 text-muted-foreground hover:text-foreground')">
+                  <div [class]="'w-6 h-6 rounded-md flex items-center justify-center shrink-0 ' +
+                    (tab.id === activeTabId() ? 'bg-primary/15 text-primary' : 'bg-foreground/5 text-muted-foreground')">
+                    <lucide-icon [img]="getTabIcon(tab)" [size]="13"></lucide-icon>
+                  </div>
+                  <div class="flex-1 min-w-0 text-left">
+                    <div class="truncate font-medium leading-tight">{{ tab.title }}</div>
+                  </div>
+                  @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+                    <button
+                      (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                      class="w-5 h-5 flex items-center justify-center rounded-md opacity-0 group-hover/item:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all cursor-pointer shrink-0">
+                      <lucide-icon [img]="XIcon" [size]="11"></lucide-icon>
+                    </button>
+                  }
+                </button>
+              }
+              @if (dropdownTabs().length === 0) {
+                <div class="px-3 py-6 text-center text-xs text-muted-foreground/60">No tabs found</div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <!-- @if (hasOverflow()) {
+      } -->
 
       <!-- Left scroll fade -->
       @if (canScrollLeft()) {
@@ -137,11 +137,13 @@ import { ThemeService } from '../../../core/services/theme.service';
               <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
               <span class="flex-1 min-w-0 truncate text-[11px] leading-none">{{ tab.title }}</span>
 
-              <button
-                (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
-                class="ml-auto w-4 h-4 flex items-center justify-center rounded-full hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
-                <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
-              </button>
+              @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+                <button
+                  (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                  class="ml-auto w-4 h-4 flex items-center justify-center rounded-full hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
+                  <lucide-icon [img]="XIcon" [size]="10"></lucide-icon>
+                </button>
+              }
             </div>
 
             
@@ -259,7 +261,7 @@ export class TabBarComponent implements AfterViewChecked {
   // State
   readonly canScrollLeft = signal(false);
   readonly canScrollRight = signal(false);
-  readonly hasOverflow = signal(false);
+  // readonly hasOverflow = signal(false);
   readonly showDropdown = signal(false);
   readonly searchQuery = signal('');
   readonly showCloseAllConfirm = signal(false);
@@ -347,7 +349,7 @@ export class TabBarComponent implements AfterViewChecked {
     this.hoverTimer = setTimeout(() => {
       const rect = target.getBoundingClientRect();
       // Center horizontally under the tab, position below it
-      const x = rect.left + rect.width / 2 - 128; // 128 = half of w-64 (256px)
+      const x = rect.left + rect.width / 2 - 75;
       const y = rect.bottom + 6;
       this.previewPos.set({ x, y });
       this.hoveredTab.set(tab);
@@ -378,6 +380,6 @@ export class TabBarComponent implements AfterViewChecked {
     if (!el) return;
     this.canScrollLeft.set(el.scrollLeft > 2);
     this.canScrollRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-    this.hasOverflow.set(el.scrollWidth > el.clientWidth);
+    // this.hasOverflow.set(el.scrollWidth > el.clientWidth);
   }
 }

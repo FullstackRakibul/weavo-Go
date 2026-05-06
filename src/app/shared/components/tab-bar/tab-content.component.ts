@@ -28,7 +28,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
     @if (activeTab()) {
       <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-12 md:pb-0">
         <!-- Page Header Section -->
-        <div class="px-2 py-1 border-b border-border bg-background/95 shrink-0">
+        <div class="px-2 py-1 bg-background/95 shrink-0">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-4">
               <h1 class="text-lg font-semibold tracking-tight text-foreground">
@@ -82,7 +82,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
         </div>
 
         <!-- Breadcrumbs Section -->
-        <div class="px-2 py-1 bg-background/50 shrink-0">
+        <div class="px-2 py-1 bg-background/50 border-b border-border  shrink-0">
           <div class="flex items-center gap-1.5 text-xs flex-wrap">
             <!-- WeavoGo Root -->
             <div class="flex items-center gap-1.5 text-muted-foreground">
