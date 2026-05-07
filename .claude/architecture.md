@@ -1,65 +1,49 @@
 # WeavoGo Architecture Map
 
-> Complete module registry, navigation trees, and data flow documentation.
+> Runtime data flow, service dependencies, navigation trees, and API endpoint map.
 
 ---
 
 ## Module Registry (15 Modules)
 
-| # | Module ID           | Label              | Route Path           | Status      | Gradient            |
-|---|---------------------|--------------------|----------------------|-------------|---------------------|
-| 1 | `hcm`               | HCM                | `/hcm`               | ✅ Routes    | blue-500→700        |
-| 2 | `merchandising`     | Merchandising      | `/merchandising`     | ✅ Routes    | purple-500→700      |
-| 3 | `sample_development`| Sample Development | `/sample_development`| ⏳ Scaffold  | pink-500→700        |
-| 4 | `production`        | Production         | `/production`        | ⏳ Scaffold  | orange-500→700      |
-| 5 | `inventory`         | Inventory          | `/inventory`         | ⏳ Scaffold  | emerald-500→700     |
-| 6 | `supply_chain`      | Supply Chain       | `/supply_chain`      | ⏳ Scaffold  | cyan-500→700        |
-| 7 | `quality`           | Quality            | `/quality`           | ⏳ Scaffold  | red-500→700         |
-| 8 | `finance`           | Finance            | `/finance`           | ⏳ Scaffold  | green-500→700       |
-| 9 | `ie`                | IE                 | `/ie`                | ⏳ Scaffold  | amber-500→700       |
-|10 | `sales`             | Commercial         | `/sales`             | ⏳ Scaffold  | indigo-500→700      |
-|11 | `compliance`        | Compliance         | `/compliance`        | ⏳ Scaffold  | teal-500→700        |
-|12 | `administration`    | Admin              | `/administration`    | ✅ Routes    | slate-500→700       |
-|13 | `mis`               | MIS                | `/mis`               | ⏳ Scaffold  | violet-500→700      |
-|14 | `projects`          | Projects           | `/projects`          | ⏳ Scaffold  | rose-500→700        |
-|15 | `office_docs`       | Office Docs        | `/office_docs`       | ⏳ Scaffold  | sky-500→700         |
-
-**Legend**: ✅ Routes = Has implemented route file | ⏳ Scaffold = Has folder, uses placeholder page
+| # | Module ID | Label | Route | Status | Gradient |
+|---|-----------|-------|-------|--------|----------|
+| 1 | `hcm` | HCM | `/hcm` | ✅ Implemented | blue-500→700 |
+| 2 | `merchandising` | Merchandising | `/merchandising` | ✅ Implemented | purple-500→700 |
+| 3 | `sample_development` | Sample Dev | `/sample_development` | ⏳ Placeholder | pink-500→700 |
+| 4 | `production` | Production | `/production` | ⏳ Placeholder | orange-500→700 |
+| 5 | `inventory` | Inventory | `/inventory` | ⏳ Placeholder | emerald-500→700 |
+| 6 | `supply_chain` | Supply Chain | `/supply_chain` | ⏳ Placeholder | cyan-500→700 |
+| 7 | `quality` | Quality | `/quality` | ⏳ Placeholder | red-500→700 |
+| 8 | `finance` | Finance | `/finance` | ⏳ Placeholder | green-500→700 |
+| 9 | `ie` | IE | `/ie` | ⏳ Placeholder | amber-500→700 |
+| 10 | `sales` | Commercial | `/sales` | ⏳ Placeholder | indigo-500→700 |
+| 11 | `compliance` | Compliance | `/compliance` | ⏳ Placeholder | teal-500→700 |
+| 12 | `administration` | Admin | `/administration` | ✅ Implemented | slate-500→700 |
+| 13 | `mis` | MIS | `/mis` | ⏳ Placeholder | violet-500→700 |
+| 14 | `projects` | Projects | `/projects` | ⏳ Placeholder | rose-500→700 |
+| 15 | `office_docs` | Office Docs | `/office_docs` | ⏳ Placeholder | sky-500→700 |
 
 ---
 
-## Data Flow Architecture
+## Data Flow
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                       index.html                             │
-│                     ┌───────────┐                            │
-│                     │  app-root │                            │
-│                     └─────┬─────┘                            │
-│                           │                                  │
-│                    ┌──────┴──────┐                           │
-│                    │ AppComponent│                            │
-│                    │ <router-outlet>                          │
-│                    └──────┬──────┘                            │
-│                           │                                  │
-│              ┌────────────┴────────────┐                     │
-│              │                         │                     │
-│      ┌───────┴────────┐      ┌────────┴────────┐           │
-│      │ LoginComponent │      │MainLayoutComponent│          │
-│      │  (no auth)     │      │  (AuthGuard)     │           │
-│      └────────────────┘      └────────┬────────┘           │
-│                                       │                     │
-│          ┌──────────┬────────┬────────┼────────┐           │
-│          │          │        │        │        │           │
-│     ┌────┴───┐ ┌───┴───┐ ┌──┴──┐ ┌──┴──┐ ┌──┴──┐       │
-│     │Sidebar │ │Header │ │TabBar│ │TabContent│ │Footer│  │
-│     └────┬───┘ └───┬───┘ └──┬──┘ └──┬──┘ └─────┘       │
-│          │         │        │       │                     │
-│    ModuleRegistry  TabService      router-outlet          │
-│    Service         ThemeService    (lazy features)        │
-│                    AuthService                            │
-│                    ResponsiveService                      │
-└─────────────────────────────────────────────────────────────┘
+index.html → AppComponent (<router-outlet>)
+                    │
+       ┌────────────┴────────────┐
+       │                         │
+ LoginComponent          MainLayoutComponent
+  (no auth)                (AuthGuard)
+                                │
+          ┌──────────┬──────────┼──────────┬──────────┐
+          │          │          │          │          │
+       Sidebar    Header    TabBar   TabContent    Footer
+          │          │          │          │
+     Registry    TabService  TabService  <router-outlet>
+     Service     ThemeService            (lazy features)
+                 AuthService
+                 ResponsiveService
 ```
 
 ---
@@ -67,28 +51,35 @@
 ## Service Dependency Graph
 
 ```
-ModuleRegistryService (root singleton)
-├── Reads: MODULES, moduleNavigation (from sidebar.constants.ts)
+ModuleRegistryService (root singleton) — CENTRAL SSoT
+├── Data: MODULES + moduleNavigation (from sidebar.constants.ts)
 ├── Syncs: Router URL → activeModuleId signal
-├── Consumers: Sidebar, Header, TabBar, ModuleLauncher
-└── Provides: modules, activeModule, activeNav, searchablePages
+├── Provides: modules, activeModule, activeNav, enabledModules, searchablePages
+├── Methods: setActiveModule, getModuleById, getModuleGradient, isModuleImplemented
+└── Consumers: Sidebar, Header, TabBar, TabContent, ModuleLauncher, GlobalSearch
 
 TabService
 ├── Depends on: Router, ModuleRegistryService
 ├── Syncs: Router NavigationEnd → active tab
-├── Manages: tab array, activeTabId
-└── Consumers: MainLayout, TabBar, TabContent
+├── Manages: tab array, activeTabId, persistence (localStorage)
+├── Methods: openTab, closeTab, closeAllTabs, closeTabsToRight, setActiveTab
+└── Consumers: MainLayout, TabBar, TabContent, Sidebar, Header
 
 ThemeService
 ├── Manages: mode (light/dark/system), color, radius, font
 ├── Applies: CSS variables + .dark class on <html>
-└── Consumers: MainLayout, Header (theme toggle)
+└── Consumers: MainLayout, Header (theme toggle), ProfilePanel
 
 AuthService
-├── Manages: JWT token lifecycle, user profile
-├── Uses: HttpService, JwtUtils
+├── Manages: JWT token lifecycle, user profile, password operations
+├── Uses: HttpService, JwtUtils, TabService (clear state on logout)
 ├── Storage: localStorage (weavo_auth_token, weavo_user, weavo_token_expiry)
 └── Consumers: AuthGuard, authInterceptor, LoginComponent, ProfilePanel
+
+PageHeaderService
+├── Provides: title, description, buttons, badge signals
+├── Methods: setHeader(), clearHeader()
+└── Consumers: Page components (set on init), TabContentComponent (renders)
 
 ResponsiveService
 ├── Uses: @angular/cdk BreakpointObserver
@@ -100,10 +91,6 @@ HttpService
 ├── Features: typed responses, retry, timeout, error mapping
 ├── Base URL: environment.apiUrl
 └── Consumers: All feature services, AuthService
-
-PageHeaderService
-├── Provides: title, description, breadcrumb, buttons signals
-└── Consumers: Page components (set header on init), header UI
 ```
 
 ---
@@ -141,6 +128,18 @@ PageHeaderService
     └── Packing BOM
 ```
 
+### Administration
+```
+├── Overview (System Status)
+├── User Management
+│   ├── User Accounts
+│   └── Roles & Permissions
+└── System Settings
+    ├── Global Configuration
+    ├── Audit Logs
+    └── Backup & Restore
+```
+
 ### Production
 ```
 ├── Overview & Features
@@ -152,6 +151,19 @@ PageHeaderService
     ├── Cutting
     ├── Sewing
     └── Finishing
+```
+
+### Inventory
+```
+├── Overview & Features
+├── Stock Management
+│   ├── Fabric Store
+│   ├── Trims Store
+│   └── Finished Goods
+└── Stock Movements
+    ├── Goods Receipt
+    ├── Issues
+    └── Transfers
 ```
 
 ### Quality
@@ -166,7 +178,71 @@ PageHeaderService
     └── Defect Tracking
 ```
 
-*(Full trees for all 15 modules defined in `sidebar.constants.ts`)*
+### Finance
+```
+├── Overview & Features
+├── General Ledger
+│   ├── Chart of Accounts
+│   ├── Journal Entries
+│   └── Trial Balance
+├── Accounts Payable
+│   ├── Vendor Bills
+│   └── Payments
+└── Accounts Receivable
+    ├── Invoicing
+    └── Collections
+```
+
+### IE
+```
+├── Overview & Features
+├── Time Study
+│   ├── SAM Analysis
+│   ├── Method Study
+│   └── Line Balancing
+└── Efficiency Tracking
+    ├── Daily Efficiency
+    └── Operator Skills
+```
+
+### Commercial
+```
+├── Overview & Features
+├── Export Documentation
+│   ├── LC Management
+│   ├── Commercial Invoice
+│   └── Packing List
+└── Shipping
+    ├── Booking
+    ├── Bill of Lading
+    └── Shipment Tracking
+```
+
+### Compliance
+```
+├── Overview & Features
+├── Social Compliance
+│   ├── Audit Schedule
+│   ├── CAP Management
+│   └── Certifications
+└── Technical Compliance
+    ├── Building Safety
+    └── Environmental
+```
+
+### MIS
+```
+├── Overview & Features
+├── Executive Dashboards
+│   ├── KPI Dashboard
+│   ├── Production Dashboard
+│   └── Finance Dashboard
+└── Reports
+    ├── Custom Reports
+    └── Export Reports
+```
+
+*(Full navigation trees defined in `sidebar.constants.ts`)*
 
 ---
 
@@ -212,29 +288,24 @@ PageHeaderService
   ├── GET           /work-progress
   ├── GET/POST      /lines
   ├── GET/PUT       /lines/:id
-  ├── GET/POST      /bundles
-  ├── GET           /operators
-  └── GET           /operators/:id/efficiency
+  └── GET           /operators
 
 /inventory
   ├── GET/POST      /stock
   ├── GET/PUT       /stock/:id
   ├── GET/POST      /material-requests
-  ├── GET/PUT       /material-requests/:id
   ├── POST          /receiving
   ├── POST          /transfers
   └── POST          /adjustments
 
 /quality
   ├── GET/POST      /inspections
-  ├── GET/PUT       /inspections/:id
   ├── GET           /defects
   ├── GET           /audit-reports
   └── GET/POST      /corrective-actions
 
 /merchandising
   ├── GET/POST      /buyer-orders
-  ├── GET/PUT       /buyer-orders/:id
   ├── GET/POST      /costing
   ├── GET/POST      /tna
   └── GET/POST      /bom
@@ -242,6 +313,5 @@ PageHeaderService
 /reports
   ├── POST          /generate
   ├── POST          /export
-  ├── GET/POST      /scheduled
-  └── GET/POST      /custom
+  └── GET/POST      /scheduled
 ```
