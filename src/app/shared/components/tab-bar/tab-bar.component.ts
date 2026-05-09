@@ -6,7 +6,9 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule, LucideIconData,
-  Home, X, ChevronLeft, ChevronRight, ChevronsDown, Search, FileText
+  Home, X, ChevronLeft, ChevronRight, ChevronsDown, Search, FileText,
+  ArrowBigLeftDash,
+  ArrowBigDownDash
 } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
@@ -26,10 +28,10 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div class="relative shrink-0 flex items-center h-full z-30">
         <button
           (click)="showDropdown.set(!showDropdown())"
-          [class]="'relative w-6 h-6 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer mx-1.5 ' +
-            (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15')"
+          [class]="'relative w-6 h-6 flex items-center justify-center rounded-md border transition-all duration-150 cursor-pointer mx-1.5 ' +
+            (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-background hover:bg-foreground hover:border-foreground')"
           title="Show all tabs">
-          <lucide-icon [img]="ChevronsDownIcon" [size]="14"></lucide-icon>
+          <lucide-icon [img]="ArrowBigDownDash" [size]="14"></lucide-icon>
         </button>
 
         @if (showDropdown()) {
@@ -287,7 +289,7 @@ export class TabBarComponent implements AfterViewChecked {
   readonly XIcon: LucideIconData = X;
   readonly ChevronLeftIcon: LucideIconData = ChevronLeft;
   readonly ChevronRightIcon: LucideIconData = ChevronRight;
-  readonly ChevronsDownIcon: LucideIconData = ChevronsDown;
+  readonly ArrowBigDownDash: LucideIconData = ArrowBigDownDash;
   readonly SearchIcon: LucideIconData = Search;
   readonly FileTextIcon: LucideIconData = FileText;
 
