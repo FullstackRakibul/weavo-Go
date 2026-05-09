@@ -10,7 +10,7 @@ Create under `src/app/features/<module>/pages/<page-name>/`:
 
 **`<page-name>.component.ts`**
 ```typescript
-import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { LucideAngularModule, <Icons> } from 'lucide-angular';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 
@@ -22,7 +22,7 @@ import { PageHeaderService } from '../../../../core/services/page-header.service
   styleUrl: './<page-name>.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class <PageName>Component implements OnInit {
+export class <PageName>Component implements OnInit, OnDestroy {
   private readonly pageHeader = inject(PageHeaderService);
 
   // Icons
@@ -36,8 +36,12 @@ export class <PageName>Component implements OnInit {
     this.pageHeader.setHeader({
       title: '<Page Title>',
       description: '<Description>',
-      breadcrumb: ['<Module>', '<Page>'],
+      buttons: [],
     });
+  }
+
+  ngOnDestroy(): void {
+    this.pageHeader.clearHeader(); // ALWAYS clear on destroy
   }
 }
 ```
