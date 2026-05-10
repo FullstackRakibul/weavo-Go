@@ -1,7 +1,7 @@
 <aside
   [class]="
-    'border-r bg-background border-border h-full flex flex-col shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out will-change-[width] ' +
-    (collapsed ? 'w-0 border-none' : isMobile ? 'w-full border-none' : 'w-64 border-r')
+    'border-r bg-muted border-border h-full flex flex-col shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out will-change-[width] ' +
+    (collapsed ? 'w-0 border-none' : isMobile ? 'w-full border-none' : 'w-63 border-r')
   "
 >
   <div [class]="(isMobile ? 'w-full' : 'w-64') + ' flex flex-col h-full'">
@@ -15,11 +15,11 @@
       (onDragOver)="handleDragOver($event.event, $event.index)" (onDrop)="handleDrop($event.event, $event.targetIndex)" />
 
     <!-- ═══════════ Active Module Selector ═══════════ -->
-    <div id="active-module-div" class="shrink-0  mt-2 mx-3 relative z-20">
+    <div id="active-module-div" class="shrink-0  mt-2 mx-2 relative z-20">
       <button
         (click)="toggleModuleMenu()"
         [class]="
-          'w-full flex items-center gap-3 p-2 rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
+          'w-full flex items-center gap-3 p-1 rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
           (isModuleMenuOpen()
             ? 'bg-muted/60 border-border shadow-lg'
             : (activeModule
@@ -30,7 +30,7 @@
         <!-- Module Icon -->
         <div
           [class]="
-            'w-8 h-8 rounded-md flex items-center justify-center shrink-0 transition-all duration-200 ' +
+            'w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-all duration-200 ' +
             (activeModule
               ? 'bg-foreground/8 text-foreground'
               : 'bg-destructive/10 text-destructive animate-pulse')

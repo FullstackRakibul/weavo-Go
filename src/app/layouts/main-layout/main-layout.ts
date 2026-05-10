@@ -13,7 +13,7 @@ import { ModuleId } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
 import { TabContentComponent } from "../../shared/components/tab-bar/tab-content.component";
 import { AuthService } from '../../core/auth/services/auth.service';
-import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
+import { LucideAngularModule, ChevronLeft, ChevronRight, BetweenHorizontalEnd, BetweenHorizontalStart, ArrowRightToLine, ArrowLeftToLine } from 'lucide-angular';
 
 @Component({
   selector: 'app-main-layout',
@@ -48,26 +48,26 @@ import { LucideAngularModule, ChevronLeft, ChevronRight } from 'lucide-angular';
           <button
             (click)="toggleSidebar()"
             class="absolute top-4.5 -translate-y-1/2 -right-3 z-50
-                   w-5 h-5 rounded-full bg-primary text-primary-foreground
+                   w-5 h-5 rounded-full
                    flex items-center justify-center
-                   shadow-md hover:shadow-lg hover:scale-110
-                   transition-all duration-200 cursor-pointer
-                   border-2 border-background "
+                   shadow-md hover:shadow-lg
+                   transition-all bg-primary text-primary-foreground  duration-200 cursor-pointer
+                    border-primary "
             title="Collapse Sidebar"
           >
-            <lucide-icon [img]="ChevronLeftIcon" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
+            <lucide-icon [img]="BetweenHorizontalStart" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
           </button>
         }
 
         @if (sidebarPinned() && !isMobile() && sidebarCollapsed()) {
           <button
             (click)="sidebarCollapsed.set(false)"
-            class="absolute top-4.5 -translate-y-1/2 -right-3 z-50
-                   w-5 h-5 rounded-full bg-primary text-primary-foreground
+            class="absolute top-4.5 -translate-y-1/2 -right-4 z-50
+                   w-6 h-6 rounded-full
                    flex items-center justify-center
                    shadow-md hover:shadow-lg hover:scale-110
                    transition-all duration-200 cursor-pointer
-                   border-2 border-background"
+                   border-2 border-background bg-primary text-primary-foreground"
             title="Expand Sidebar"
           >
             <lucide-icon [img]="ChevronRightIcon"  class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
@@ -159,8 +159,8 @@ export class MainLayoutComponent {
   private readonly responsiveService = inject(ResponsiveService);
 
   // Icons
-  readonly ChevronLeftIcon = ChevronLeft;
-  readonly ChevronRightIcon = ChevronRight;
+  readonly BetweenHorizontalStart = ArrowLeftToLine;
+  readonly ChevronRightIcon = ArrowRightToLine;
 
   // State
   readonly sidebarCollapsed = signal(false);

@@ -133,11 +133,11 @@ import { ThemeService } from '../../../core/services/theme.service';
             (mouseenter)="onTabHover(tab, $event)"
             (mouseleave)="onTabLeave()"
             [class]="getTabClass(tab)">
-            
+
 
             <div class="flex items-center gap-1.5 px-2.5 h-full w-full min-w-0">
               <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
-              <span class="flex-1 min-w-0 truncate text-[11px] leading-none">{{ tab.title }}</span>
+              <span class="flex-1 min-w-0 text-start truncate text-[11px] leading-none">{{ tab.title }}</span>
 
               @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
                 <button
@@ -148,9 +148,9 @@ import { ThemeService } from '../../../core/services/theme.service';
               }
             </div>
 
-            
+
             <!-- Separator between inactive tabs -->
-             @if (tab.id !== 'tab-home' && i !== 0 ) {
+             @if (activeTabId() !== 'tab-home' && i < tabs().length - 1) {
             <div class="absolute -left-1.25 top-[30%] bottom-[30%] w-px bg-foreground/50"></div>
              }
 

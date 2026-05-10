@@ -23,8 +23,8 @@ import { Router, NavigationEnd, Event as RouterEvent, Routes } from '@angular/ro
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Module, ModuleId, NavItem } from '../models/module.model';
-import { MODULES, moduleNavigation } from '../../shared/components/sidebar/sidebar.constants';
-
+import { MODULES } from '../../shared/components/sidebar/sidebar.constants';
+import { moduleNavigation } from '../models/module.models.NavigationItem';
 // ── Static Import Map (for build-time resolution) ────────────────
 // Every module with an implemented route file must be listed here.
 // Modules not listed will show a placeholder "Under Development" page.
