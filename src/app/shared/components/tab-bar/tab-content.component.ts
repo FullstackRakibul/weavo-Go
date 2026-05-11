@@ -34,48 +34,116 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
   template: `
     @if (activeTab()) {
       <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-12 md:pb-0">
-        <!-- Page Header Section -->
-        <div class="px-2 py-1 bg-background/95 shrink-0">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center  gap-4">
-              <h1 class="text-lg font-semibold tracking-tight text-foreground">
-                {{ activeTab()?.title }}
-              </h1>
-
-              @if (activeTab()?.description) {
-                <span class="text-sm text-muted-foreground/60 font-medium">—</span>
-                <p class="text-xs text-muted-foreground max-w-md">{{ activeTab()?.description }}</p>
-              }
-
-              <!-- Status badge from PageHeaderService -->
-              @if (pageHeader.badge()) {
-                <div [class]="getBadgeClass(pageHeader.badge()!.variant)">
-                  <span
-                    class="w-1.5 h-1.5 rounded-full animate-pulse"
-                    [class]="getBadgeDotClass(pageHeader.badge()!.variant)"
-                  ></span>
-                  <span class="text-[10px] font-medium uppercase tracking-wider">
-                    {{ pageHeader.badge()!.label }}
-                  </span>
+        <div class="w-full flex flex-row gap-4 justify-between">
+          <div class="w-1/2 px-2 py-1 bg-background/95 shrink-0">            
+            <!-- Page Header Section -->
+            <div class="px-2 py-1 bg-background/95 shrink-0">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center  gap-4">
+                  <h1 class="text-lg font-semibold tracking-tight text-foreground">
+                    {{ activeTab()?.title }}
+                  </h1>
+    
+                  @if (activeTab()?.description) {
+                    <span class="text-sm text-muted-foreground/60 font-medium">—</span>
+                    <p class="text-xs text-muted-foreground max-w-md">{{ activeTab()?.description }}</p>
+                  }
+    
+                  <!-- Status badge from PageHeaderService -->
+                  @if (pageHeader.badge()) {
+                    <div [class]="getBadgeClass(pageHeader.badge()!.variant)">
+                      <span
+                        class="w-1.5 h-1.5 rounded-full animate-pulse"
+                        [class]="getBadgeDotClass(pageHeader.badge()!.variant)"
+                      ></span>
+                      <span class="text-[10px] font-medium uppercase tracking-wider">
+                        {{ pageHeader.badge()!.label }}
+                      </span>
+                    </div>
+                  }
+    
+                  @if (!isRoutedTab() && !pageHeader.badge()) {
+                    <div
+                      class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1"
+                    >
+                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                      <span
+                        class="text-[10px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider"
+                      >
+                        Under Development
+                      </span>
+                    </div>
+                  }
                 </div>
-              }
-
-              @if (!isRoutedTab() && !pageHeader.badge()) {
-                <div
-                  class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                  <span
-                    class="text-[10px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider"
-                  >
-                    Under Development
-                  </span>
-                </div>
-              }
+    
+                <!-- Dynamic Page Actions from PageHeaderService -->
+                <!-- @if (pageHeader.buttons().length) {
+                  <div class="flex items-center gap-2">
+                    @for (btn of pageHeader.buttons(); track btn.label) {
+                      <button
+                        (click)="btn.action()"
+                        [disabled]="btn.disabled ?? false"
+                        [class]="getButtonClass(btn.variant ?? 'primary')"
+                      >
+                        @if (btn.icon) {
+                          <lucide-icon [img]="btn.icon" [size]="14" class="shrink-0"></lucide-icon>
+                        }
+                        {{ btn.label }}
+                      </button>
+                    }
+                  </div>
+                } -->
+              </div>
             </div>
-
-            <!-- Dynamic Page Actions from PageHeaderService -->
-            @if (pageHeader.buttons().length) {
+    
+            <!-- Breadcrumbs Section -->
+            <div class="px-2 py-1 bg-background/50 border-b border-border  shrink-0">
+              <div class="flex items-center gap-1.5 text-xs flex-wrap">
+                <!-- WeavoGo Root -->
+                <div class="flex items-center gap-1.5 text-muted-foreground">
+                  <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-4 h-4 object-contain" />
+                </div>
+    
+                <lucide-icon
+                  [img]="ChevronRightIcon"
+                  class="w-3 h-3 text-muted-foreground/40"
+                ></lucide-icon>
+    
+                <!-- Module -->
+                @if (moduleName()) {
+                  <div class="flex items-center gap-1.5 text-muted-foreground">
+                    @if (moduleIcon()) {
+                      <lucide-icon [img]="moduleIcon()" class="w-3.5 h-3.5"></lucide-icon>
+                    }
+                    <span class="tracking-wider">{{ moduleName() }}</span>
+                  </div>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    class="w-3 h-3 text-muted-foreground/40"
+                  ></lucide-icon>
+                }
+    
+                <!-- Breadcrumbs -->
+                @if (activeTab()?.breadcrumbs && activeTab()?.breadcrumbs?.length) {
+                  @for (crumb of activeTab()?.breadcrumbs; track crumb; let last = $last) {
+                    <span class="text-muted-foreground tracking-wider">{{ crumb }}</span>
+                    <!-- Current Page -->
+                    <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
+                    @if (!last) {
+                      <lucide-icon
+                        [img]="ChevronRightIcon"
+                        class="w-3 h-3 text-muted-foreground/40"
+                      ></lucide-icon>
+                    }
+                  }
+                }
+    
+                <!-- Current Page -->
+                <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
+              </div>
+            </div>
+              </div>
+              @if (pageHeader.buttons().length) {
               <div class="flex items-center gap-2">
                 @for (btn of pageHeader.buttons(); track btn.label) {
                   <button
@@ -91,54 +159,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                 }
               </div>
             }
-          </div>
-        </div>
 
-        <!-- Breadcrumbs Section -->
-        <div class="px-2 py-1 bg-background/50 border-b border-border  shrink-0">
-          <div class="flex items-center gap-1.5 text-xs flex-wrap">
-            <!-- WeavoGo Root -->
-            <div class="flex items-center gap-1.5 text-muted-foreground">
-              <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-4 h-4 object-contain" />
-            </div>
-
-            <lucide-icon
-              [img]="ChevronRightIcon"
-              class="w-3 h-3 text-muted-foreground/40"
-            ></lucide-icon>
-
-            <!-- Module -->
-            @if (moduleName()) {
-              <div class="flex items-center gap-1.5 text-muted-foreground">
-                @if (moduleIcon()) {
-                  <lucide-icon [img]="moduleIcon()" class="w-3.5 h-3.5"></lucide-icon>
-                }
-                <span class="tracking-wider">{{ moduleName() }}</span>
-              </div>
-              <lucide-icon
-                [img]="ChevronRightIcon"
-                class="w-3 h-3 text-muted-foreground/40"
-              ></lucide-icon>
-            }
-
-            <!-- Breadcrumbs -->
-            @if (activeTab()?.breadcrumbs && activeTab()?.breadcrumbs?.length) {
-              @for (crumb of activeTab()?.breadcrumbs; track crumb; let last = $last) {
-                <span class="text-muted-foreground tracking-wider">{{ crumb }}</span>
-                <!-- Current Page -->
-                <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
-                @if (!last) {
-                  <lucide-icon
-                    [img]="ChevronRightIcon"
-                    class="w-3 h-3 text-muted-foreground/40"
-                  ></lucide-icon>
-                }
-              }
-            }
-
-            <!-- Current Page -->
-            <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
-          </div>
         </div>
 
         <!-- Page Content - Single Router Outlet -->
