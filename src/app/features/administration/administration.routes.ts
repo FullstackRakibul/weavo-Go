@@ -44,7 +44,14 @@ export const ADMINISTRATION_ROUTES: Routes = [
         path: 'status',
         loadComponent: () =>
           import('./pages/system-status/system-status.component').then(m => m.SystemStatusComponent)
-      }
+      },
+      {
+        path: 'company-business-unit',
+        loadComponent: () =>
+          import('./pages/businessUnit/company-business-unit.component').then(
+            (m) => m.CompanyBusinessUnitComponent
+          ),
+      },
     ]
   }
 ];

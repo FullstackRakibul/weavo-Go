@@ -18,7 +18,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
   private http = inject(HttpService);
 
   protected getBaseEndpoint(): string {
-    return API_ENDPOINTS.ADMIN.USERS;
+    return API_ENDPOINTS.ADMINISTRATION.USERS;
   }
 
   protected getMockData(): AdminUser[] {
@@ -27,7 +27,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
         id: 'usr-001',
         firstName: 'Rahajul',
         lastName: 'Amin Shuvo',
-        email: 'rabbi.admin@weavogo.com',
+        email: 'rabbi.ADMINISTRATION@weavogo.com',
         department: 'IT',
         status: 'active',
         assignments: [
@@ -84,14 +84,14 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Get all roles
    */
   getRoles(): Observable<Role[]> {
-    return this.http.get<Role[]>(API_ENDPOINTS.ADMIN.ROLES);
+    return this.http.get<Role[]>(API_ENDPOINTS.ADMINISTRATION.ROLES);
   }
 
   /**
    * Get role by ID
    */
   getRoleById(roleId: string): Observable<Role> {
-    return this.http.get<Role>(API_ENDPOINTS.ADMIN.ROLE_BY_ID(roleId));
+    return this.http.get<Role>(API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(roleId));
   }
 
   /**
@@ -99,7 +99,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    */
   createRole(role: Omit<Role, 'id' | 'createdDate' | 'modifiedDate'>): Observable<Role> {
     return this.http.post<Role>(
-      API_ENDPOINTS.ADMIN.ROLES,
+      API_ENDPOINTS.ADMINISTRATION.ROLES,
       role
     );
   }
@@ -109,7 +109,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    */
   updateRole(roleId: string, data: Partial<Role>): Observable<Role> {
     return this.http.put<Role>(
-      API_ENDPOINTS.ADMIN.ROLE_BY_ID(roleId),
+      API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(roleId),
       data
     );
   }
@@ -118,7 +118,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Delete a role
    */
   deleteRole(roleId: string): Observable<void> {
-    return this.http.delete<void>(API_ENDPOINTS.ADMIN.ROLE_BY_ID(roleId));
+    return this.http.delete<void>(API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(roleId));
   }
 
   // ─── Permission Management ────────────────────────────────────
@@ -127,14 +127,14 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Get all permissions
    */
   getPermissions(): Observable<Permission[]> {
-    return this.http.get<Permission[]>(API_ENDPOINTS.ADMIN.PERMISSIONS);
+    return this.http.get<Permission[]>(API_ENDPOINTS.ADMINISTRATION.PERMISSIONS);
   }
 
   /**
    * Get permissions for a specific role
    */
   getRolePermissions(roleId: string): Observable<Permission[]> {
-    return this.http.get<Permission[]>(API_ENDPOINTS.ADMIN.ROLE_PERMISSIONS(roleId));
+    return this.http.get<Permission[]>(API_ENDPOINTS.ADMINISTRATION.ROLE_PERMISSIONS(roleId));
   }
 
   /**
@@ -145,7 +145,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
     permissionIds: string[]
   ): Observable<{ message: string }> {
     return this.http.put(
-      API_ENDPOINTS.ADMIN.ROLE_PERMISSIONS(roleId),
+      API_ENDPOINTS.ADMINISTRATION.ROLE_PERMISSIONS(roleId),
       { permissionIds }
     );
   }
@@ -154,7 +154,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Get roles assigned to a specific user
    */
   getUserRoles(userId: string): Observable<Role[]> {
-    return this.http.get<Role[]>(API_ENDPOINTS.ADMIN.USER_ROLES(userId));
+    return this.http.get<Role[]>(API_ENDPOINTS.ADMINISTRATION.USER_ROLES(userId));
   }
 
   /**
@@ -165,7 +165,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
     roleIds: string[]
   ): Observable<{ message: string }> {
     return this.http.put(
-      API_ENDPOINTS.ADMIN.USER_ROLES(userId),
+      API_ENDPOINTS.ADMINISTRATION.USER_ROLES(userId),
       { roleIds }
     );
   }
@@ -178,11 +178,11 @@ export class AdministrationService extends BaseApiService<AdminUser> {
   getAuditLogs(filters?: Record<string, string | number | boolean>): Observable<AuditLog[]> {
     if (filters && Object.keys(filters).length > 0) {
       return this.http.get<AuditLog[]>(
-        API_ENDPOINTS.ADMIN.AUDIT_LOGS,
+        API_ENDPOINTS.ADMINISTRATION.AUDIT_LOGS,
         filters
       );
     }
-    return this.http.get<AuditLog[]>(API_ENDPOINTS.ADMIN.AUDIT_LOGS);
+    return this.http.get<AuditLog[]>(API_ENDPOINTS.ADMINISTRATION.AUDIT_LOGS);
   }
 
   // ─── Active Sessions ──────────────────────────────────────────
@@ -191,7 +191,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Get all active sessions
    */
   getActiveSessions(): Observable<ActiveSession[]> {
-    return this.http.get<ActiveSession[]>(API_ENDPOINTS.ADMIN.SESSIONS);
+    return this.http.get<ActiveSession[]>(API_ENDPOINTS.ADMINISTRATION.SESSIONS);
   }
 
   /**
@@ -199,7 +199,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    */
   revokeSession(sessionId: string): Observable<{ message: string }> {
     return this.http.post(
-      API_ENDPOINTS.ADMIN.SESSION_REVOKE(sessionId),
+      API_ENDPOINTS.ADMINISTRATION.SESSION_REVOKE(sessionId),
       {}
     );
   }
@@ -210,7 +210,7 @@ export class AdministrationService extends BaseApiService<AdminUser> {
    * Get overview statistics
    */
   getOverviewStats(): Observable<OverviewStats> {
-    return this.http.get<OverviewStats>(API_ENDPOINTS.ADMIN.OVERVIEW_STATS);
+    return this.http.get<OverviewStats>(API_ENDPOINTS.ADMINISTRATION.OVERVIEW_STATS);
   }
 
   /**
@@ -219,6 +219,6 @@ export class AdministrationService extends BaseApiService<AdminUser> {
   getSystemHealth(): Observable<SystemStatus> {
     // TODO: Update endpoint when backend has dedicated /system-status endpoint
     // For now, using OVERVIEW_STATS as placeholder
-    return this.http.get<SystemStatus>(API_ENDPOINTS.ADMIN.OVERVIEW_STATS);
+    return this.http.get<SystemStatus>(API_ENDPOINTS.ADMINISTRATION.OVERVIEW_STATS);
   }
 }

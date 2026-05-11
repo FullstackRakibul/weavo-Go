@@ -9,7 +9,14 @@
  * registers its own buttons via signals. Zero hardcoding here.
  * ══════════════════════════════════════════════════════════════════
  */
-import { Component, ChangeDetectionStrategy, inject, computed, OnInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  computed,
+  OnInit,
+  OnDestroy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
@@ -30,7 +37,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
         <!-- Page Header Section -->
         <div class="px-2 py-1 bg-background/95 shrink-0">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-4">
+            <div class="flex items-center  gap-4">
               <h1 class="text-lg font-semibold tracking-tight text-foreground">
                 {{ activeTab()?.title }}
               </h1>
@@ -43,8 +50,10 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
               <!-- Status badge from PageHeaderService -->
               @if (pageHeader.badge()) {
                 <div [class]="getBadgeClass(pageHeader.badge()!.variant)">
-                  <span class="w-1.5 h-1.5 rounded-full animate-pulse"
-                    [class]="getBadgeDotClass(pageHeader.badge()!.variant)"></span>
+                  <span
+                    class="w-1.5 h-1.5 rounded-full animate-pulse"
+                    [class]="getBadgeDotClass(pageHeader.badge()!.variant)"
+                  ></span>
                   <span class="text-[10px] font-medium uppercase tracking-wider">
                     {{ pageHeader.badge()!.label }}
                   </span>
@@ -52,9 +61,13 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
               }
 
               @if (!isRoutedTab() && !pageHeader.badge()) {
-                <div class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1">
+                <div
+                  class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1"
+                >
                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                  <span class="text-[10px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                  <span
+                    class="text-[10px] font-medium text-amber-700 dark:text-amber-400 uppercase tracking-wider"
+                  >
                     Under Development
                   </span>
                 </div>
@@ -89,7 +102,10 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
               <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-4 h-4 object-contain" />
             </div>
 
-            <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 text-muted-foreground/40"></lucide-icon>
+            <lucide-icon
+              [img]="ChevronRightIcon"
+              class="w-3 h-3 text-muted-foreground/40"
+            ></lucide-icon>
 
             <!-- Module -->
             @if (moduleName()) {
@@ -99,7 +115,10 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                 }
                 <span class="tracking-wider">{{ moduleName() }}</span>
               </div>
-              <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 text-muted-foreground/40"></lucide-icon>
+              <lucide-icon
+                [img]="ChevronRightIcon"
+                class="w-3 h-3 text-muted-foreground/40"
+              ></lucide-icon>
             }
 
             <!-- Breadcrumbs -->
@@ -109,7 +128,10 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                 <!-- Current Page -->
                 <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
                 @if (!last) {
-                  <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3 text-muted-foreground/40"></lucide-icon>
+                  <lucide-icon
+                    [img]="ChevronRightIcon"
+                    class="w-3 h-3 text-muted-foreground/40"
+                  ></lucide-icon>
                 }
               }
             }
@@ -127,13 +149,15 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
       </div>
     }
   `,
-  styles: [`
-    :host {
-      display: flex;
-      flex: 1;
-      min-height: 0;
-    }
-  `],
+  styles: [
+    `
+      :host {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+      }
+    `,
+  ],
 })
 export class TabContentComponent implements OnInit, OnDestroy {
   private readonly registry = inject(ModuleRegistryService);
@@ -170,11 +194,11 @@ export class TabContentComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     // Sync URL changes to tab activation
-    this.routeSubscription = this.router.events.pipe(
-      filter(event => event instanceof NavigationEnd)
-    ).subscribe((event: NavigationEnd) => {
-      this.syncActiveTabFromUrl(event.urlAfterRedirects);
-    });
+    this.routeSubscription = this.router.events
+      .pipe(filter((event) => event instanceof NavigationEnd))
+      .subscribe((event: NavigationEnd) => {
+        this.syncActiveTabFromUrl(event.urlAfterRedirects);
+      });
   }
 
   ngOnDestroy() {
@@ -183,7 +207,7 @@ export class TabContentComponent implements OnInit, OnDestroy {
 
   private syncActiveTabFromUrl(url: string): void {
     // Find which tab matches the current URL
-    const matchingTab = this.tabService.tabs().find(tab => {
+    const matchingTab = this.tabService.tabs().find((tab) => {
       if (!tab.path) return false;
       return url.includes(tab.path);
     });
@@ -195,7 +219,8 @@ export class TabContentComponent implements OnInit, OnDestroy {
 
   /** Get CSS class for action button based on variant */
   getButtonClass(variant: string): string {
-    const base = 'inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md transition-colors shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+    const base =
+      'inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-medium rounded-md transition-colors shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
     switch (variant) {
       case 'primary':
         return `${base} bg-primary text-primary-foreground hover:bg-primary/90`;
@@ -230,11 +255,16 @@ export class TabContentComponent implements OnInit, OnDestroy {
   /** Get CSS class for badge dot */
   getBadgeDotClass(variant: string): string {
     switch (variant) {
-      case 'success': return 'bg-emerald-500';
-      case 'warning': return 'bg-amber-500';
-      case 'danger': return 'bg-red-500';
-      case 'info': return 'bg-blue-500';
-      default: return 'bg-muted-foreground';
+      case 'success':
+        return 'bg-emerald-500';
+      case 'warning':
+        return 'bg-amber-500';
+      case 'danger':
+        return 'bg-red-500';
+      case 'info':
+        return 'bg-blue-500';
+      default:
+        return 'bg-muted-foreground';
     }
   }
 }

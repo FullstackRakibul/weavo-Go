@@ -126,16 +126,14 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               <lucide-icon [img]="MessageCircleMoreIcon" [size]="14"  [strokeWidth]="2"></lucide-icon>
               @if (unreadIssues() > 0) {
                 <span
-                  class="absolute flex  items-center justify-center bg-red-600 text-white rounded-full border-2 border-secondary pointer-events-none"
-                  [style.top.px]="-5"
-                  [style.right.px]="-7"
-                  [style.minWidth.px]="18"
-                  [style.height.px]="15"
-                  [style.paddingLeft.px]="3"
-                  [style.paddingRight.px]="3"
-                  [style.fontSize.px]="9"
-                  [style.fontWeight]="700"
-                  [style.letterSpacing]="'-0.03em'"
+                  class="absolute flex  items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
+                  [style.top.px]="-4"
+                  [style.right.px]="-4"
+                  [style.minWidth.px]="13"
+                  [style.height.px]="13"
+                  [style.fontSize.px]="8"
+                  [style.fontWeight]="600"
+                  [style.letterSpacing]="'-0.02em'"
                   [style.lineHeight]="1"
                 >
                   {{ unreadIssues() > 99 ? '99+' : unreadIssues() }}
@@ -159,16 +157,14 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               <lucide-icon [img]="BellIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
               @if (notificationCount() > 0) {
                 <span
-                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full border-2 border-secondary pointer-events-none"
-                  [style.top.px]="-5"
-                  [style.right.px]="-7"
-                  [style.minWidth.px]="18"
-                  [style.height.px]="15"
-                  [style.paddingLeft.px]="3"
-                  [style.paddingRight.px]="3"
-                  [style.fontSize.px]="9"
-                  [style.fontWeight]="700"
-                  [style.letterSpacing]="'-0.03em'"
+                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
+                  [style.top.px]="-4"
+                  [style.right.px]="-4"
+                  [style.minWidth.px]="13"
+                  [style.height.px]="13"
+                  [style.fontSize.px]="8"
+                  [style.fontWeight]="600"
+                  [style.letterSpacing]="'-0.02em'"
                   [style.lineHeight]="1"
                 >
                   {{ notificationCount() > 99 ? '99+' : notificationCount() }}
@@ -405,15 +401,15 @@ export class HeaderComponent {
 
   getButtonClass(isActive: boolean): string {
     return `relative w-8 h-8  sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer ${isActive
-      ? 'bg-muted  border-foreground/20 text-foreground'
-      : 'bg-background  border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15'
+      ? 'bg-muted  border-foreground/10  text-foreground'
+      : 'bg-background shadow-sm text-primary border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15'
       }`;
   }
 
   getAIButtonClass(isActive: boolean): string {
     return `relative w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-200 cursor-pointer ${isActive
       ? 'bg-purple-500/10 border-purple-400/40 text-foreground'
-      : 'bg-background border-purple-400/20 hover:bg-purple-500/10 hover:border-purple-400/30'
+      : 'bg-background border-purple-400/40 shadow-sm  hover:bg-purple-500/10 hover:border-purple-400/30'
       }`;
   }
 

@@ -19,11 +19,11 @@
       <button
         (click)="toggleModuleMenu()"
         [class]="
-          'w-full flex items-center gap-3 p-1 rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
+          'w-full flex items-center gap-3 px-1 py-1.5 rounded-md border transition-all duration-200 outline-none cursor-pointer ' +
           (isModuleMenuOpen()
             ? 'bg-muted/60 border-border shadow-lg'
             : (activeModule
-              ? 'bg-foreground/5 border-border/40 hover:bg-muted/50 hover:border-border'
+              ? 'bg-white border-black/30 hover:bg-muted/50 hover:border-border'
               : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10 hover:border-destructive/40'))
         "
       >

@@ -47,55 +47,55 @@ export class RbacApiService {
 
   // ─── Overview ────────────────────────────────────────────────────
   getOverviewStats(): Observable<AdminOverviewStats> {
-    return this.http.get<AdminOverviewStats>(API_ENDPOINTS.ADMIN.OVERVIEW_STATS);
+    return this.http.get<AdminOverviewStats>(API_ENDPOINTS.ADMINISTRATION.OVERVIEW_STATS);
   }
 
   // ─── Permissions Catalog ─────────────────────────────────────────
   getPermissions(): Observable<PermissionDto[]> {
-    return this.http.get<PermissionDto[]>(API_ENDPOINTS.ADMIN.PERMISSIONS);
+    return this.http.get<PermissionDto[]>(API_ENDPOINTS.ADMINISTRATION.PERMISSIONS);
   }
 
   getPermissionById(id: number): Observable<PermissionDto> {
-    return this.http.get<PermissionDto>(API_ENDPOINTS.ADMIN.PERMISSION_BY_ID(id));
+    return this.http.get<PermissionDto>(API_ENDPOINTS.ADMINISTRATION.PERMISSION_BY_ID(id));
   }
 
   // ─── Roles ───────────────────────────────────────────────────────
   getRoles(): Observable<RoleDto[]> {
-    return this.http.get<RoleDto[]>(API_ENDPOINTS.ADMIN.ROLES);
+    return this.http.get<RoleDto[]>(API_ENDPOINTS.ADMINISTRATION.ROLES);
   }
 
   getRoleById(id: string): Observable<RoleDto> {
-    return this.http.get<RoleDto>(API_ENDPOINTS.ADMIN.ROLE_BY_ID(id));
+    return this.http.get<RoleDto>(API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(id));
   }
 
   createRole(data: CreateRoleRequest): Observable<RoleDto> {
-    return this.http.post<RoleDto>(API_ENDPOINTS.ADMIN.ROLES, data);
+    return this.http.post<RoleDto>(API_ENDPOINTS.ADMINISTRATION.ROLES, data);
   }
 
   updateRole(id: string, data: UpdateRoleRequest): Observable<RoleDto> {
-    return this.http.put<RoleDto>(API_ENDPOINTS.ADMIN.ROLE_BY_ID(id), data);
+    return this.http.put<RoleDto>(API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(id), data);
   }
 
   deleteRole(id: string): Observable<void> {
-    return this.http.delete<void>(API_ENDPOINTS.ADMIN.ROLE_BY_ID(id));
+    return this.http.delete<void>(API_ENDPOINTS.ADMINISTRATION.ROLE_BY_ID(id));
   }
 
   // ─── Role → Permissions ──────────────────────────────────────────
   getRolePermissions(roleId: string): Observable<RolePermissionDto[]> {
     return this.http.get<RolePermissionDto[]>(
-      API_ENDPOINTS.ADMIN.ROLE_PERMISSIONS(roleId)
+      API_ENDPOINTS.ADMINISTRATION.ROLE_PERMISSIONS(roleId)
     );
   }
 
   assignRolePermission(roleId: string, data: AssignRolePermissionRequest): Observable<RolePermissionDto> {
     return this.http.post<RolePermissionDto>(
-      API_ENDPOINTS.ADMIN.ASSIGN_ROLE_PERMISSION(roleId), data
+      API_ENDPOINTS.ADMINISTRATION.ASSIGN_ROLE_PERMISSION(roleId), data
     );
   }
 
   removeRolePermission(roleId: string, permissionId: number): Observable<void> {
     return this.http.delete<void>(
-      API_ENDPOINTS.ADMIN.REMOVE_ROLE_PERMISSION(roleId, permissionId)
+      API_ENDPOINTS.ADMINISTRATION.REMOVE_ROLE_PERMISSION(roleId, permissionId)
     );
   }
 
@@ -105,135 +105,135 @@ export class RbacApiService {
    */
   syncRolePermissions(roleId: string, permissionIds: number[]): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(
-      API_ENDPOINTS.ADMIN.ROLE_PERMISSIONS(roleId),
+      API_ENDPOINTS.ADMINISTRATION.ROLE_PERMISSIONS(roleId),
       { permissionIds }
     );
   }
 
   // ─── Users ───────────────────────────────────────────────────────
   getUsers(): Observable<AdminUserDto[]> {
-    return this.http.get<AdminUserDto[]>(API_ENDPOINTS.ADMIN.USERS);
+    return this.http.get<AdminUserDto[]>(API_ENDPOINTS.ADMINISTRATION.USERS);
   }
 
   getUserById(id: string): Observable<AdminUserDto> {
-    return this.http.get<AdminUserDto>(API_ENDPOINTS.ADMIN.USER_BY_ID(id));
+    return this.http.get<AdminUserDto>(API_ENDPOINTS.ADMINISTRATION.USER_BY_ID(id));
   }
 
   createUser(data: CreateUserRequest): Observable<AdminUserDto> {
-    return this.http.post<AdminUserDto>(API_ENDPOINTS.ADMIN.USERS, data);
+    return this.http.post<AdminUserDto>(API_ENDPOINTS.ADMINISTRATION.USERS, data);
   }
 
   updateUser(id: string, data: UpdateUserRequest): Observable<AdminUserDto> {
-    return this.http.put<AdminUserDto>(API_ENDPOINTS.ADMIN.USER_BY_ID(id), data);
+    return this.http.put<AdminUserDto>(API_ENDPOINTS.ADMINISTRATION.USER_BY_ID(id), data);
   }
 
   deleteUser(id: string): Observable<void> {
-    return this.http.delete<void>(API_ENDPOINTS.ADMIN.USER_BY_ID(id));
+    return this.http.delete<void>(API_ENDPOINTS.ADMINISTRATION.USER_BY_ID(id));
   }
 
   // ─── User → Unit Roles ──────────────────────────────────────────
   getUserUnitRoles(userId: string): Observable<UserUnitRoleDto[]> {
     return this.http.get<UserUnitRoleDto[]>(
-      API_ENDPOINTS.ADMIN.USER_UNIT_ROLES(userId)
+      API_ENDPOINTS.ADMINISTRATION.USER_UNIT_ROLES(userId)
     );
   }
 
   assignUnitRole(userId: string, data: AssignUnitRoleRequest): Observable<UserUnitRoleDto> {
     return this.http.post<UserUnitRoleDto>(
-      API_ENDPOINTS.ADMIN.ASSIGN_UNIT_ROLE(userId), data
+      API_ENDPOINTS.ADMINISTRATION.ASSIGN_UNIT_ROLE(userId), data
     );
   }
 
   revokeUnitRole(userId: string, data: RevokeUnitRoleRequest): Observable<void> {
     return this.http.post<void>(
-      API_ENDPOINTS.ADMIN.REVOKE_UNIT_ROLE(userId), data
+      API_ENDPOINTS.ADMINISTRATION.REVOKE_UNIT_ROLE(userId), data
     );
   }
 
   // ─── User → Direct Permissions ──────────────────────────────────
   getUserDirectPermissions(userId: string): Observable<DirectPermissionDto[]> {
     return this.http.get<DirectPermissionDto[]>(
-      API_ENDPOINTS.ADMIN.USER_DIRECT_PERMISSIONS(userId)
+      API_ENDPOINTS.ADMINISTRATION.USER_DIRECT_PERMISSIONS(userId)
     );
   }
 
   setDirectPermission(userId: string, data: SetDirectPermissionRequest): Observable<DirectPermissionDto> {
     return this.http.post<DirectPermissionDto>(
-      API_ENDPOINTS.ADMIN.SET_DIRECT_PERMISSION(userId), data
+      API_ENDPOINTS.ADMINISTRATION.SET_DIRECT_PERMISSION(userId), data
     );
   }
 
   removeDirectPermission(userId: string, permissionId: number): Observable<void> {
     return this.http.delete<void>(
-      API_ENDPOINTS.ADMIN.REMOVE_DIRECT_PERMISSION(userId, permissionId)
+      API_ENDPOINTS.ADMINISTRATION.REMOVE_DIRECT_PERMISSION(userId, permissionId)
     );
   }
 
   // ─── User → Effective Permissions (Cached Summary) ──────────────
   getUserPermissionSummary(userId: string): Observable<UserPermissionSummary> {
     return this.http.get<UserPermissionSummary>(
-      API_ENDPOINTS.ADMIN.USER_PERMISSIONS_SUMMARY(userId)
+      API_ENDPOINTS.ADMINISTRATION.USER_PERMISSIONS_SUMMARY(userId)
     );
   }
 
   // ─── Org Units ──────────────────────────────────────────────────
   getOrgUnits(): Observable<OrgUnitDto[]> {
-    return this.http.get<OrgUnitDto[]>(API_ENDPOINTS.ADMIN.ORG_UNITS);
+    return this.http.get<OrgUnitDto[]>(API_ENDPOINTS.ADMINISTRATION.ORG_UNITS);
   }
 
   getOrgUnitTree(): Observable<OrgUnitDto[]> {
-    return this.http.get<OrgUnitDto[]>(API_ENDPOINTS.ADMIN.ORG_UNITS_TREE);
+    return this.http.get<OrgUnitDto[]>(API_ENDPOINTS.ADMINISTRATION.ORG_UNITS_TREE);
   }
 
   getOrgUnitById(id: number): Observable<OrgUnitDto> {
-    return this.http.get<OrgUnitDto>(API_ENDPOINTS.ADMIN.ORG_UNIT_BY_ID(id));
+    return this.http.get<OrgUnitDto>(API_ENDPOINTS.ADMINISTRATION.ORG_UNIT_BY_ID(id));
   }
 
   createOrgUnit(data: CreateOrgUnitRequest): Observable<OrgUnitDto> {
-    return this.http.post<OrgUnitDto>(API_ENDPOINTS.ADMIN.ORG_UNITS, data);
+    return this.http.post<OrgUnitDto>(API_ENDPOINTS.ADMINISTRATION.ORG_UNITS, data);
   }
 
   updateOrgUnit(id: number, data: Partial<CreateOrgUnitRequest>): Observable<OrgUnitDto> {
-    return this.http.put<OrgUnitDto>(API_ENDPOINTS.ADMIN.ORG_UNIT_BY_ID(id), data);
+    return this.http.put<OrgUnitDto>(API_ENDPOINTS.ADMINISTRATION.ORG_UNIT_BY_ID(id), data);
   }
 
   deleteOrgUnit(id: number): Observable<void> {
-    return this.http.delete<void>(API_ENDPOINTS.ADMIN.ORG_UNIT_BY_ID(id));
+    return this.http.delete<void>(API_ENDPOINTS.ADMINISTRATION.ORG_UNIT_BY_ID(id));
   }
 
   // ─── Audit Logs ─────────────────────────────────────────────────
   getAuditLogs(filters?: AuditLogFilterParams): Observable<PaginatedResponse<AuditLogDto>> {
     const params = filters ? this.cleanParams(filters) : undefined;
     return this.http.get<PaginatedResponse<AuditLogDto>>(
-      API_ENDPOINTS.ADMIN.AUDIT_LOGS, params
+      API_ENDPOINTS.ADMINISTRATION.AUDIT_LOGS, params
     );
   }
 
   exportAuditLogs(filters?: AuditLogFilterParams): Observable<Blob> {
     const params = filters ? this.cleanParams(filters) : undefined;
-    return this.http.download(API_ENDPOINTS.ADMIN.AUDIT_LOG_EXPORT, params);
+    return this.http.download(API_ENDPOINTS.ADMINISTRATION.AUDIT_LOG_EXPORT, params);
   }
 
   // ─── Active Sessions ────────────────────────────────────────────
   getActiveSessions(): Observable<ActiveSessionDto[]> {
-    return this.http.get<ActiveSessionDto[]>(API_ENDPOINTS.ADMIN.SESSIONS);
+    return this.http.get<ActiveSessionDto[]>(API_ENDPOINTS.ADMINISTRATION.SESSIONS);
   }
 
   revokeSession(sessionId: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(
-      API_ENDPOINTS.ADMIN.SESSION_REVOKE(sessionId), {}
+      API_ENDPOINTS.ADMINISTRATION.SESSION_REVOKE(sessionId), {}
     );
   }
 
   revokeAllSessions(): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(
-      API_ENDPOINTS.ADMIN.SESSION_REVOKE_ALL, {}
+      API_ENDPOINTS.ADMINISTRATION.SESSION_REVOKE_ALL, {}
     );
   }
 
   // ─── System Status ──────────────────────────────────────────────
   getSystemHealth(): Observable<SystemHealthDto> {
-    return this.http.get<SystemHealthDto>(API_ENDPOINTS.ADMIN.SYSTEM_STATUS);
+    return this.http.get<SystemHealthDto>(API_ENDPOINTS.ADMINISTRATION.SYSTEM_STATUS);
   }
 
   // ─── Helpers ────────────────────────────────────────────────────

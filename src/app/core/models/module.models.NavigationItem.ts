@@ -67,6 +67,8 @@ import {
   Settings,
   PieChart,
   Copy,
+  BuildingIcon,
+  FactoryIcon,
 } from 'lucide-angular';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -159,7 +161,7 @@ const hcmNavigation: NavItem[] = [
         icon: FileCheck,
       },
     ],
-  },
+  }
 ];
 
 // ═══════════════════════════════════════════════════════════════════
@@ -825,6 +827,26 @@ const administrationNavigation: NavItem[] = [
       },
     ],
   },
+  {
+    id: 'hierarchy-units',
+    label: 'Hierarchy',
+    description: 'Hierarchy',
+    icon: BuildingIcon,
+    children: [
+      {
+        id: 'company-business-unit',
+        label: 'Company Business Unit',
+        description: 'Company Business Unit',
+        icon: FactoryIcon,
+      },
+      {
+        id: 'positions',
+        label: 'Positions',
+        description: 'Positions',
+        icon: Layers,
+      },
+    ]
+  }
 ];
 
 // ═══════════════════════════════════════════════════════════════════

@@ -24,7 +24,7 @@ export const API_ENDPOINTS = {
   },
 
   // Administration Module — RBAC Engine
-  ADMIN: {
+  ADMINISTRATION: {
     // Overview
     // OVERVIEW_STATS: '/rbac/administration/overview/stats',
 
@@ -61,7 +61,7 @@ export const API_ENDPOINTS = {
     PERMISSION_BY_ID: (id: number) => `/rbac/administration/permissions/${id}`,
 
     // Org Units
-    ORG_UNITS: '/rbac/administration/org-units',
+    ORG_UNITS: `/rbac/administration/org-units`,
     ORG_UNIT_BY_ID: (id: number) => `/rbac/administration/org-units/${id}`,
     ORG_UNITS_TREE: '/rbac/administration/org-units/tree',
 
@@ -80,6 +80,10 @@ export const API_ENDPOINTS = {
 
     // Legacy aliases (backward compat)
     USER_ROLES: (userId: string) => `/rbac/administration/users/${userId}/unit-roles`,
+
+
+    // Organization Module
+
   },
 
   // Production Module
