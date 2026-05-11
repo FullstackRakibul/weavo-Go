@@ -6,9 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import {
   LucideAngularModule, LucideIconData,
-  Home, X, ChevronLeft, ChevronRight, ChevronsDown, Search, FileText,
-  ArrowBigLeftDash,
-  ArrowBigDownDash
+  Home, X, ChevronLeft, ChevronRight, Search, FileText, ArrowBigDownDash
 } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
