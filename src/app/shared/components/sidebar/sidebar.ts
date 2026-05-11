@@ -44,7 +44,7 @@ export class SidebarComponent {
 
   @Input() activeModule: ModuleId | null = null;
   @Input() collapsed = false;
-  @Input() pinned = false;
+  @Input() pinned = true;
   @Input() isMobile = false;
   @Input() quickAccessStyle: 'grid' | 'list' = 'grid';
   @Output() onModuleChange = new EventEmitter<ModuleId>();

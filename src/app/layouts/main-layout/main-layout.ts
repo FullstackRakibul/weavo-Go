@@ -164,7 +164,7 @@ export class MainLayoutComponent {
 
   // State
   readonly sidebarCollapsed = signal(false);
-  readonly sidebarPinned = signal(true);
+  readonly sidebarPinned = signal(false);
   readonly quickAccessStyle = signal<'grid' | 'list'>('grid');
   readonly menuBehavior = signal<'collapsible' | 'always-open'>('always-open');
   readonly showRecentlyVisited = signal(false);

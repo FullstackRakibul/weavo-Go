@@ -22,7 +22,7 @@ import { ThemeService } from '../../../core/services/theme.service';
   template: `
     <div class="flex items-end select-none relative overflow-visible w-full"
          [class]="transparent() ? 'bg-transparent' : 'bg-muted'"
-         [style.height.px]="30">
+         [style.height.px]="32">
 
       <!-- Overflow dropdown (left side, Chrome-style) -->
       <div class="relative shrink-0 flex items-center h-full z-30">
@@ -333,7 +333,7 @@ export class TabBarComponent implements AfterViewChecked {
     const base = 'tab-btn relative group flex items-center transition-all duration-150 cursor-pointer shrink-0 w-36';
 
     if (isActive) {
-      return `${base} h-[calc(100%-4px)] mx-1 bg-background text-foreground font-semibold rounded-t-lg z-30`;
+      return `${base} h-[calc(100%)] mx-1 bg-background text-foreground font-semibold rounded-t-lg z-30`;
     }
     return `${base} h-[calc(100%-8px)] my-auto mx-1 bg-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/8 rounded-md z-10`;
   }
