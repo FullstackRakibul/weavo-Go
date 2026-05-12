@@ -163,7 +163,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
         </div>
 
         <!-- Page Content - Single Router Outlet -->
-        <div class="flex-1 overflow-auto bg-background">
+        <div class="flex-1  overflow-auto bg-background">
           <!-- Single router outlet for all routed content -->
           <router-outlet />
         </div>

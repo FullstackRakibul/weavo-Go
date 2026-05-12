@@ -15,7 +15,7 @@ import { PageHeaderService } from '../../../../core/services/page-header.service
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="p-4 space-y-4 bg-background min-h-full">
-      <!-- Stats Cards -->
+      <!-- Stats Cards --> 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-card border border-border rounded-lg p-4 shadow-sm">
           <div class="flex items-center justify-between">
