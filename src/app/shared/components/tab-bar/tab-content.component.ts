@@ -33,22 +33,22 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (activeTab()) {
-      <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-12 md:pb-0">
-        <div class="w-full flex flex-row gap-4 justify-between">
-          <div class="w-1/2 px-2 py-1 bg-background/95 shrink-0">            
+      <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-6 md:pb-0">
+        <div class="w-full flex flex-row gap-4 justify-between px-1 border-b border-border">
+          <div class="w-5/6 shrink-0 ">
             <!-- Page Header Section -->
-            <div class="px-2 py-1 bg-background/95 shrink-0">
+            <div class="px-2 py-1 bg-background/95 shrink-0 ">
               <div class="flex items-center justify-between">
                 <div class="flex items-center  gap-4">
                   <h1 class="text-lg font-semibold tracking-tight text-foreground">
                     {{ activeTab()?.title }}
                   </h1>
-    
+
                   @if (activeTab()?.description) {
                     <span class="text-sm text-muted-foreground/60 font-medium">—</span>
-                    <p class="text-xs text-muted-foreground max-w-md">{{ activeTab()?.description }}</p>
+                    <p class="text-xs text-muted-foreground max-w-3xl">{{ activeTab()?.description }}</p>
                   }
-    
+
                   <!-- Status badge from PageHeaderService -->
                   @if (pageHeader.badge()) {
                     <div [class]="getBadgeClass(pageHeader.badge()!.variant)">
@@ -61,7 +61,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                       </span>
                     </div>
                   }
-    
+
                   @if (!isRoutedTab() && !pageHeader.badge()) {
                     <div
                       class="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3 py-1"
@@ -75,7 +75,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                     </div>
                   }
                 </div>
-    
+
                 <!-- Dynamic Page Actions from PageHeaderService -->
                 <!-- @if (pageHeader.buttons().length) {
                   <div class="flex items-center gap-2">
@@ -95,20 +95,20 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                 } -->
               </div>
             </div>
-    
+
             <!-- Breadcrumbs Section -->
-            <div class="px-2 py-1 bg-background/50 border-b border-border  shrink-0">
+            <div class="px-2 pb-1 shrink-0">
               <div class="flex items-center gap-1.5 text-xs flex-wrap">
                 <!-- WeavoGo Root -->
                 <div class="flex items-center gap-1.5 text-muted-foreground">
                   <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-4 h-4 object-contain" />
                 </div>
-    
+
                 <lucide-icon
                   [img]="ChevronRightIcon"
                   class="w-3 h-3 text-muted-foreground/40"
                 ></lucide-icon>
-    
+
                 <!-- Module -->
                 @if (moduleName()) {
                   <div class="flex items-center gap-1.5 text-muted-foreground">
@@ -122,7 +122,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                     class="w-3 h-3 text-muted-foreground/40"
                   ></lucide-icon>
                 }
-    
+
                 <!-- Breadcrumbs -->
                 @if (activeTab()?.breadcrumbs && activeTab()?.breadcrumbs?.length) {
                   @for (crumb of activeTab()?.breadcrumbs; track crumb; let last = $last) {
@@ -137,33 +137,33 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
                     }
                   }
                 }
-    
+
                 <!-- Current Page -->
                 <!-- <span class="text-foreground font-semibold">{{ activeTab()?.title }}</span> -->
               </div>
             </div>
-              </div>
-              @if (pageHeader.buttons().length) {
-              <div class="flex items-center gap-2">
-                @for (btn of pageHeader.buttons(); track btn.label) {
-                  <button
-                    (click)="btn.action()"
-                    [disabled]="btn.disabled ?? false"
-                    [class]="getButtonClass(btn.variant ?? 'primary')"
-                  >
-                    @if (btn.icon) {
-                      <lucide-icon [img]="btn.icon" [size]="14" class="shrink-0"></lucide-icon>
-                    }
-                    {{ btn.label }}
-                  </button>
+          </div>
+          @if (pageHeader.buttons().length) {
+          <div class="flex items-center gap-2 px-2 shrink-0">
+            @for (btn of pageHeader.buttons(); track btn.label) {
+              <button
+                (click)="btn.action()"
+                [disabled]="btn.disabled ?? false"
+                [class]="getButtonClass(btn.variant ?? 'primary')"
+              >
+                @if (btn.icon) {
+                  <lucide-icon [img]="btn.icon" [size]="14" class="shrink-0"></lucide-icon>
                 }
-              </div>
+                {{ btn.label }}
+              </button>
             }
+          </div>
+        }
 
         </div>
 
         <!-- Page Content - Single Router Outlet -->
-        <div class="flex-1 overflow-auto bg-background">
+        <div class="flex-1  overflow-auto bg-background">
           <!-- Single router outlet for all routed content -->
           <router-outlet />
         </div>

@@ -43,7 +43,7 @@ import { PageHeaderService } from '../../../../core/services/page-header.service
             </div>
             <span class="text-2xl font-semibold text-foreground">{{ stats().totalCapacity }}</span>
           </div>
-          <p class="text-xs font-medium text-muted-foreground mt-1.5">Total Capacity</p> 
+          <p class="text-xs font-medium text-muted-foreground mt-1.5">Total Capacity</p>
         </div>
         <div class="bg-card border border-border rounded-lg p-3 shadow-sm">
           <div class="flex items-center justify-between">
@@ -76,7 +76,7 @@ import { PageHeaderService } from '../../../../core/services/page-header.service
                 <div class="flex items-center justify-between gap-1">
                   <h3 class="text-sm font-semibold text-foreground truncate">{{ unit.name }}</h3>
                   @if (unit.isActive) {
-                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-black text-white dark:bg-emerald-900 dark:text-white">
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-black text-white dark:bg-emerald-900/30 dark:text-emerald-400">
                       Active
                     </span>
                   }
@@ -123,7 +123,7 @@ import { PageHeaderService } from '../../../../core/services/page-header.service
                   </button>
                   <button
                     (click)="deleteEntity(unit)"
-                    class="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-destructive hover:text-destructive/80 hover:bg-destructive/10 dark:hover:bg-destructive/20 transition-colors"
+                    class="flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-muted-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
                   >
                     <lucide-icon [img]="Trash2Icon" class="w-3 h-3"></lucide-icon>
                     Delete

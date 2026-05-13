@@ -13,7 +13,7 @@ import { NavItem } from '../sidebar/sidebar.types';
   imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex-shrink-0 px-2 pt-2">
+    <div class="shrink-0 px-2 pt-2">
       <!-- Header row -->
       <div class="flex items-center justify-between h-7 px-2 mb-1">
         <div class="flex items-center gap-1.5">
@@ -35,7 +35,7 @@ import { NavItem } from '../sidebar/sidebar.types';
               >
                 <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
               </button>
-              <div class="flex items-center gap-[3px] px-1">
+              <div class="flex items-center gap-3 px-1">
                 @for (i of [].constructor(totalPages); track i; let idx = $index) {
                   <div
                     [class]="
@@ -83,13 +83,13 @@ import { NavItem } from '../sidebar/sidebar.types';
                 'w-5 h-5 flex items-center justify-center rounded-md transition-colors cursor-pointer ' +
                 (pinned
                   ? 'text-foreground'
-                  : 'text-muted-foreground/30 hover:text-foreground hover:bg-muted/40')
+                  : 'text-muted-foreground/30 hover:text-foreground hover:bg-muted/40 ')
               "
-              [attr.title]="pinned ? 'Unpin' : 'Pin Sidebar'"
+              [attr.title]="pinned ?  'Pin Sidebar':'Unpin' "
             >
               <lucide-icon
                 [img]="PinIcon"
-                [class]="'w-3 h-3 transition-transform duration-200 ' + (pinned ? 'fill-foreground rotate-0' : '-rotate-45')"
+                [class]="'w-3 h-3 transition-transform duration-200 ' + (pinned ? '-rotate-45' : 'fill-foreground rotate-0')"
               ></lucide-icon>
             </button>
           }
