@@ -1,12 +1,13 @@
 <!-- Backdrop -->
 @if (isOpen) {
-<div class="fixed inset-0 sm:top-8 sm:bottom-8 bg-black/20 backdrop-blur-sm" (click)="onClose.emit()"></div>
+<div class="fixed inset-0 z-[70] bg-black/20 backdrop-blur-sm" (click)="onClose.emit()">
+</div>
 }
 
 <!-- Drawer -->
 @if (isOpen) {
 <div
-    class="fixed inset-0 sm:inset-y-8 sm:right-0 sm:left-auto sm:w-112.5 flex flex-col bg-background shadow-2xl sm:border-l border-border animate-in slide-in-from-right duration-300">
+    class="fixed inset-0 z-[71] sm:inset-y-8 sm:right-0 sm:left-auto sm:w-112.5 flex flex-col bg-background shadow-2xl sm:border-l border-border animate-in slide-in-from-right duration-300">
 
     <!-- Header -->
     <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30 shrink-0">
@@ -31,7 +32,7 @@
     <div class="flex-1 relative overflow-hidden bg-background">
 
         <!-- --- LIST VIEW --- -->
-        <div [class]="'absolute inset-0 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ' + 
+        <div [class]="'absolute inset-0 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ' +
         (activeIssue ? '-translate-x-1/4 opacity-0 pointer-events-none' : 'translate-x-0 opacity-100')">
 
             <!-- Tabs & Search -->
@@ -39,12 +40,12 @@
                 <!-- Tabs -->
                 <div class="flex p-1 bg-muted/40 rounded-lg">
                     <button (click)="filter = 'active'; filterIssues()"
-                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' + 
+                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' +
                 (filter === 'active' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')">
                         Active Holds
                     </button>
                     <button (click)="filter = 'resolved'; filterIssues()"
-                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' + 
+                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' +
                 (filter === 'resolved' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')">
                         Resolved
                     </button>
@@ -112,7 +113,7 @@
 
 
         <!-- --- DETAIL VIEW --- -->
-        <div [class]="'absolute inset-0 flex flex-col bg-[#efeae2] dark:bg-[#0b141a] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] z-20 ' + 
+        <div [class]="'absolute inset-0 flex flex-col bg-[#efeae2] dark:bg-[#0b141a] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] z-20 ' +
         (activeIssue ? 'translate-x-0' : 'translate-x-full')">
 
             <!-- Detail Header -->
@@ -177,8 +178,8 @@
                     }
                     <div
                         [class]="'px-3 py-2 rounded-xl text-sm shadow-[0_1px_2px_rgba(0,0,0,0.08)] relative border ' +
-                  (isMe 
-                    ? 'bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none text-gray-900 dark:text-white border-black/5 dark:border-white/5' 
+                  (isMe
+                    ? 'bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none text-gray-900 dark:text-white border-black/5 dark:border-white/5'
                     : 'bg-white dark:bg-[#202c33] rounded-tl-none text-foreground border-black/5 dark:border-white/5')">
                         {{ comment.content }}
                         <div class="flex justify-end items-center gap-1 mt-1 select-none">

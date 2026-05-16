@@ -84,7 +84,6 @@ export class UsersComponent implements OnInit, OnDestroy {
 
   readonly selectedUser = computed(() => {
     const user = this.usersService.getUserById(this.selectedUserId());
-    console.log("this is from the API call used ID : ", user, "selected user id : ", this.selectedUserId());
     return user;
   }
   );

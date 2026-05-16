@@ -22,7 +22,7 @@ import { LucideAngularModule, Users, Shield, FileText, Zap, Activity, ArrowRight
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 import { TabService } from '../../../../core/services/tab.service';
 import { AdministrationService } from '../../services/administration.service';
-import { OverviewStats } from '../../models/administration.models';
+import { AdminOverviewStats } from '../../models/rbac.model';
 
 interface AdminFeatureCard {
   id: string;
@@ -56,7 +56,7 @@ export class AdminOverviewComponent implements OnInit, OnDestroy {
   // ─── State Signals ────────────────────────────────────────────
   private loading = signal(true);
   private error = signal<string | null>(null);
-  private stats = signal<OverviewStats | null>(null);
+  private stats = signal<AdminOverviewStats | null>(null);
 
   // ─── Computed Signals ────────────────────────────────────────
   readonly isLoading = computed(() => this.loading());
