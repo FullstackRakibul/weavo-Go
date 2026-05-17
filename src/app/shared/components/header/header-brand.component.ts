@@ -13,7 +13,7 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
     <div class="hidden md:flex items-center h-full shrink-0 ml-5 relative group cursor-pointer w-18.75">
 
       <!-- Image (Visible by default, fades out and shrinks on hover) -->
-      <div class="absolute transition-all duration-300 ease-in-out group-hover:opacity-0 group-hover:scale-75 w-6 h-6 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm">
+      <div class="absolute transition-all duration-300 ease-in-out group-hover:opacity-0 group-hover:scale-75 w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-border/40 shadow-sm">
         <img
           src="assets/logo/weavo-go.png"
           alt="WeavoGo"
@@ -23,7 +23,7 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
       </div>
 
       <!-- Brand Text (Hidden by default, fades in and slides left on hover) -->
-      <span class="absolute border border-border rounded-2xl shadow-md px-2  opacity-0 transition-all duration-300 ease-in-out translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 text-[15px] font-bold tracking-tight text-foreground whitespace-nowrap">
+      <span class="absolute border border-border rounded-lg shadow-md px-2  opacity-0 transition-all duration-300 ease-in-out translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 text-[15px] font-bold tracking-tight text-foreground whitespace-nowrap">
         WeavoGo
       </span>
 
@@ -33,7 +33,7 @@ import { LucideAngularModule, PanelLeftOpen, PanelRightOpen, Menu } from 'lucide
     <div class="flex md:hidden items-center h-full gap-1.5 pl-2">
       <!-- Logo -->
       <div
-        class="w-6 h-6 rounded-full overflow-hidden shrink-0 border border-border/40 shadow-sm"
+        class="w-6 h-6 rounded-lg overflow-hidden shrink-0 border border-border/40 shadow-sm"
       >
         <img
           src="assets/logo/weavo-go.png"

@@ -43,7 +43,7 @@ function groupNotifications(notifications: AppNotification[]): { label: string; 
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isOpen) {
-      <div class="absolute top-full right-0 mt-2 w-[420px] max-h-[calc(100vh-80px)] rounded-xl border
+      <div class="absolute top-full right-0 mt-2 w-[420px] max-h-[calc(100vh-80px)] rounded-lg border
                   border-border bg-popover text-popover-foreground shadow-xl z-50 flex flex-col overflow-hidden origin-top-right">
 
         <!-- Header -->

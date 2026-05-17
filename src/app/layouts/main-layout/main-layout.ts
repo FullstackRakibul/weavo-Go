@@ -176,6 +176,7 @@ export class MainLayoutComponent {
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
 
   // Constants
+  // Constants tailored to the Bangladeshi RMG & Export context
   readonly issues: IssueTopic[] = [
     {
       id: 1, orderId: 'PO-2024-1847', title: 'Shade Variation – Batch Dyeing Issue', priority: 'high', status: 'active', department: 'Quality Control', lastUpdate: '10m ago', unread: true,
@@ -199,6 +200,78 @@ export class MainLayoutComponent {
         { id: 2, author: 'System', role: 'system', content: 'Hold released. Production resumed.', timestamp: 'Feb 18, 02:05 PM' },
       ]
     },
+    {
+      id: 4,
+      orderId: 'PO-2024-1901',
+      title: 'Chattogram Port Customs Block – Raw Fabric Yarn Release',
+      priority: 'high',
+      status: 'active',
+      department: 'Commercial / Logistics',
+      lastUpdate: '5m ago',
+      unread: true,
+      comments: [
+        { id: 1, author: 'Commercial Manager', role: 'user', content: 'Imported 100% Organic Cotton Yarn container stuck at Chittagong Port due to HS Code mismatch on Bill of Lading.', timestamp: '10:12 AM' },
+        { id: 2, author: 'System', role: 'system', content: 'Alert: Line 04 Cutting section will face material starvation within 12 hours.', timestamp: '10:15 AM' },
+        { id: 3, author: 'C&F Agent', role: 'user', content: 'Submitted amendment application to Customs Authority. Expecting clearance by tomorrow noon.', timestamp: '11:02 AM' },
+      ]
+    },
+    {
+      id: 5,
+      orderId: 'PO-2024-1888',
+      title: 'Enzyme Wash Damage – Knit Fabric GSM Drop',
+      priority: 'high',
+      status: 'active',
+      department: 'Washing Plant',
+      lastUpdate: '32m ago',
+      unread: true,
+      comments: [
+        { id: 1, author: 'Washing In-charge', role: 'user', content: 'Post-enzyme wash inspection showed heavy hairiness and a fabric strength drop. Target GSM was 180, dropped to 155.', timestamp: '08:45 AM' },
+        { id: 2, author: 'System', role: 'system', content: 'Order PO-2024-1888 placed ON HOLD. Sewing Line 12 stopped.', timestamp: '08:46 AM' },
+        { id: 3, author: 'Merchandiser', role: 'user', content: 'Informed buying house tech team. Sent swatches via courier for emergency tolerance approval.', timestamp: '10:30 AM' },
+      ]
+    },
+    {
+      id: 6,
+      orderId: 'PO-2024-1915',
+      title: 'Line Balancing Failure – Sewing Reject Rate Spike',
+      priority: 'medium',
+      status: 'active',
+      department: 'Production IE',
+      lastUpdate: '2h ago',
+      unread: false,
+      comments: [
+        { id: 1, author: 'Floor QA', role: 'user', content: 'Puckering issue found at the armhole attachment stage on Floor 2, Line 7. Reject rate spiked to 8.5% over the past 2 hours.', timestamp: '09:00 AM' },
+        { id: 2, author: 'IE Engineer', role: 'user', content: 'Machine feed dog and tension adjusted. Operator given direct cross-training on handling thin viscose single jersey.', timestamp: '11:15 AM' },
+      ]
+    },
+    {
+      id: 7,
+      orderId: 'PO-2024-1811',
+      title: 'BGMEA Utilization Declaration (UD) Amendment Approved',
+      priority: 'low',
+      status: 'resolved',
+      department: 'Commercial',
+      lastUpdate: '1d ago',
+      unread: false,
+      comments: [
+        { id: 1, author: 'Commercial Executive', role: 'user', content: 'UD amendment for additional 5% wastage allowance tracking has been approved by BGMEA.', timestamp: 'Yesterday, 03:40 PM' },
+        { id: 2, author: 'System', role: 'system', content: 'System updated with new yarn weight allowance limits. Auto-costing reconciled.', timestamp: 'Yesterday, 03:42 PM' },
+      ]
+    },
+    {
+      id: 8,
+      orderId: 'PO-2024-1940',
+      title: 'Gas Pressure Drop – Boiler Tripped Stenter Machine',
+      priority: 'high',
+      status: 'active',
+      department: 'Maintenance / Utilities',
+      lastUpdate: '15m ago',
+      unread: true,
+      comments: [
+        { id: 1, author: 'Plant Engineer', role: 'user', content: 'TITAS gas supply line pressure dropped below 2 PSI. Boiler pressure critically low, stenter and finishing lines are currently non-operational.', timestamp: '12:50 PM' },
+        { id: 2, author: 'Production Director', role: 'user', content: 'Switching to Diesel generator backup for critical lines. Re-routing finishing line shifts to night-time operation.', timestamp: '01:05 PM' },
+      ]
+    }
   ];
 
   constructor() {

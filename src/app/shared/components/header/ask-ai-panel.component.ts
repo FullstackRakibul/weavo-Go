@@ -132,7 +132,7 @@ const QUICK_SUGGESTIONS = [
       <div class="fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm
                   sm:backdrop-blur-none sm:bg-background animate-in fade-in duration-200
                   sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[420px]
-                  sm:max-h-[calc(100vh-100px)] sm:rounded-2xl sm:border sm:border-border/60
+                  sm:max-h-[calc(100vh-100px)] sm:rounded-lg sm:border sm:border-border/60
                   sm:shadow-2xl sm:origin-top-right ring-1 ring-black/5">
 
         @switch (view()) {

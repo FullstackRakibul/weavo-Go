@@ -101,8 +101,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             />
           </div>
 
-          <!-- Help & Resources (hidden on mobile) -->
-          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
+          <!-- Help & Resources -->
+          <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('help')"
               [class]="getButtonClass(showHelp())"
