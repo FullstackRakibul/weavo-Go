@@ -184,43 +184,63 @@ const SEARCHABLE_PAGES: Tab[] = [
       display: flex;
       align-items: center;
       cursor: pointer;
-      transition: all 0.2s ease;
       border: 1px solid hsl(var(--border));
       background: hsl(var(--background));
       color: hsl(var(--muted-foreground));
       border-radius: 9999px;
+      will-change: transform, background-color, border-color, box-shadow;
+      transition:
+        background-color 0.2s ease-out,
+        border-color 0.2s ease-out,
+        color 0.2s ease-out,
+        box-shadow 0.2s ease-out,
+        transform 0.15s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .search-trigger:hover {
-      background: hsl(var(--muted) / 0.5);
-      border-color: hsl(var(--foreground) / 0.15);
+      background: hsl(var(--muted) / 0.55);
+      border-color: hsl(var(--foreground) / 0.18);
       color: hsl(var(--foreground));
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 0 0 3px hsl(var(--primary) / 0.06);
+    }
+    .search-trigger:focus-visible {
+      outline: none;
+      border-color: hsl(var(--primary) / 0.45);
+      box-shadow: 0 0 0 3px hsl(var(--primary) / 0.18);
+    }
+    .search-trigger:active {
+      transform: scale(0.985);
     }
 
-
-    /* Bar variant (desktop) */
+    /* Bar variant (desktop) — fills its centered container */
     .search-trigger--bar {
       gap: 0.5rem;
-      height: 1.625rem;
-      padding: 0 0.625rem;
-      min-width: 10rem;
-      max-width: 14rem;
+      height: 1.75rem;
+      padding: 0 0.625rem 0 0.75rem;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
     }
     .search-trigger--bar .search-trigger__icon {
-      width: 0.8rem;
-      height: 0.8rem;
+      width: 0.85rem;
+      height: 0.85rem;
       flex-shrink: 0;
+      transition: transform 0.2s ease-out;
+    }
+    .search-trigger--bar:hover .search-trigger__icon {
+      transform: scale(1.08);
     }
     .search-trigger--bar .search-trigger__label {
       flex: 1;
       text-align: left;
-      font-size: 0.7rem;
-      opacity: 0.55;
+      font-size: 0.72rem;
+      opacity: 0.6;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      letter-spacing: 0.005em;
     }
 
-    /* Icon variant (mobile fallback) */
+    /* Icon variant (mobile) — sits inline with the actions row */
     .search-trigger--icon {
       width: 1.75rem;
       height: 1.75rem;
@@ -229,6 +249,12 @@ const SEARCHABLE_PAGES: Tab[] = [
     .search-trigger--icon .search-trigger__icon {
       width: 0.875rem;
       height: 0.875rem;
+    }
+    .search-trigger--icon:hover {
+      transform: scale(1.05);
+    }
+    .search-trigger--icon:active {
+      transform: scale(0.93);
     }
 
     /* KBD shortcut badge */
@@ -239,14 +265,20 @@ const SEARCHABLE_PAGES: Tab[] = [
       font-size: 0.6rem;
       font-family: ui-monospace, SFMono-Regular, 'Cascadia Code', monospace;
       color: hsl(var(--muted-foreground));
-      border: 1px solid hsl(var(--border) / 0.5);
-      padding: 1px 5px;
-      border-radius: 9999px;
-      background: hsl(var(--muted) / 0.3);
+      border: 1px solid hsl(var(--border) / 0.6);
+      padding: 1px 6px;
+      border-radius: 0.375rem;
+      background: hsl(var(--muted) / 0.35);
       line-height: 1.2;
+      transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
+    }
+    .search-trigger:hover .search-trigger__kbd {
+      background: hsl(var(--background));
+      border-color: hsl(var(--foreground) / 0.18);
     }
     .search-trigger__kbd-win {
-      font-size: 0.7rem;
+      font-size: 0.65rem;
+      font-weight: 600;
     }
 
     /* ═══════════════════════════════════════════
@@ -541,18 +573,25 @@ const SEARCHABLE_PAGES: Tab[] = [
        ANIMATIONS
        ═══════════════════════════════════════════ */
     @keyframes overlayFadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
+      from { opacity: 0; backdrop-filter: blur(0); }
+      to { opacity: 1; backdrop-filter: blur(8px); }
     }
     @keyframes modalSlideIn {
-      from {
+      0% {
         opacity: 0;
-        transform: translateY(-8px) scale(0.98);
+        transform: translateY(-12px) scale(0.96);
       }
-      to {
+      60% {
+        opacity: 1;
+      }
+      100% {
         opacity: 1;
         transform: translateY(0) scale(1);
       }
+    }
+    .search-overlay { animation: overlayFadeIn 0.18s ease-out; }
+    .search-modal {
+      animation: modalSlideIn 0.24s cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     /* ═══════════════════════════════════════════
@@ -573,22 +612,6 @@ const SEARCHABLE_PAGES: Tab[] = [
       }
       .search-modal__footer-hints {
         gap: 0.5rem;
-      }
-      .search-trigger--bar {
-        min-width: 7rem;
-        max-width: 10rem;
-        gap: 0.375rem;
-        padding: 0 0.5rem;
-      }
-      .search-trigger--bar .search-trigger__label {
-        font-size: 0.65rem;
-      }
-    }
-
-    @media (min-width: 640px) and (max-width: 1023px) {
-      .search-trigger--bar {
-        min-width: 9rem;
-        max-width: 12rem;
       }
     }
 

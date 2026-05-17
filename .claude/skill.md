@@ -355,6 +355,19 @@ interface ApiResponse<T> {
 - **Tablet (768-1023px)**: Sidebar as collapsible drawer
 - **Mobile (<768px)**: Sidebar as fullscreen overlay
 
+### Header Responsive Pattern (h-9, three zones)
+- **Left**: `<app-header-brand>` — logo on desktop, logo + brand text + **hamburger toggle** on mobile (`md:hidden`). The hamburger lives inside `HeaderBrandComponent`, not in `HeaderComponent`.
+- **Center**: `<app-global-search variant="bar">` rendered only on `md+`. The bar trigger fills `max-w-xl lg:max-w-2xl`.
+- **Right**: Single tight actions row visible on **every viewport**. A second `<app-global-search variant="icon">` instance lives at the front of this row, gated by `md:hidden`, so users always have a search affordance.
+- All action buttons share `getActionButtonClass(isActive)` — compact 28×28 pill with hardware-accelerated `hover:scale-105 active:scale-95` micro-interaction.
+
+### Stacking-Context Rule (READ BEFORE ADDING HEADER PANELS)
+`<header>` is `relative z-50` — a **stacking context** that traps every descendant. A `position:fixed` child with `z-[999]` inside the header still paints **below** the sidebar (root-level `z-60`). Two safe options when adding a full-screen panel:
+1. **Self-portal in `ngAfterViewInit`**: `document.body.appendChild(this.hostEl.nativeElement)` (and `remove()` in `ngOnDestroy`). Add `(click)="$event.stopPropagation()"` on the drawer root so the header's `document:click` close-all handler doesn't dismiss the panel on internal clicks. Pattern reference: `MessagesPanelComponent`.
+2. **Lift the panel to `MainLayoutComponent`**: render it as a sibling of `<app-sidebar>` and plumb open-state via inputs/outputs.
+
+Never rely on raising z-index inside the header — it cannot win against a sibling stacking context.
+
 ---
 
 ## 12. Page Header Pattern

@@ -28,7 +28,7 @@ The root layout shell. Orchestrates sidebar, header, tab bar, content area, and 
 **Path**: `src/app/shared/components/header/header.ts`
 **Selector**: `app-header`
 
-Complex header with multiple slide-out panels. Uses `ModuleRegistryService` for module data.
+Dense `h-9` header with multiple slide-out panels. Uses `ModuleRegistryService` for module data.
 
 **Inputs**:
 | Input | Type | Description |
@@ -42,17 +42,36 @@ Complex header with multiple slide-out panels. Uses `ModuleRegistryService` for 
 
 **Outputs**: `toggleSidebar`, `moduleChange`, `addTab`, `logout`, `themeChange`
 
-### Sub-components:
+#### Responsive Layout (three-zone)
+```
+┌─────────────┬─────────────────────────────┬──────────────────────────────┐
+│  Brand      │  Search bar (md+ only,      │  Actions row (all viewports) │
+│  (+ mobile  │  expands to max-w-xl /      │  search-icon (md:hidden) +   │
+│  hamburger) │  lg:max-w-2xl)              │  AI + Help + Msg + Bell +    │
+│             │                             │  Launcher + Divider + Avatar │
+└─────────────┴─────────────────────────────┴──────────────────────────────┘
+```
+
+- **Brand zone**: `HeaderBrandComponent` already contains the mobile hamburger toggle (`md:hidden`). Desktop shows logo-with-hover-text-effect.
+- **Center zone**: `<app-global-search variant="bar">` is rendered only on `md+`. Hidden via `hidden md:flex` on the wrapper (which also hides its modal on mobile — that's why we need…).
+- **Actions zone**: a second `<app-global-search variant="icon">` instance sits inline with the rest on `md:hidden`. Two instances coexist; only one is visible per viewport so only one modal can ever be open at a time.
+
+All action buttons share a unified compact class via `getActionButtonClass(isActive)` (`w-7 h-7`, rounded-full, `hover:scale-105 active:scale-95`). Ask AI keeps a bespoke `getAIButtonClass()` for the gradient ring.
+
+#### Sub-components:
 | Component | Purpose |
 |-----------|---------|
-| `HeaderBrandComponent` | Logo and brand display |
-| `GlobalSearchComponent` | ⌘K global search across all modules |
-| `AskAiPanelComponent` | AI assistant / knowledge base panel |
+| `HeaderBrandComponent` | Logo + brand + mobile-only sidebar toggle (`onToggle` emitter) |
+| `GlobalSearchComponent` | ⌘K command palette. Public `openSearch()` method. Bar trigger fills its parent container; icon trigger is 28×28 |
+| `AskAIPanelComponent` | AI assistant / knowledge base panel |
 | `NotificationsPanelComponent` | Notification center with categories |
-| `MessagesPanelComponent` | Issue-based messaging with threaded comments |
+| `MessagesPanelComponent` | Issue-based messaging — **self-portals its host to `document.body` on `ngAfterViewInit`** so the fixed drawer escapes the header's `z-50` stacking context (otherwise sidebar `z-60` clips it). Drawer root uses `(click)="$event.stopPropagation()"` to prevent the header's `document:click` close-all handler from dismissing on internal clicks. |
 | `ProfilePanelComponent` | User profile, roles, preferences, logout |
 | `ModuleLauncherComponent` | Grid launcher for all 15 modules |
 | `HelpResourcesPanelComponent` | Help and documentation links |
+
+#### Stacking-context note
+The `<header class="relative z-50">` creates a stacking context that traps any fixed-positioned descendant — `z-[999]` inside won't beat sidebar `z-60` outside. Any new full-screen panel added to the header **must** self-portal to body (see `MessagesPanelComponent`) or be lifted to `MainLayoutComponent`.
 
 ---
 

@@ -38,7 +38,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
   template: `
     <header class="w-full bg-muted h-9 relative z-50">
       <div class="flex items-center h-full">
-        <!-- Brand Section -->
+        <!-- ── LEFT: Brand (mobile: incl. hamburger toggle) ── -->
         <app-header-brand
           [collapsed]="sidebarCollapsed()"
           [pinned]="sidebarPinned()"
@@ -46,10 +46,9 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           (onToggle)="toggleSidebar.emit()"
         />
 
-        <!-- Search Bar — compact trigger, centered, responsive -->
-        <div class="flex-1 min-w-0  flex justify-center items-center px-1 sm:px-2">
-          <!-- Bar variant on md+ screens -->
-          <div class="hidden sm:flex justify-center w-full max-w-full">
+        <!-- ── CENTER: Search bar (md+ only) ── -->
+        <div class="hidden md:flex flex-1 min-w-0 justify-center items-center px-3">
+          <div class="w-full max-w-xl lg:max-w-2xl">
             <app-global-search
               [modules]="modules"
               [variant]="'bar'"
@@ -57,8 +56,16 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               (onAddTab)="addTab.emit($event)"
             />
           </div>
-          <!-- Icon-only trigger on mobile -->
-          <div class="flex sm:hidden justify-center">
+        </div>
+
+        <!-- Mobile spacer — pushes actions to the right when search is hidden -->
+        <div class="flex-1 md:hidden"></div>
+
+        <!-- ── RIGHT: Actions (all visible on every viewport) ── -->
+        <div class="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 shrink-0">
+
+          <!-- Search icon trigger (mobile only) -->
+          <div class="relative shrink-0 flex md:hidden items-center justify-center h-full">
             <app-global-search
               [modules]="modules"
               [variant]="'icon'"
@@ -66,16 +73,14 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               (onAddTab)="addTab.emit($event)"
             />
           </div>
-        </div>
 
-        <!-- Actions Section -->
-        <div class="flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 shrink-0">
-          <!-- Ask AI (hidden on mobile) -->
-          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
+          <!-- Ask AI -->
+          <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('askAI')"
               [class]="getAIButtonClass(showAskAI())"
               title="Ask AI"
+              aria-label="Ask AI"
             >
               <div class="ai-icon-wrapper" [class.ai-icon-active]="showAskAI()">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
@@ -86,11 +91,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
                       <stop offset="100%" stop-color="#22d3ee"/>
                     </linearGradient>
                   </defs>
-                  <!-- Large star -->
                   <path class="ai-star ai-star-lg" fill="url(#aiGrad)" d="M15 1 Q15 11 23 11 Q15 11 15 21 Q15 11 7 11 Q15 11 15 1Z"/>
-                  <!-- Medium star -->
                   <path class="ai-star ai-star-md" fill="url(#aiGrad)" d="M7 13 Q7 18 12 18 Q7 18 7 23 Q7 18 2 18 Q7 18 7 13Z"/>
-                  <!-- Tiny star -->
                   <path class="ai-star ai-star-sm" fill="url(#aiGrad)" d="M4.5 7 Q4.5 9 6.5 9 Q4.5 9 4.5 11 Q4.5 9 2.5 9 Q4.5 9 4.5 7Z"/>
                 </svg>
               </div>
@@ -105,8 +107,9 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('help')"
-              [class]="getButtonClass(showHelp())"
+              [class]="getActionButtonClass(showHelp())"
               title="Help & Resources"
+              aria-label="Help & Resources"
             >
               <lucide-icon [img]="BookOpenIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
             </button>
@@ -116,17 +119,18 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             />
           </div>
 
-          <!-- Chat / Messages -->
+          <!-- Resolution Board / Messages -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('messages')"
-              [class]="getButtonClass(showMessages())"
+              [class]="getActionButtonClass(showMessages())"
               title="Resolution Board"
+              aria-label="Resolution Board"
             >
               <lucide-icon [img]="MessageCircleMoreIcon" [size]="14"  [strokeWidth]="2"></lucide-icon>
               @if (unreadIssues() > 0) {
                 <span
-                  class="absolute flex  items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
+                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
                   [style.top.px]="-4"
                   [style.right.px]="-4"
                   [style.minWidth.px]="13"
@@ -151,8 +155,9 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('notifications')"
-              [class]="getButtonClass(showNotifications())"
+              [class]="getActionButtonClass(showNotifications())"
               title="Notifications"
+              aria-label="Notifications"
             >
               <lucide-icon [img]="BellIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
               @if (notificationCount() > 0) {
@@ -180,12 +185,13 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
             ></app-notifications-panel>
           </div>
 
-          <!-- Module Launcher (hidden on mobile) -->
-          <div class="relative shrink-0 hidden md:flex items-center justify-center h-full">
+          <!-- Module Launcher -->
+          <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('moduleLauncher')"
-              [class]="getButtonClass(showModuleLauncher())"
+              [class]="getActionButtonClass(showModuleLauncher())"
               title="Weavo Modules"
+              aria-label="Weavo Modules"
             >
               <lucide-icon [img]="GripIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
             </button>
@@ -199,17 +205,18 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
           </div>
 
           <!-- Divider before profile (hidden on mobile) -->
-          <div class="h-5 w-px bg-border mx-0.5 hidden md:block"></div>
+          <div class="h-5 w-px bg-border mx-0.5 hidden sm:block"></div>
 
           <!-- Profile -->
           <div class="relative shrink-0 flex items-center justify-center h-full">
             <button
               (click)="$event.stopPropagation(); togglePanel('profile')"
-              [class]="'flex items-center gap-2 rounded-full overflow-visible transition-all duration-150 cursor-pointer ' + (showProfile() ? 'opacity-80' : 'hover:opacity-90')"
+              [class]="'flex items-center gap-2 rounded-full overflow-visible transition-all duration-200 cursor-pointer ' + (showProfile() ? 'opacity-80' : 'hover:opacity-90 hover:scale-105 active:scale-95')"
               [title]="currentUser().name"
+              aria-label="Profile"
             >
               <div
-                [class]="'w-7 h-7 rounded-full overflow-hidden border shrink-0 transition-all duration-150 ' + (showProfile() ? 'ring-2 ring-foreground/15 border-foreground/20' : 'border-border hover:border-foreground/20')"
+                [class]="'w-7 h-7 rounded-full overflow-hidden border shrink-0 transition-all duration-200 ' + (showProfile() ? 'ring-2 ring-foreground/15 border-foreground/20' : 'border-border hover:border-foreground/20')"
               >
                 <img
                   [src]="currentUser().image"
@@ -399,17 +406,27 @@ export class HeaderComponent {
     this.moduleChange.emit(id);
   }
 
-  getButtonClass(isActive: boolean): string {
-    return `relative w-8 h-8  sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-150 cursor-pointer ${isActive
-      ? 'bg-muted  border-foreground/10  text-foreground'
-      : 'bg-background shadow-sm text-primary border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/15'
+  /**
+   * Unified compact action-row button (search trigger, help, messages,
+   * notifications, module launcher). Mobile keeps the same 28px footprint
+   * to preserve the dense h-9 header — tighter padding instead of stacking.
+   */
+  getActionButtonClass(isActive: boolean): string {
+    return `relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ease-out cursor-pointer ${isActive
+      ? 'bg-muted border-foreground/15 text-foreground shadow-inner'
+      : 'bg-background border-border text-muted-foreground shadow-sm hover:text-foreground hover:bg-muted/60 hover:border-foreground/20 hover:scale-105 active:scale-95'
       }`;
   }
 
+  /** Kept for backward compatibility with any external caller. */
+  getButtonClass(isActive: boolean): string {
+    return this.getActionButtonClass(isActive);
+  }
+
   getAIButtonClass(isActive: boolean): string {
-    return `relative w-8 h-8 sm:w-7 sm:h-7 flex items-center justify-center rounded-full border transition-all duration-200 cursor-pointer ${isActive
+    return `relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ease-out cursor-pointer ${isActive
       ? 'bg-purple-500/10 border-purple-400/40 text-foreground'
-      : 'bg-background border-purple-400/40 shadow-sm  hover:bg-purple-500/10 hover:border-purple-400/30'
+      : 'bg-background border-purple-400/40 shadow-sm hover:bg-purple-500/10 hover:border-purple-400/40 hover:scale-105 active:scale-95'
       }`;
   }
 
