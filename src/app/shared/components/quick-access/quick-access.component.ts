@@ -18,7 +18,7 @@ import { NavItem } from '../sidebar/sidebar.types';
       <div class="flex items-center justify-between h-7 px-2 mb-1">
         <div class="flex items-center gap-1.5">
           <span
-            class="text-[10px] uppercase tracking-wider text-muted-foreground/50 select-none"
+            class="text-[10px] uppercase tracking-wider text-muted-foreground/70 select-none"
             style="font-weight: 700; letter-spacing: 0.07em"
           >
             Quick Access
@@ -71,7 +71,7 @@ import { NavItem } from '../sidebar/sidebar.types';
             @if (isReorderMode) {
               <lucide-icon [img]="CheckIcon" class="w-3 h-3"></lucide-icon>
             } @else {
-              <lucide-icon [img]="Settings2Icon" class="w-3 h-3"></lucide-icon>
+              <lucide-icon [img]="Settings2Icon" class="w-3 h-3 text-primary/50"></lucide-icon>
             }
           </button>
 
@@ -122,7 +122,7 @@ import { NavItem } from '../sidebar/sidebar.types';
               <!-- Add Action button (only in reorder mode) -->
               <button
                 (click)="onAddActionOpen.emit()"
-                class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-dashed border-muted-foreground/15 hover:border-foreground/15 text-muted-foreground/40 hover:text-muted-foreground transition-colors cursor-pointer"
+                class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-dashed border-muted-foreground hover:border-foreground/50 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
                 [class]="quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : ''"
                 [style.minHeight]="isMobile ? '44px' : quickAccessStyle === 'list' ? '32px' : '28px'"
               >
@@ -138,11 +138,11 @@ import { NavItem } from '../sidebar/sidebar.types';
                 (dragover)="isReorderMode && onDragOver.emit({ event: $event, index: idx })"
                 (drop)="isReorderMode && onDrop.emit({ event: $event, targetIndex: idx })"
                 (click)="!isReorderMode && onQuickActionClick.emit(action)"
-                [class]="
-                  'flex items-center transition-all duration-200 cursor-pointer ' +
+                [class]=" 
+                  'flex items-center transition-all duration-200 cursor-pointer border border-dashed border-foreground/30 ' +
                   (quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : 'gap-1.5 px-2 py-1') + ' ' +
                   (isReorderMode
-                    ? 'relative rounded-md cursor-grab active:cursor-grabbing border border-dashed border-foreground/10 bg-muted/15'
+                    ? 'relative rounded-md cursor-grab active:cursor-grabbing border border-dashed border-foreground/40 bg-muted/30'
                     : quickAccessStyle === 'list'
                       ? 'rounded-md hover:bg-muted/40 text-foreground/70 hover:text-foreground'
                       : 'rounded-md border border-border/50 hover:border-foreground/20 hover:bg-muted/40 hover:shadow-sm text-foreground/80 hover:text-foreground')
