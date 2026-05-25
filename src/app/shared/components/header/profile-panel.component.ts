@@ -23,8 +23,8 @@ import { ThemeMode } from '../../../core/models/theme.model';
     @if (isOpen()) {
       <div
         class="
-          fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm sm:backdrop-blur-none sm:bg-background animate-in fade-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200
-          sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-h-[calc(100vh-100px)] sm:rounded-lg sm:border sm:border-border/60 sm:shadow-2xl sm:origin-top-right
+          fixed inset-0 z-100 flex flex-col bg-background/95 backdrop-blur-sm sm:backdrop-blur-none sm:bg-background animate-in fade-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200
+          sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:rounded-lg sm:border sm:border-border/60 sm:shadow-2xl sm:origin-top-right max-h-[calc(100vh-2rem)]
         "
       >
         <!-- Mobile Header (visible only on mobile) -->
@@ -69,12 +69,12 @@ import { ThemeMode } from '../../../core/models/theme.model';
         <div class="relative">
           <div class="p-3.5 border-b border-border/40 bg-muted/20">
             <div class="flex items-start gap-3">
-              
+
               <!-- Profile Picture + ID Badge -->
               <div class="shrink-0 flex flex-col items-center gap-2">
                 <div class="w-16 h-16 rounded-md overflow-hidden ring-2 ring-border/40 shadow-sm bg-muted flex items-center justify-center">
                   @if (user().image) {
-                    <img 
+                    <img
                       [src]="user().image"
                       [alt]="user().name"
                       class="w-full h-full object-cover"
@@ -90,11 +90,11 @@ import { ThemeMode } from '../../../core/models/theme.model';
                   <span class="text-[10px] text-foreground tracking-wide font-bold">{{ user().employeeId }}</span>
                 </div>
               </div>
-              
+
               <!-- User Details - Compact Layout -->
               <div class="flex-1 min-w-0 pt-0.5">
                 <h3 class="text-[15px] text-foreground leading-tight mb-1.5 font-bold">{{ user().name }}</h3>
-                
+
                 <!-- Job Title & Role Row -->
                 @if (user().jobTitle || user().role) {
                   <div class="flex items-center gap-1 text-[12px] text-muted-foreground mb-1.5 flex-wrap">
@@ -107,7 +107,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
                     }
                   </div>
                 }
-                
+
                 <!-- Email Row -->
                 <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
                   <lucide-icon [img]="MailIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
@@ -116,7 +116,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
                 <!-- Multiple Role Badge -->
                 @if (hasMultipleRoles()) {
-                  <button 
+                  <button
                     (click)="showAuthModal.set(true); close.emit()"
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] text-foreground bg-muted hover:bg-muted/80 border border-border/50 transition-all shadow-sm hover:shadow group whitespace-nowrap font-semibold cursor-pointer"
                   >
@@ -132,7 +132,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
         <!-- Menu Content -->
         <div class="py-1.5 flex-1 overflow-y-auto custom-scrollbar sm:max-h-[calc(100vh-320px)]">
-          
+
           <!-- Section: Account -->
           <app-section-label label="Account" />
           <div class="px-1.5 space-y-0.5">
@@ -147,31 +147,31 @@ import { ThemeMode } from '../../../core/models/theme.model';
           <!-- Section: Help & Resources -->
           <app-section-label label="Help & Resources" />
           <div class="px-1.5 space-y-0.5">
-            <app-menu-item 
-              [icon]="UsersIcon" 
-              label="Employee Directory" 
+            <app-menu-item
+              [icon]="UsersIcon"
+              label="Employee Directory"
               [hasArrow]="true"
               (clicked)="showEmployeeModal.set(true); close.emit()"
             />
-            <app-menu-item 
-              [icon]="FileTextIcon" 
-              label="Company Policies" 
+            <app-menu-item
+              [icon]="FileTextIcon"
+              label="Company Policies"
               [hasArrow]="true"
               (clicked)="showPoliciesModal.set(true); close.emit()"
             />
-            <app-menu-item 
-              [icon]="AlertCircleIcon" 
-              label="Report Issue" 
+            <app-menu-item
+              [icon]="AlertCircleIcon"
+              label="Report Issue"
               (clicked)="showReportModal.set(true); close.emit()"
             />
-            <app-menu-item 
-              [icon]="BlocksIcon" 
-              label="Component Manager" 
+            <app-menu-item
+              [icon]="BlocksIcon"
+              label="Component Manager"
               (clicked)="showComponentManager.set(true); close.emit()"
             />
-            <app-menu-item 
-              [icon]="SparklesIcon" 
-              label="What's New" 
+            <app-menu-item
+              [icon]="SparklesIcon"
+              label="What's New"
               badge="3"
               (clicked)="showWhatsNewModal.set(true); close.emit()"
             />
@@ -182,7 +182,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
           <!-- Section: Preferences -->
           <app-section-label label="Preferences" />
           <div class="px-1.5 space-y-0.5">
-            
+
             <!-- Theme Toggle Row -->
             <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]">
               <div class="flex items-center gap-2.5">
@@ -196,8 +196,8 @@ import { ThemeMode } from '../../../core/models/theme.model';
                     [class]="getThemeButtonClass(t)"
                     [title]="t.charAt(0).toUpperCase() + t.slice(1)"
                   >
-                    <lucide-icon 
-                      [img]="getThemeIcon(t)" 
+                    <lucide-icon
+                      [img]="getThemeIcon(t)"
                       class="w-3 h-3"
                     ></lucide-icon>
                   </button>
@@ -263,7 +263,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
             <!-- Show Recently Visited Toggle -->
             @if (showRecentlyVisited() !== undefined) {
-              <div 
+              <div
                 (click)="showRecentlyVisitedChange.emit(!showRecentlyVisited())"
                 class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]"
               >
@@ -279,7 +279,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
             <!-- Pin Sidebar Row -->
             @if (sidebarPinned() !== undefined) {
-              <div 
+              <div
                 (click)="pinChange.emit(!sidebarPinned()!)"
                 class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]"
               >
@@ -294,9 +294,9 @@ import { ThemeMode } from '../../../core/models/theme.model';
             }
 
             <!-- Command Menu Row -->
-            <app-menu-item 
-              [icon]="CommandIcon" 
-              label="Keyboard Shortcuts" 
+            <app-menu-item
+              [icon]="CommandIcon"
+              label="Keyboard Shortcuts"
               [hasArrow]="true"
               (clicked)="showShortcutsModal.set(true); close.emit()"
             />
