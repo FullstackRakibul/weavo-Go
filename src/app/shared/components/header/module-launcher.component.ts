@@ -24,7 +24,7 @@ import { ModuleId } from '../../../core/models/module.model';
     @if (isOpen) {
       <div
         class="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200
-               sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[680px] sm:max-h-[80vh] sm:rounded-xl sm:border sm:border-border sm:shadow-xl sm:origin-top-right"
+               sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-170 sm:rounded-xl sm:border sm:border-border sm:shadow-xl sm:origin-top-right max-h-[calc(100vh-2rem)]"
       >
         <!-- Header -->
         <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-border/40 shrink-0 bg-muted/20">

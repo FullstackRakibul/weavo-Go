@@ -12,12 +12,12 @@ import { TabService } from '../../../core/services/tab.service';
     <div>
       <!-- Section header (level 0 with children) -->
       @if (level === 0 && hasChildren) {
-        <div class="mb-2 mt-2 first:mt-0 px-2 animate-in fade-in slide-in-from-left-2 duration-400">
+        <div class="mb-2 mt-2 first:mt-0 pb-1 py-2 animate-in fade-in slide-in-from-left-2 duration-400">
           <div class="flex items-center gap-1.5 mb-1 px-1">
             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50 select-none transition-colors duration-200 group-hover:text-primary">
               {{ item.label }}
             </span>
-            <div class="h-px bg-gradient-to-r from-border/40 to-transparent flex-1"></div>
+            <div class="h-px bg-linear-to-r from-border/40 to-transparent flex-1"></div>
           </div>
           <div class="space-y-px">
             @for (child of item.children; track child.id) {
@@ -58,8 +58,8 @@ import { TabService } from '../../../core/services/tab.service';
               @if (level === 0) {
                 <div [class]="'w-6 h-6 rounded-md flex items-center justify-center transition-all duration-200 ' +
                   (!hasChildren
-                    ? (isActive 
-                        ? 'bg-primary text-white' 
+                    ? (isActive
+                        ? 'bg-primary text-white'
                         : 'bg-muted/30 text-primary group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105')
                     : 'bg-transparent')">
                   <lucide-icon [img]="item.icon" [strokeWidth]="2.2" class="w-3.5 h-3.5"></lucide-icon>
