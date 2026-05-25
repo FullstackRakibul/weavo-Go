@@ -20,7 +20,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
-import { LucideAngularModule, Home, ChevronRight } from 'lucide-angular';
+import { LucideAngularModule, Home, ChevronRight, HouseIcon } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
@@ -99,15 +99,12 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
             <!-- Breadcrumbs Section -->
             <div class="px-2 pb-1 shrink-0">
               <div class="flex items-center gap-1.5 text-xs flex-wrap">
-                <!-- WeavoGo Root -->
-                <div class="flex items-center gap-1.5 text-muted-foreground">
-                  <img src="assets/logo/weavo-go.png" alt="WeavoGo" class="w-4 h-4 object-contain" />
-                </div>
+                <lucide-icon [img]="HouseIcon" class="w-3.5 h-3.5"/>
 
                 <lucide-icon
                   [img]="ChevronRightIcon"
                   class="w-3 h-3 text-muted-foreground/40"
-                ></lucide-icon>
+                />
 
                 <!-- Module -->
                 @if (moduleName()) {
@@ -191,7 +188,7 @@ export class TabContentComponent implements OnInit, OnDestroy {
 
   readonly HomeIcon = Home;
   readonly ChevronRightIcon = ChevronRight;
-
+  readonly HouseIcon = HouseIcon;
   // Determine if this tab should show routed content
   readonly isRoutedTab = computed(() => {
     const tab = this.activeTab();
