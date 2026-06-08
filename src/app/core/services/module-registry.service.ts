@@ -32,6 +32,7 @@ const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
   hcm: () => import('../../features/hcm/hcm.routes'),
   merchandising: () => import('../../features/merchandising/merchandising.routes'),
   administration: () => import('../../features/administration/administration.routes'),
+  pipilika: () => import('../../features/pipilika/pipilika.routes'),
   // Add new module route entries here as they are implemented:
   // production:  () => import('../../features/production/production.routes'),
 };

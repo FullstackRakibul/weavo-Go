@@ -56,7 +56,7 @@ import { CalendarGridViewComponent } from './calendar-grid-view.component';
                   <button (click)="prevMonth()" class="w-6 h-6 flex items-center justify-center rounded hover:bg-background hover:shadow-sm text-muted-foreground transition-all">
                     <lucide-icon [img]="ChevronLeftIcon" [size]="14"></lucide-icon>
                   </button>
-                  <span class="text-[11px] font-medium px-2 min-w-[70px] text-center text-foreground">{{ monthLabel() }}</span>
+                  <span class="text-[11px] font-medium px-2 min-w-17.5 text-center text-foreground">{{ monthLabel() }}</span>
                   <button (click)="nextMonth()" class="w-6 h-6 flex items-center justify-center rounded hover:bg-background hover:shadow-sm text-muted-foreground transition-all">
                     <lucide-icon [img]="ChevronRightIcon" [size]="14"></lucide-icon>
                   </button>
@@ -91,7 +91,7 @@ import { CalendarGridViewComponent } from './calendar-grid-view.component';
                             <button (click)="clearFilters()" class="text-[10px] text-primary hover:text-primary/80 font-medium">Clear</button>
                           }
                         </div>
-                        <div class="max-h-[240px] overflow-y-auto custom-scrollbar p-1">
+                        <div class="max-h-60 overflow-y-auto custom-scrollbar p-1">
                           @for (status of filterOptions; track status) {
                             @let cfg = statusConfig[status];
                             @let isChecked = activeFilters().includes(status);

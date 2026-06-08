@@ -8,7 +8,6 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',
   },
-
   // HCM Module
   HCM: {
     EMPLOYEES: '/hcm/employees',

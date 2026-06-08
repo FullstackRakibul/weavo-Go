@@ -69,6 +69,10 @@ import {
   Copy,
   BuildingIcon,
   FactoryIcon,
+  LayoutDashboard,
+  Cpu,
+  HardDrive,
+  Map,
 } from 'lucide-angular';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -966,6 +970,90 @@ const officeDocsNavigation: NavItem[] = [
 ];
 
 // ═══════════════════════════════════════════════════════════════════
+// PIPILIKA (ATTENDANCE & LEAVE) MODULE NAVIGATION
+// ═══════════════════════════════════════════════════════════════════
+const pipilikaNavigation: NavItem[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    description: 'Clock in/out and today’s workforce status',
+    icon: LayoutDashboard,
+  },
+  {
+    id: 'office-metric',
+    label: 'Office Metric',
+    description: 'Attendance & leave office metrics',
+    icon: Activity,
+    children: [
+      {
+        id: 'attendance',
+        label: 'My Attendance',
+        description: 'Monthly attendance sheet, shifts & team availability',
+        icon: Clock,
+      },
+      {
+        id: 'leave',
+        label: 'Leave Management',
+        description: 'Leave requests and applications',
+        icon: FileCheck,
+      },
+    ],
+  },
+  {
+    id: 'area',
+    label: 'Area',
+    description: 'Area-level attendance metrics',
+    icon: Map,
+    children: [
+      {
+        id: 'area-dashboard',
+        label: 'Dashboard',
+        description: 'Area metrics overview',
+        icon: LayoutDashboard,
+      },
+      {
+        id: 'areas',
+        label: 'Areas',
+        description: 'Manage and browse areas',
+        icon: MapPin,
+      },
+    ],
+  },
+  {
+    id: 'metric-device',
+    label: 'Metric Device',
+    description: 'Attendance device metrics',
+    icon: Cpu,
+    children: [
+      {
+        id: 'device-dashboard',
+        label: 'Dashboard',
+        description: 'Device metrics overview',
+        icon: LayoutDashboard,
+      },
+      {
+        id: 'device-list',
+        label: 'Device List',
+        description: 'Registered attendance devices',
+        icon: HardDrive,
+      },
+    ],
+  },
+  {
+    id: 'history',
+    label: 'Attendance History',
+    description: 'Historical attendance transactions and exports',
+    icon: ClipboardList,
+  },
+  {
+    id: 'admin',
+    label: 'Administration',
+    description: 'Manual punch corrections and bulk export',
+    icon: Settings,
+  },
+];
+
+// ═══════════════════════════════════════════════════════════════════
 // CENTRALIZED MODULE NAVIGATION REGISTRY
 // ═══════════════════════════════════════════════════════════════════
 /**
@@ -998,6 +1086,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
   mis: misNavigation,
   projects: projectsNavigation,
   office_docs: officeDocsNavigation,
+  pipilika: pipilikaNavigation,
 };
 
 /**

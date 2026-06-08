@@ -67,6 +67,17 @@ export class HttpService {
   }
 
   /**
+   * Resolve the final request URL.
+   * Absolute endpoints (starting with http/https) are used verbatim — this lets
+   * feature services target a different host (e.g. environment.pipilikaApiUrl)
+   * while still routing through this wrapper's retry/timeout/error pipeline.
+   * Relative endpoints are prefixed with the default `${apiUrl}/${apiVersion}` base.
+   */
+  private resolveUrl(endpoint: string): string {
+    return /^https?:\/\//i.test(endpoint) ? endpoint : `${this.baseUrl}${endpoint}`;
+  }
+
+  /**
    * Build HttpParams from a plain object (convenience helper)
    */
   private buildParams(params?: Record<string, unknown> | HttpParams): HttpParams | undefined {
@@ -87,7 +98,7 @@ export class HttpService {
    */
   get<T>(endpoint: string, params?: Record<string, unknown> | HttpParams): Observable<T> {
     return this.http
-      .get<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, {
+      .get<ApiResponse<T>>(this.resolveUrl(endpoint), {
         params: this.buildParams(params),
       })
       .pipe(
@@ -107,7 +118,7 @@ export class HttpService {
     options?: object
   ): Observable<T> {
     return this.http
-      .post<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, body, options)
+      .post<ApiResponse<T>>(this.resolveUrl(endpoint), body, options)
       .pipe(
         timeout(this.defaultTimeout),
         map(response => this.unwrap(response)),
@@ -120,7 +131,7 @@ export class HttpService {
    */
   put<T>(endpoint: string, body: unknown): Observable<T> {
     return this.http
-      .put<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, body)
+      .put<ApiResponse<T>>(this.resolveUrl(endpoint), body)
       .pipe(
         timeout(this.defaultTimeout),
         map(response => this.unwrap(response)),
@@ -133,7 +144,7 @@ export class HttpService {
    */
   patch<T>(endpoint: string, body: unknown): Observable<T> {
     return this.http
-      .patch<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, body)
+      .patch<ApiResponse<T>>(this.resolveUrl(endpoint), body)
       .pipe(
         timeout(this.defaultTimeout),
         map(response => this.unwrap(response)),
@@ -146,7 +157,7 @@ export class HttpService {
    */
   delete<T>(endpoint: string): Observable<T> {
     return this.http
-      .delete<ApiResponse<T>>(`${this.baseUrl}${endpoint}`)
+      .delete<ApiResponse<T>>(this.resolveUrl(endpoint))
       .pipe(
         timeout(this.defaultTimeout),
         map(response => this.unwrap(response)),
@@ -173,7 +184,7 @@ export class HttpService {
       });
     }
     return this.http
-      .post<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, formData)
+      .post<ApiResponse<T>>(this.resolveUrl(endpoint), formData)
       .pipe(
         timeout(this.defaultTimeout * 2),
         map(response => this.unwrap(response)),
@@ -186,7 +197,7 @@ export class HttpService {
    */
   download(endpoint: string, params?: Record<string, unknown> | HttpParams): Observable<Blob> {
     return this.http
-      .get(`${this.baseUrl}${endpoint}`, {
+      .get(this.resolveUrl(endpoint), {
         params: this.buildParams(params),
         responseType: 'blob',
       })
@@ -204,7 +215,7 @@ export class HttpService {
     params?: Record<string, unknown> | HttpParams
   ): Observable<ApiResponse<T>> {
     return this.http
-      .get<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, {
+      .get<ApiResponse<T>>(this.resolveUrl(endpoint), {
         params: this.buildParams(params),
       })
       .pipe(
@@ -231,7 +242,7 @@ export class HttpService {
     options?: object
   ): Observable<ApiResponse<T>> {
     return this.http
-      .post<ApiResponse<T>>(`${this.baseUrl}${endpoint}`, body, options)
+      .post<ApiResponse<T>>(this.resolveUrl(endpoint), body, options)
       .pipe(
         timeout(this.defaultTimeout),
         map(response => {

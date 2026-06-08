@@ -20,6 +20,7 @@ import {
   BarChart3,
   Target,
   FileText,
+  Calendar,
 } from 'lucide-angular';
 
 // ── Module Identifiers ───────────────────────────────────────────
@@ -38,7 +39,8 @@ export type ModuleId =
   | 'administration'
   | 'projects'
   | 'mis'
-  | 'office_docs';
+  | 'office_docs'
+  | 'pipilika';
 
 // ── Module Definition ────────────────────────────────────────────
 export interface Module {
@@ -280,5 +282,16 @@ export const MODULES: Module[] = [
     order: 15,
     enabled: true,
     gradient: 'bg-gradient-to-br from-slate-500 to-slate-700',
+  },
+  {
+    id: 'pipilika',
+    name: 'ATTENDANCE & LEAVE',
+    label: 'Pipilika',
+    description: 'Attendance & Leave Management',
+    icon: Calendar,
+    routePath: '/pipilika',
+    order: 5,
+    enabled: true,
+    gradient: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-700',
   },
 ];
