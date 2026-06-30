@@ -1,6 +1,7 @@
 import {
   Component, Input, Output, EventEmitter, ChangeDetectionStrategy,
-  signal, computed, AfterViewChecked, ElementRef, ViewChild, OnChanges, SimpleChanges
+  signal, computed, AfterViewChecked, ElementRef, ViewChild, OnChanges, SimpleChanges,
+  inject, OnInit, OnDestroy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,11 @@ import {
   CheckCircle2, MessageCircle, MoreHorizontal, Trash2, Pin, PinOff,
   Lightbulb, AlertTriangle, HelpCircle, BookOpen, Wrench, Copy, Check, RotateCcw
 } from 'lucide-angular';
+import { Subject, takeUntil, finalize } from 'rxjs';
 import { AIMessage, AITicket, TicketStatus, TicketCategory } from './types';
+import { AiChatService } from '../../../core/services/ai-chat.service';
+import { AiAuthService } from '../../../core/services/ai-auth.service';
+import { AiConversation } from '../../../core/models/ai-chat.models';
 
 // ─── Types ───────────────────────────────────────────────────────
 interface CatConfig { label: string; icon: any; color: string; bgColor: string; }
@@ -525,7 +530,7 @@ const QUICK_SUGGESTIONS = [
   `,
   styles: [`:host { display: contents; }`]
 })
-export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
+export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked, OnChanges {
   @Input() isOpen = false;
   @Output() onClose = new EventEmitter<void>();
 
@@ -557,6 +562,11 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
   readonly filterStatuses = ['all', 'open', 'answered', 'closed'] as const;
   readonly timeAgo = timeAgo;
 
+  // ─── Injected Services ─────────────────────────────────────────
+  private readonly aiChatService = inject(AiChatService);
+  private readonly aiAuthService = inject(AiAuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
   // ─── State ────────────────────────────────────────────────────
   readonly tickets = signal<AITicket[]>(INITIAL_TICKETS);
   readonly activeTicket = signal<AITicket | null>(null);
@@ -572,6 +582,14 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
   searchQuery = '';
 
   private shouldScrollToBottom = false;
+
+  // ─── AI Backend State ──────────────────────────────────────────
+  private aiModels: string[] = [];
+  private selectedModel = '';
+  private aiAuthenticated = false;
+  private readonly destroy$ = new Subject<void>();
+  /** Maps backend conversation IDs to local ticket IDs */
+  private readonly convToTicket = new Map<number, string>();
 
   // ─── Computed ─────────────────────────────────────────────────
   readonly counts = computed(() => {
@@ -598,6 +616,15 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
   });
 
   // ─── Lifecycle ────────────────────────────────────────────────
+  ngOnInit(): void {
+    this.initAiBackend();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     if (changes['isOpen'] && !changes['isOpen'].currentValue) {
       this.view.set('list');
@@ -607,6 +634,10 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
       this.contextMenu.set(null);
       this.inputText = '';
     }
+    // Re-init when panel opens (in case backend became available)
+    if (changes['isOpen'] && changes['isOpen'].currentValue && !this.aiAuthenticated) {
+      this.initAiBackend();
+    }
   }
 
   ngAfterViewChecked() {
@@ -614,6 +645,79 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
       this.scrollToBottom();
       this.shouldScrollToBottom = false;
     }
+  }
+
+  // ─── AI Backend Init ──────────────────────────────────────────
+  private initAiBackend(): void {
+    this.aiAuthService.ensureAuthenticated()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.aiAuthenticated = true;
+          this.loadAiModels();
+          this.loadAiConversations();
+        },
+        error: (err) => {
+          console.warn('[Ask AI] Auto-auth failed, using mock responses:', err);
+        },
+      });
+  }
+
+  private loadAiModels(): void {
+    this.aiChatService.listModels()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (models) => {
+          this.aiModels = models;
+          if (models.length) {
+            this.selectedModel = models[0];
+          }
+        },
+        error: (err) => console.warn('[Ask AI] Failed to load models:', err),
+      });
+  }
+
+  private loadAiConversations(): void {
+    this.aiChatService.listConversations()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (convos) => {
+          const mapped = convos.map((c, i) => this.mapConversationToTicket(c, i));
+          // Merge with existing mock tickets — backend conversations come first
+          if (mapped.length > 0) {
+            this.tickets.update(ts => {
+              // Remove previously-mapped backend tickets, then prepend new ones
+              const localOnly = ts.filter(t => !t.id.startsWith('AI-'));
+              return [...mapped, ...localOnly];
+            });
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => console.warn('[Ask AI] Failed to load conversations:', err),
+      });
+  }
+
+  /** Map a backend AiConversation into the local AITicket format */
+  private mapConversationToTicket(conv: AiConversation, index: number): AITicket {
+    const ticketId = `AI-${conv.id}`;
+    this.convToTicket.set(conv.id, ticketId);
+
+    const messages: AIMessage[] = (conv.messages || []).map((m, i) => ({
+      id: i + 1,
+      role: m.role === 'assistant' ? 'ai' as const : 'user' as const,
+      content: m.content,
+      timestamp: new Date(conv.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }));
+
+    return {
+      id: ticketId,
+      title: conv.title || 'AI Conversation',
+      category: 'knowledge',
+      status: messages.some(m => m.role === 'ai') ? 'answered' : 'open',
+      messages,
+      createdAt: conv.createdAt,
+      updatedAt: conv.createdAt,
+    };
   }
 
   // ─── Navigation ───────────────────────────────────────────────
@@ -676,6 +780,16 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
   archiveTicket(id: string) {
     this.tickets.update(ts => ts.map(t => t.id === id ? { ...t, archived: true } : t));
     this.contextMenu.set(null);
+
+    // Also delete from backend if it's a backend conversation
+    if (id.startsWith('AI-')) {
+      const convId = parseInt(id.replace('AI-', ''), 10);
+      if (!isNaN(convId)) {
+        this.aiChatService.deleteConversation(convId)
+          .pipe(takeUntil(this.destroy$))
+          .subscribe({ error: (err) => console.warn('[Ask AI] Failed to delete conversation:', err) });
+      }
+    }
   }
 
   closeTicket(id: string) {
@@ -721,7 +835,7 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
       this.activeTicket.set({ ...newTicket });
       this.view.set('chat');
       this.inputText = '';
-      this.simulateAIResponse(newTicket.id, cat);
+      this.requestAIResponse(newTicket.id, text);
     } else {
       // Append to existing ticket
       const at = this.activeTicket();
@@ -736,10 +850,140 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
       this.activeTicket.set(updated);
       this.inputText = '';
       this.shouldScrollToBottom = true;
-      this.simulateAIResponse(at.id, at.category);
+      this.requestAIResponse(at.id, text);
     }
   }
 
+  /**
+   * Request a real AI response via streaming, falling back to
+   * the mock simulateAIResponse if the backend is unavailable.
+   */
+  private requestAIResponse(ticketId: string, userText: string): void {
+    // If not authenticated or no model available, fall back to mock
+    if (!this.aiAuthenticated || !this.selectedModel) {
+      this.simulateAIResponse(ticketId, this.resolveTicketCategory(ticketId));
+      return;
+    }
+
+    // Resolve backend conversation ID (if this is a backend-tracked ticket)
+    let backendConvId: number | undefined;
+    if (ticketId.startsWith('AI-')) {
+      backendConvId = parseInt(ticketId.replace('AI-', ''), 10);
+      if (isNaN(backendConvId)) backendConvId = undefined;
+    }
+
+    // Create a placeholder assistant message for streaming
+    const aiMsg: AIMessage = {
+      id: Date.now() + 1,
+      role: 'ai',
+      content: '',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    // Add the empty assistant message to both ticket list and active ticket
+    this.tickets.update(ts => ts.map(t =>
+      t.id === ticketId
+        ? { ...t, messages: [...t.messages, aiMsg], updatedAt: new Date().toISOString() }
+        : t
+    ));
+    const currentActive = this.activeTicket();
+    if (currentActive?.id === ticketId) {
+      this.activeTicket.set({ ...currentActive, messages: [...currentActive.messages, aiMsg] });
+    }
+
+    this.isTyping.set(true);
+    this.shouldScrollToBottom = true;
+
+    try {
+      const { stream$, conversationId$ } = this.aiChatService.sendMessage(
+        userText,
+        this.selectedModel,
+        backendConvId
+      );
+
+      // Listen for the backend conversation ID (for new conversations)
+      conversationId$.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (convId) => {
+          if (convId !== null && !ticketId.startsWith('AI-')) {
+            // Remap this local ticket to the backend conversation
+            const newTicketId = `AI-${convId}`;
+            this.convToTicket.set(convId, newTicketId);
+            this.tickets.update(ts => ts.map(t =>
+              t.id === ticketId ? { ...t, id: newTicketId } : t
+            ));
+            const at = this.activeTicket();
+            if (at?.id === ticketId) {
+              this.activeTicket.set({ ...at, id: newTicketId });
+            }
+            // Update ticketId reference for remaining stream processing
+            // (closure captures the old ticketId, but we track via activeTicket)
+          }
+        },
+        error: (err) => console.warn('[Ask AI] Failed to get conversation ID:', err),
+      });
+
+      // Stream tokens into the assistant message
+      stream$.pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.isTyping.set(false);
+          // Mark ticket as answered
+          const at = this.activeTicket();
+          if (at) {
+            this.tickets.update(ts => ts.map(t =>
+              t.id === at.id ? { ...t, status: 'answered', updatedAt: new Date().toISOString() } : t
+            ));
+            this.activeTicket.set({ ...at, status: 'answered' });
+          }
+          this.shouldScrollToBottom = true;
+          this.cdr.markForCheck();
+        })
+      ).subscribe({
+        next: (token) => {
+          // Append token to the last assistant message in the active ticket
+          const at = this.activeTicket();
+          if (!at) return;
+          const msgs = [...at.messages];
+          const lastMsg = msgs[msgs.length - 1];
+          if (lastMsg?.role === 'ai') {
+            msgs[msgs.length - 1] = { ...lastMsg, content: lastMsg.content + token };
+            const updatedTicket = { ...at, messages: msgs };
+            this.activeTicket.set(updatedTicket);
+            this.tickets.update(ts => ts.map(t => t.id === at.id ? updatedTicket : t));
+            this.shouldScrollToBottom = true;
+            this.cdr.markForCheck();
+          }
+        },
+        error: (err) => {
+          console.error('[Ask AI] Stream error:', err);
+          // Put error text in the assistant message
+          const at = this.activeTicket();
+          if (at) {
+            const msgs = [...at.messages];
+            const lastMsg = msgs[msgs.length - 1];
+            if (lastMsg?.role === 'ai' && !lastMsg.content) {
+              msgs[msgs.length - 1] = { ...lastMsg, content: `⚠ ${err.message || 'Connection error. Please try again.'}` };
+              this.activeTicket.set({ ...at, messages: msgs });
+              this.tickets.update(ts => ts.map(t => t.id === at.id ? { ...at, messages: msgs } : t));
+            }
+          }
+          this.isTyping.set(false);
+          this.cdr.markForCheck();
+        },
+      });
+    } catch (err: any) {
+      console.error('[Ask AI] Failed to send message:', err);
+      this.simulateAIResponse(ticketId, this.resolveTicketCategory(ticketId));
+    }
+  }
+
+  /** Resolve a ticket's category by its ID */
+  private resolveTicketCategory(ticketId: string): TicketCategory {
+    const ticket = this.tickets().find(t => t.id === ticketId);
+    return ticket?.category || this.selectedCategory();
+  }
+
+  /** Fallback mock response (used when backend is unavailable) */
   private simulateAIResponse(ticketId: string, category: TicketCategory) {
     this.isTyping.set(true);
     this.shouldScrollToBottom = true;
@@ -761,6 +1005,7 @@ export class AskAIPanelComponent implements AfterViewChecked, OnChanges {
       }
       this.isTyping.set(false);
       this.shouldScrollToBottom = true;
+      this.cdr.markForCheck();
     }, 1500 + Math.random() * 1500);
   }
 
