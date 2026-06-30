@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, Subject } from 'rxjs';
+import { Observable, Subject, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AiUserStore } from './ai-user.store';
+import { AiAuthService } from './ai-auth.service';
 import { AiConversation } from '../models/ai-chat.models';
 
 /**
@@ -20,6 +21,7 @@ import { AiConversation } from '../models/ai-chat.models';
 export class AiChatService {
   private readonly http = inject(HttpClient);
   private readonly userStore = inject(AiUserStore);
+  private readonly authService = inject(AiAuthService);
   private readonly aiApiUrl = environment.aiApiUrl;
 
   // ─── Private helpers ────────────────────────────────────────────
@@ -38,32 +40,48 @@ export class AiChatService {
 
   /** List available Ollama models */
   listModels(): Observable<string[]> {
-    return this.http.get<string[]>(`${this.aiApiUrl}/models`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.authService.ensureAuthenticated().pipe(
+      switchMap(() =>
+        this.http.get<string[]>(`${this.aiApiUrl}/models`, {
+          headers: this.getAuthHeaders(),
+        })
+      )
+    );
   }
 
   // ─── Conversations ──────────────────────────────────────────────
 
   /** Get all conversations for the authenticated user */
   listConversations(): Observable<AiConversation[]> {
-    return this.http.get<AiConversation[]>(`${this.aiApiUrl}/conversations`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.authService.ensureAuthenticated().pipe(
+      switchMap(() =>
+        this.http.get<AiConversation[]>(`${this.aiApiUrl}/conversations`, {
+          headers: this.getAuthHeaders(),
+        })
+      )
+    );
   }
 
   /** Get a single conversation with its messages */
   getConversation(id: number): Observable<AiConversation> {
-    return this.http.get<AiConversation>(`${this.aiApiUrl}/conversations/${id}`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.authService.ensureAuthenticated().pipe(
+      switchMap(() =>
+        this.http.get<AiConversation>(`${this.aiApiUrl}/conversations/${id}`, {
+          headers: this.getAuthHeaders(),
+        })
+      )
+    );
   }
 
   /** Delete a conversation */
   deleteConversation(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.aiApiUrl}/conversations/${id}`, {
-      headers: this.getAuthHeaders(),
-    });
+    return this.authService.ensureAuthenticated().pipe(
+      switchMap(() =>
+        this.http.delete<void>(`${this.aiApiUrl}/conversations/${id}`, {
+          headers: this.getAuthHeaders(),
+        })
+      )
+    );
   }
 
   // ─── Streaming Chat ─────────────────────────────────────────────
@@ -84,96 +102,109 @@ export class AiChatService {
     model: string,
     conversationId?: number
   ): { stream$: Observable<string>; conversationId$: Observable<number | null> } {
-    const token = this.userStore.currentUser?.token;
-    if (!token) {
-      throw new Error('Not authenticated with AI backend');
-    }
-
-    const url = `${this.aiApiUrl}/chat`;
-    const body = { conversationId, model, message };
-
     const streamSubject = new Subject<string>();
     const conversationIdSubject = new Subject<number | null>();
 
-    fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          const errText = await response.text();
-          throw new Error(errText || `Chat request failed (${response.status})`);
+    this.authService.ensureAuthenticated().subscribe({
+      next: (authRes) => {
+        const token = authRes.token;
+        if (!token) {
+          const err = new Error('Not authenticated with AI backend');
+          streamSubject.error(err);
+          conversationIdSubject.error(err);
+          return;
         }
 
-        // Extract conversation ID from response header
-        const convIdHeader = response.headers.get('X-Conversation-Id');
-        if (convIdHeader) {
-          conversationIdSubject.next(parseInt(convIdHeader, 10));
-        } else {
-          conversationIdSubject.next(null);
-        }
-        conversationIdSubject.complete();
+        const url = `${this.aiApiUrl}/chat`;
+        const body = { conversationId, model, message };
 
-        // Read the streaming body
-        const reader = response.body?.getReader();
-        if (!reader) {
-          throw new Error('No response body');
-        }
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(body),
+        })
+          .then(async (response) => {
+            if (!response.ok) {
+              const errText = await response.text();
+              throw new Error(errText || `Chat request failed (${response.status})`);
+            }
 
-        const decoder = new TextDecoder();
-        let buffer = '';
+            // Extract conversation ID from response header
+            const convIdHeader = response.headers.get('X-Conversation-Id');
+            if (convIdHeader) {
+              conversationIdSubject.next(parseInt(convIdHeader, 10));
+            } else {
+              conversationIdSubject.next(null);
+            }
+            conversationIdSubject.complete();
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+            // Read the streaming body
+            const reader = response.body?.getReader();
+            if (!reader) {
+              throw new Error('No response body');
+            }
 
-          buffer += decoder.decode(value, { stream: true });
+            const decoder = new TextDecoder();
+            let buffer = '';
 
-          // The stream is newline-delimited JSON.
-          // Each line is a complete JSON object with { message: { content: "token" } }
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || ''; // Keep incomplete last line for next chunk
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            try {
-              const parsed = JSON.parse(trimmed);
-              const tokenContent = parsed?.message?.content;
-              if (typeof tokenContent === 'string') {
-                streamSubject.next(tokenContent);
+              buffer += decoder.decode(value, { stream: true });
+
+              // The stream is newline-delimited JSON.
+              // Each line is a complete JSON object with { message: { content: "token" } }
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || ''; // Keep incomplete last line for next chunk
+
+              for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                try {
+                  const parsed = JSON.parse(trimmed);
+                  const tokenContent = parsed?.message?.content;
+                  if (typeof tokenContent === 'string') {
+                    streamSubject.next(tokenContent);
+                  }
+                } catch {
+                  // Ignore malformed JSON lines (shouldn't happen normally)
+                }
               }
-            } catch {
-              // Ignore malformed JSON lines (shouldn't happen normally)
             }
-          }
-        }
 
-        // Process any remaining buffer
-        if (buffer.trim()) {
-          try {
-            const parsed = JSON.parse(buffer.trim());
-            const tokenContent = parsed?.message?.content;
-            if (typeof tokenContent === 'string') {
-              streamSubject.next(tokenContent);
+            // Process any remaining buffer
+            if (buffer.trim()) {
+              try {
+                const parsed = JSON.parse(buffer.trim());
+                const tokenContent = parsed?.message?.content;
+                if (typeof tokenContent === 'string') {
+                  streamSubject.next(tokenContent);
+                }
+              } catch {
+                // Ignore
+              }
             }
-          } catch {
-            // Ignore
-          }
-        }
 
-        streamSubject.complete();
-      })
-      .catch((err) => {
+            streamSubject.complete();
+          })
+          .catch((err) => {
+            streamSubject.error(err);
+            if (!conversationIdSubject.closed) {
+              conversationIdSubject.error(err);
+            }
+          });
+      },
+      error: (err) => {
         streamSubject.error(err);
         if (!conversationIdSubject.closed) {
           conversationIdSubject.error(err);
         }
-      });
+      }
+    });
 
     return {
       stream$: streamSubject.asObservable(),
