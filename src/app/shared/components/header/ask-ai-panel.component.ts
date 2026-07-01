@@ -4,6 +4,7 @@ import {
   inject, OnInit, OnDestroy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAngularModule, Sparkles, X, Send, Plus, ArrowLeft, Search,
@@ -12,6 +13,8 @@ import {
   Loader2, Square
 } from 'lucide-angular';
 import { Subject, takeUntil, finalize } from 'rxjs';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import { AIMessage, AITicket, TicketStatus, TicketCategory } from './types';
 import { AiChatService } from '../../../core/services/ai-chat.service';
 import { AiAuthService } from '../../../core/services/ai-auth.service';
@@ -59,6 +62,49 @@ const QUICK_SUGGESTIONS = [
   { text: 'Report a system bug', category: 'issue' as TicketCategory },
   { text: 'How to generate payroll report?', category: 'how-to' as TicketCategory },
 ];
+
+// ─── Markdown Rendering (assistant messages only) ─────────────────
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Custom renderer: fenced code blocks become a styled, copyable container.
+// The copy button carries the raw code in a data attribute; a delegated click
+// handler on the message container reads it (Angular can't bind into innerHTML).
+const markdownRenderer = new marked.Renderer();
+markdownRenderer.code = ({ text, lang }: { text: string; lang?: string }): string => {
+  const language = (lang || '').trim();
+  const label = language || 'code';
+  const escaped = escapeHtml(text);
+  const encoded = encodeURIComponent(text);
+  return (
+    `<div class="ai-code-block group/code relative my-2 rounded-lg border border-border/40 bg-zinc-900 dark:bg-zinc-950 overflow-hidden">` +
+      `<div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10">` +
+        `<span class="text-[10px] font-medium text-zinc-400 uppercase tracking-wide">${escapeHtml(label)}</span>` +
+        `<button type="button" class="ai-code-copy inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer" ` +
+          `data-code="${encoded}" aria-label="Copy code">Copy</button>` +
+      `</div>` +
+      `<pre class="overflow-x-auto px-3 py-2.5 text-[12px] leading-relaxed"><code class="font-mono text-zinc-100">${escaped}</code></pre>` +
+    `</div>`
+  );
+};
+markdownRenderer.codespan = ({ text }: { text: string }): string =>
+  `<code class="rounded bg-muted px-1 py-0.5 text-[12px] font-mono text-foreground">${escapeHtml(text)}</code>`;
+
+marked.setOptions({ renderer: markdownRenderer, gfm: true, breaks: true });
+
+/** Parse assistant markdown to sanitized HTML. Synchronous (no async tokens). */
+function renderAssistantMarkdown(content: string): string {
+  const raw = marked.parse(content, { async: false }) as string;
+  return DOMPurify.sanitize(raw, {
+    ADD_ATTR: ['data-code', 'aria-label', 'type'],
+  });
+}
 
 // ─── Component ────────────────────────────────────────────────────
 @Component({
@@ -347,7 +393,7 @@ const QUICK_SUGGESTIONS = [
                     style="min-height:56px;max-height:120px;line-height:1.5">
                   </textarea>
                 </div>
-                <button (click)="sendMessage()" [disabled]="!inputText.trim() || !selectedModel()"
+                <button (click)="sendMessage()" [disabled]="isSendDisabled()"
                   class="w-8 h-8 flex items-center justify-center rounded-xl bg-foreground text-background disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 transition-opacity shrink-0 mb-0.5 cursor-pointer"
                   aria-label="Send message">
                   <lucide-icon [img]="SendIcon" class="w-3.5 h-3.5"></lucide-icon>
@@ -421,7 +467,7 @@ const QUICK_SUGGESTIONS = [
                     <lucide-icon [img]="Loader2Icon" class="w-5 h-5 text-muted-foreground/50 animate-spin"></lucide-icon>
                   </div>
                 }
-                @for (msg of ticket.messages; track msg.id) {
+                @for (msg of messages(); track msg.id) {
                   <div [class]="'flex ' + (msg.role === 'user' ? 'justify-end' : 'justify-start')">
                     <div class="group relative max-w-[85%]">
                       <div [class]="'flex items-start gap-2 ' + (msg.role === 'user' ? 'flex-row-reverse' : '')">
@@ -435,17 +481,24 @@ const QUICK_SUGGESTIONS = [
                           }
                         </div>
                         <!-- Bubble -->
-                        <div [class]="'rounded-xl px-3 py-2 text-[13px] ' +
+                        <div [class]="'rounded-xl px-3 py-2 text-[13px] min-w-0 ' +
                           (msg.role === 'user'
                             ? 'bg-foreground text-background'
                             : 'bg-muted/60 text-foreground border border-border/30')"
                           style="line-height:1.5">
-                          @for (line of formatLines(msg.content); track $index) {
-                            @if ($index > 0) { <br> }
-                            @for (part of line; track $index) {
-                              @if (part.bold) { <strong>{{ part.text }}</strong> }
-                              @else { <span>{{ part.text }}</span> }
+                          @if (msg.role === 'ai') {
+                            @if (msg.content === '' && isStreaming()) {
+                              <!-- Thinking dots live INSIDE the streaming bubble -->
+                              <div class="flex items-center gap-1 py-0.5">
+                                <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:0ms"></div>
+                                <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:150ms"></div>
+                                <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:300ms"></div>
+                              </div>
+                            } @else {
+                              <div class="ai-markdown" (click)="onRenderedClick($event)" [innerHTML]="renderMarkdown(msg.content)"></div>
                             }
+                          } @else {
+                            <span class="whitespace-pre-wrap wrap-break-word">{{ msg.content }}</span>
                           }
                         </div>
                       </div>
@@ -468,23 +521,6 @@ const QUICK_SUGGESTIONS = [
                   </div>
                 }
 
-                <!-- Typing Indicator -->
-                @if (isTyping() && !streamingHasContent()) {
-                  <div class="flex justify-start">
-                    <div class="flex items-start gap-2">
-                      <div class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center mt-0.5 bg-foreground text-background">
-                        <lucide-icon [img]="SparklesIcon" class="w-3 h-3"></lucide-icon>
-                      </div>
-                      <div class="rounded-xl px-3 py-2.5 bg-muted/60 border border-border/30">
-                        <div class="flex items-center gap-1">
-                          <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:0ms"></div>
-                          <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:150ms"></div>
-                          <div class="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 animate-bounce" style="animation-delay:300ms"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                }
                 <div #messagesEnd></div>
               </div>
 
@@ -494,20 +530,20 @@ const QUICK_SUGGESTIONS = [
                   <div class="flex items-end gap-2">
                     <div class="flex-1">
                       <textarea #chatInput [(ngModel)]="inputText" (keydown)="onKeyDown($event)"
-                        [disabled]="isTyping()"
+                        [disabled]="isStreaming()"
                         placeholder="Ask a follow-up..." rows="1"
                         class="w-full resize-none rounded-xl border border-border/60 bg-muted/30 px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-ring/30 transition-colors"
                         style="min-height:36px;max-height:100px;line-height:1.5">
                       </textarea>
                     </div>
-                    @if (isTyping()) {
+                    @if (isStreaming()) {
                       <button (click)="stopStreaming()"
                         class="w-8 h-8 flex items-center justify-center rounded-xl bg-muted text-foreground hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
                         aria-label="Stop generating">
                         <lucide-icon [img]="SquareIcon" class="w-3.5 h-3.5"></lucide-icon>
                       </button>
                     } @else {
-                      <button (click)="sendMessage()" [disabled]="!inputText.trim() || !selectedModel()"
+                      <button (click)="sendMessage()" [disabled]="isSendDisabled()"
                         class="w-8 h-8 flex items-center justify-center rounded-xl bg-foreground text-background disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80 transition-opacity shrink-0 cursor-pointer"
                         aria-label="Send message">
                         <lucide-icon [img]="SendIcon" class="w-3.5 h-3.5"></lucide-icon>
@@ -572,20 +608,25 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
   private readonly aiChatService = inject(AiChatService);
   private readonly aiAuthService = inject(AiAuthService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  /** Cache of rendered markdown, keyed by raw content, so unchanged bubbles aren't re-parsed. */
+  private readonly markdownCache = new Map<string, SafeHtml>();
 
   // ─── State ────────────────────────────────────────────────────
   readonly tickets = signal<AITicket[]>([]);
   readonly activeTicket = signal<AITicket | null>(null);
+  /** Single source of truth for the currently open chat thread. */
+  readonly messages = signal<AIMessage[]>([]);
+  readonly isStreaming = signal(false);
   readonly view = signal<'list' | 'new' | 'chat'>('list');
   readonly showSearch = signal(false);
-  readonly isTyping = signal(false);
   readonly filterStatus = signal<'all' | TicketStatus>('all');
   readonly selectedCategory = signal<TicketCategory>('knowledge');
   readonly contextMenu = signal<string | null>(null);
   readonly copiedId = signal<number | null>(null);
   readonly isLoadingList = signal(false);
   readonly isLoadingThread = signal(false);
-  readonly streamingHasContent = signal(false);
 
   // ─── AI Backend State ──────────────────────────────────────────
   readonly aiModels = signal<string[]>([]);
@@ -625,6 +666,11 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
     );
     return [...list.filter(t => t.pinned), ...list.filter(t => !t.pinned)];
   });
+
+  /** Not a computed(): depends on inputText, a plain (ngModel-bound) property, not a signal. */
+  isSendDisabled(): boolean {
+    return this.isStreaming() || !this.selectedModel() || !this.inputText.trim();
+  }
 
   // ─── Lifecycle ────────────────────────────────────────────────
   ngOnInit(): void {
@@ -751,10 +797,34 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
     };
   }
 
+  // ─── Message thread helpers (single source of truth) ───────────
+  private addMessage(msg: AIMessage): void {
+    this.messages.update(list => [...list, msg]);
+  }
+
+  private appendToLast(token: string): void {
+    this.messages.update(list => {
+      if (!list.length) return list;
+      const copy = [...list];
+      const last = copy[copy.length - 1];
+      copy[copy.length - 1] = { ...last, content: last.content + token };
+      return copy;
+    });
+  }
+
+  private setThread(msgs: AIMessage[]): void {
+    this.messages.set([...msgs]);
+  }
+
+  private resetThread(): void {
+    this.messages.set([]);
+  }
+
   // ─── Navigation ───────────────────────────────────────────────
   goList() {
     this.view.set('list');
     this.activeTicket.set(null);
+    this.resetThread();
     this.inputText = '';
     this.currentConversationId = undefined;
     this.loadAiConversations();
@@ -762,6 +832,7 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
 
   goNew() {
     this.view.set('new');
+    this.resetThread();
     this.inputText = '';
     this.selectedCategory.set('knowledge');
     this.currentConversationId = undefined;
@@ -769,9 +840,10 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
 
   openTicket(ticket: AITicket) {
     this.activeTicket.set({ ...ticket });
+    this.setThread(ticket.messages);
     this.view.set('chat');
     this.inputText = '';
-    this.isTyping.set(false);
+    this.isStreaming.set(false);
     this.shouldScrollToBottom = true;
 
     const convId = Number(ticket.id);
@@ -784,6 +856,7 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
           next: (conv) => {
             const full = this.mapConversationToTicket(conv);
             this.activeTicket.set(full);
+            this.setThread(full.messages);
             this.tickets.update(ts => ts.map(t => t.id === full.id ? full : t));
             this.isLoadingThread.set(false);
             this.shouldScrollToBottom = true;
@@ -806,15 +879,34 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
     return content.split('\n')[0].replace(/\*\*/g, '').substring(0, 80);
   }
 
-  formatLines(content: string): Array<Array<{ text: string; bold: boolean }>> {
-    return content.split('\n').map(line => {
-      const parts = line.split(/(\*\*[^*]+\*\*)/g);
-      return parts.filter(p => p).map(p =>
-        p.startsWith('**') && p.endsWith('**')
-          ? { text: p.slice(2, -2), bold: true }
-          : { text: p, bold: false }
-      );
-    });
+  /** Render an assistant message's markdown to sanitized, cached SafeHtml. */
+  renderMarkdown(content: string): SafeHtml {
+    const cached = this.markdownCache.get(content);
+    if (cached) return cached;
+    const safe = this.sanitizer.bypassSecurityTrustHtml(renderAssistantMarkdown(content));
+    // Bound the cache: while streaming, every intermediate content string is a
+    // distinct key, so evict the oldest entry once we exceed the cap.
+    if (this.markdownCache.size >= 200) {
+      const oldest = this.markdownCache.keys().next().value;
+      if (oldest !== undefined) this.markdownCache.delete(oldest);
+    }
+    this.markdownCache.set(content, safe);
+    return safe;
+  }
+
+  /**
+   * Delegated click handler for the rendered markdown container.
+   * Handles the copy buttons injected into fenced code blocks.
+   */
+  onRenderedClick(event: MouseEvent): void {
+    const target = (event.target as HTMLElement)?.closest('.ai-code-copy') as HTMLElement | null;
+    if (!target) return;
+    event.preventDefault();
+    const code = decodeURIComponent(target.getAttribute('data-code') || '');
+    navigator.clipboard.writeText(code).catch(() => { });
+    const original = target.textContent;
+    target.textContent = 'Copied';
+    setTimeout(() => { target.textContent = original; }, 1500);
   }
 
   applySuggestion(s: { text: string; category: TicketCategory }) {
@@ -878,14 +970,13 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
 
   stopStreaming(): void {
     this.streamSub?.unsubscribe();
-    this.isTyping.set(false);
-    this.streamingHasContent.set(false);
+    this.isStreaming.set(false);
   }
 
   // ─── Send ─────────────────────────────────────────────────────
   sendMessage() {
     const text = this.inputText.trim();
-    if (!text || !this.selectedModel() || this.isTyping()) return;
+    if (!text || !this.selectedModel() || this.isStreaming()) return;
 
     const userMsg: AIMessage = {
       id: Date.now(),
@@ -912,22 +1003,18 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
       };
       this.tickets.update(ts => [newTicket, ...ts]);
       this.activeTicket.set({ ...newTicket });
+      this.resetThread();
+      this.addMessage(userMsg);
       this.view.set('chat');
       this.inputText = '';
       this.currentConversationId = undefined;
       this.requestAIResponse(tempId, text);
     } else {
-      // Append to existing ticket
+      // Append to existing ticket's thread
       const at = this.activeTicket();
       if (!at) return;
-      const updated: AITicket = {
-        ...at,
-        messages: [...at.messages, userMsg],
-        status: 'open',
-        updatedAt: new Date().toISOString(),
-      };
-      this.tickets.update(ts => ts.map(t => t.id === at.id ? updated : t));
-      this.activeTicket.set(updated);
+      this.addMessage(userMsg);
+      this.activeTicket.set({ ...at, status: 'open', updatedAt: new Date().toISOString() });
       this.inputText = '';
       this.shouldScrollToBottom = true;
       this.requestAIResponse(at.id, text);
@@ -936,26 +1023,14 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
 
   /** Request a real AI response via streaming from the RabbitIC backend. */
   private requestAIResponse(ticketId: string, userText: string): void {
-    // Create a placeholder assistant message for streaming
-    const aiMsg: AIMessage = {
+    this.addMessage({
       id: Date.now() + 1,
       role: 'ai',
       content: '',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
+    });
 
-    this.tickets.update(ts => ts.map(t =>
-      t.id === ticketId
-        ? { ...t, messages: [...t.messages, aiMsg], updatedAt: new Date().toISOString() }
-        : t
-    ));
-    const currentActive = this.activeTicket();
-    if (currentActive?.id === ticketId) {
-      this.activeTicket.set({ ...currentActive, messages: [...currentActive.messages, aiMsg] });
-    }
-
-    this.isTyping.set(true);
-    this.streamingHasContent.set(false);
+    this.isStreaming.set(true);
     this.shouldScrollToBottom = true;
 
     const { stream$, conversationId$ } = this.aiChatService.sendMessage(
@@ -986,53 +1061,36 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
     const sub = stream$.pipe(
       takeUntil(this.destroy$),
       finalize(() => {
-        this.isTyping.set(false);
-        this.streamingHasContent.set(false);
-        const at = this.activeTicket();
-        if (at) {
-          this.tickets.update(ts => ts.map(t =>
-            t.id === at.id ? { ...t, status: 'answered', updatedAt: new Date().toISOString() } : t
-          ));
-          this.activeTicket.set({ ...at, status: 'answered' });
-        }
+        this.isStreaming.set(false);
+        this.syncActiveTicketFromThread(ticketId, 'answered');
         this.shouldScrollToBottom = true;
-        this.cdr.markForCheck();
       })
     ).subscribe({
       next: (token) => {
-        this.streamingHasContent.set(true);
-        const at = this.activeTicket();
-        if (!at) return;
-        const msgs = [...at.messages];
-        const lastMsg = msgs[msgs.length - 1];
-        if (lastMsg?.role === 'ai') {
-          msgs[msgs.length - 1] = { ...lastMsg, content: lastMsg.content + token };
-          const updatedTicket = { ...at, messages: msgs };
-          this.activeTicket.set(updatedTicket);
-          this.tickets.update(ts => ts.map(t => t.id === at.id ? updatedTicket : t));
-          this.shouldScrollToBottom = true;
-          this.cdr.markForCheck();
-        }
+        this.appendToLast(token);
+        this.shouldScrollToBottom = true;
       },
       error: (err) => {
         console.error('[Ask AI] Stream error:', err);
-        const at = this.activeTicket();
-        if (at) {
-          const msgs = [...at.messages];
-          const lastMsg = msgs[msgs.length - 1];
-          if (lastMsg?.role === 'ai' && !lastMsg.content) {
-            msgs[msgs.length - 1] = { ...lastMsg, content: `⚠ ${err.message || 'Connection error. Please try again.'}` };
-            this.activeTicket.set({ ...at, messages: msgs });
-            this.tickets.update(ts => ts.map(t => t.id === at.id ? { ...at, messages: msgs } : t));
-          }
+        const list = this.messages();
+        const last = list[list.length - 1];
+        if (last?.role === 'ai' && !last.content) {
+          this.appendToLast(`⚠ ${err.message || 'Connection error. Please try again.'}`);
         }
-        this.isTyping.set(false);
-        this.streamingHasContent.set(false);
-        this.cdr.markForCheck();
+        this.isStreaming.set(false);
       },
     });
 
     this.streamSub = sub;
+  }
+
+  /** Sync the ticket list/active ticket metadata with the current thread once streaming settles. */
+  private syncActiveTicketFromThread(ticketId: string, status: TicketStatus): void {
+    const msgs = this.messages();
+    const updatedAt = new Date().toISOString();
+    const at = this.activeTicket();
+    if (at) this.activeTicket.set({ ...at, id: ticketId, messages: msgs, status, updatedAt });
+    this.tickets.update(ts => ts.map(t => t.id === ticketId ? { ...t, messages: msgs, status, updatedAt } : t));
   }
 
   private scrollToBottom() {

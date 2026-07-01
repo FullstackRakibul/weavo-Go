@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, NgZone } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, Subject, switchMap, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -22,6 +22,7 @@ export class AiChatService {
   private readonly http = inject(HttpClient);
   private readonly userStore = inject(AiUserStore);
   private readonly authService = inject(AiAuthService);
+  private readonly ngZone = inject(NgZone);
   private readonly aiApiUrl = environment.aiApiUrl;
 
   // ─── Private helpers ────────────────────────────────────────────
@@ -119,6 +120,10 @@ export class AiChatService {
         const url = `${this.aiApiUrl}/chat`;
         const body = { conversationId, model, message };
 
+        // fetch() + ReadableStream reads are native promises/microtasks that
+        // Zone.js does not reliably track, so emissions below are forced back
+        // into the Angular zone — otherwise no change-detection tick gets
+        // scheduled and the UI only repaints on the next unrelated event.
         fetch(url, {
           method: 'POST',
           headers: {
@@ -135,12 +140,10 @@ export class AiChatService {
 
             // Extract conversation ID from response header
             const convIdHeader = response.headers.get('X-Conversation-Id');
-            if (convIdHeader) {
-              conversationIdSubject.next(parseInt(convIdHeader, 10));
-            } else {
-              conversationIdSubject.next(null);
-            }
-            conversationIdSubject.complete();
+            this.ngZone.run(() => {
+              conversationIdSubject.next(convIdHeader ? parseInt(convIdHeader, 10) : null);
+              conversationIdSubject.complete();
+            });
 
             // Read the streaming body
             const reader = response.body?.getReader();
@@ -169,7 +172,7 @@ export class AiChatService {
                   const parsed = JSON.parse(trimmed);
                   const tokenContent = parsed?.message?.content;
                   if (typeof tokenContent === 'string') {
-                    streamSubject.next(tokenContent);
+                    this.ngZone.run(() => streamSubject.next(tokenContent));
                   }
                 } catch {
                   // Ignore malformed JSON lines (shouldn't happen normally)
@@ -183,20 +186,22 @@ export class AiChatService {
                 const parsed = JSON.parse(buffer.trim());
                 const tokenContent = parsed?.message?.content;
                 if (typeof tokenContent === 'string') {
-                  streamSubject.next(tokenContent);
+                  this.ngZone.run(() => streamSubject.next(tokenContent));
                 }
               } catch {
                 // Ignore
               }
             }
 
-            streamSubject.complete();
+            this.ngZone.run(() => streamSubject.complete());
           })
           .catch((err) => {
-            streamSubject.error(err);
-            if (!conversationIdSubject.closed) {
-              conversationIdSubject.error(err);
-            }
+            this.ngZone.run(() => {
+              streamSubject.error(err);
+              if (!conversationIdSubject.closed) {
+                conversationIdSubject.error(err);
+              }
+            });
           });
       },
       error: (err) => {
