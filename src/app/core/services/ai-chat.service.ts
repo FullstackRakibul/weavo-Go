@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, Subject, switchMap } from 'rxjs';
+import { Observable, Subject, switchMap, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AiUserStore } from './ai-user.store';
 import { AiAuthService } from './ai-auth.service';
@@ -42,10 +42,11 @@ export class AiChatService {
   listModels(): Observable<string[]> {
     return this.authService.ensureAuthenticated().pipe(
       switchMap(() =>
-        this.http.get<string[]>(`${this.aiApiUrl}/models`, {
+        this.http.get<{ models: { name: string }[] }>(`${this.aiApiUrl}/models`, {
           headers: this.getAuthHeaders(),
         })
-      )
+      ),
+      map((res) => (res.models ?? []).map((m) => m.name))
     );
   }
 
