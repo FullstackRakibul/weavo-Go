@@ -13,7 +13,7 @@ export const environment = {
   },
 
   // RabbitIC AI Backend
-  aiApiUrl: 'http://localhost:5274/api',
+  aiApiUrl: 'http://162.168.61.41:5274/api',
   aiUsername: 'weavo-user',
   aiSecret: 'weavo-secret',
 };
