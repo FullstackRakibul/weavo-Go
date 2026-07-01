@@ -11,4 +11,9 @@ export const environment = {
     mockApi: false,
     logging: true,
   },
+
+  // RabbitIC AI Backend
+  aiApiUrl: 'http://localhost:5274/api',
+  aiUsername: 'weavo-user',
+  aiSecret: 'weavo-secret',
 };

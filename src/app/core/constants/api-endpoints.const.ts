@@ -131,4 +131,13 @@ export const API_ENDPOINTS = {
     SCHEDULED: '/reports/scheduled',
     CUSTOM: '/reports/custom',
   },
+
+  // AI Module (RabbitIC backend — uses separate base URL)
+  AI: {
+    AUTH_LOGIN: '/auth/login',
+    MODELS: '/models',
+    CONVERSATIONS: '/conversations',
+    CONVERSATION_BY_ID: (id: number) => `/conversations/${id}`,
+    CHAT: '/chat',
+  },
 };
