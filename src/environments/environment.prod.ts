@@ -11,7 +11,7 @@ export const environment = {
   },
 
   // RabbitIC AI Backend
-  aiApiUrl: 'http://162.168.61.41:5274/api',
+   aiApiUrl: 'https://192.168.61.41:44379/api',
   aiUsername: 'weavo-user',
   aiSecret: 'weavo-secret',
 };
