@@ -15,7 +15,7 @@ import { NavItem } from '../sidebar/sidebar.types';
   template: `
     <div class="shrink-0 px-2 pt-2">
       <!-- Header row -->
-      <div class="flex items-center justify-between h-7 px-2 mb-1">
+      <div class="flex items-center justify-between h-7 px-1 mb-1">
         <div class="flex items-center gap-1.5">
           <span
             class="text-[10px] uppercase tracking-wider text-muted-foreground/70 select-none"
@@ -113,8 +113,8 @@ import { NavItem } from '../sidebar/sidebar.types';
         <div
           [class]="
             quickAccessStyle === 'list'
-              ? 'flex flex-col gap-0.5 px-0.5'
-              : 'grid grid-cols-2 gap-1 px-0.5'
+              ? 'flex flex-col gap-0.5'
+              : 'grid grid-cols-2 gap-1'
           "
         >
           @for (action of visibleItems; track action.id; let idx = $index) {
@@ -122,11 +122,11 @@ import { NavItem } from '../sidebar/sidebar.types';
               <!-- Add Action button (only in reorder mode) -->
               <button
                 (click)="onAddActionOpen.emit()"
-                class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-dashed border-muted-foreground hover:border-foreground/50 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
-                [class]="quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : ''"
+                [class]="'flex items-center px-2.5 rounded-md border border-dashed border-muted-foreground hover:border-foreground/50 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer ' +
+                  (quickAccessStyle === 'list' ? 'gap-2 py-1.5' : 'gap-1.5 py-1')"
                 [style.minHeight]="isMobile ? '44px' : quickAccessStyle === 'list' ? '32px' : '28px'"
               >
-                <lucide-icon [img]="PlusIcon" [class]="quickAccessStyle === 'list' ? 'w-3.5 h-3.5' : 'w-3 h-3'"></lucide-icon>
+                <span class="w-4 h-4 flex items-center justify-center shrink-0"><lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5"></lucide-icon></span>
                 <span [class]="quickAccessStyle === 'list' ? 'text-[12px]' : 'text-[11px]'" style="font-weight: 500">Add</span>
               </button>
             } @else if (action.id !== 'ADD_ACTION') {
@@ -138,9 +138,9 @@ import { NavItem } from '../sidebar/sidebar.types';
                 (dragover)="isReorderMode && onDragOver.emit({ event: $event, index: idx })"
                 (drop)="isReorderMode && onDrop.emit({ event: $event, targetIndex: idx })"
                 (click)="!isReorderMode && onQuickActionClick.emit(action)"
-                [class]=" 
+                [class]="
                   'flex items-center transition-all duration-200 cursor-pointer border border-dashed border-foreground/30 ' +
-                  (quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : 'gap-1.5 px-2 py-1') + ' ' +
+                  (quickAccessStyle === 'list' ? 'gap-2 px-2.5 py-1.5' : 'gap-1.5 px-2.5 py-1') + ' ' +
                   (isReorderMode
                     ? 'relative rounded-md cursor-grab active:cursor-grabbing border border-dashed border-foreground/40 bg-muted/30'
                     : quickAccessStyle === 'list'
@@ -164,14 +164,16 @@ import { NavItem } from '../sidebar/sidebar.types';
                   <lucide-icon [img]="GripIcon" class="w-2.5 h-2.5 text-muted-foreground/30 shrink-0"></lucide-icon>
                 }
 
-                <!-- Icon -->
-                <lucide-icon
-                  [img]="action.icon"
-                  [class]="
-                    (quickAccessStyle === 'list' ? 'w-3.5 h-3.5' : 'w-3 h-3') + ' shrink-0 ' +
-                    (isReorderMode ? 'text-muted-foreground' : 'text-foreground/90')
-                  "
-                ></lucide-icon>
+                <!-- Icon: fixed w-4 container so every glyph shares one left axis -->
+                <span class="w-4 h-4 flex items-center justify-center shrink-0">
+                  <lucide-icon
+                    [img]="action.icon"
+                    [class]="
+                      'w-3.5 h-3.5 shrink-0 ' +
+                      (isReorderMode ? 'text-muted-foreground' : 'text-foreground/90')
+                    "
+                  ></lucide-icon>
+                </span>
 
                 <!-- Label -->
                 <span

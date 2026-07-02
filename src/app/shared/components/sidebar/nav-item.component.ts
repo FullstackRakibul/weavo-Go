@@ -13,7 +13,7 @@ import { TabService } from '../../../core/services/tab.service';
       <!-- Section header (level 0 with children) -->
       @if (level === 0 && hasChildren) {
         <div class="mb-2 mt-2 first:mt-0 pb-1 py-2 animate-in fade-in slide-in-from-left-2 duration-400">
-          <div class="flex items-center gap-1.5 mb-1 px-1">
+          <div class="flex items-center gap-1.5 mb-1 px-3">
             <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50 select-none transition-colors duration-200 group-hover:text-primary">
               {{ item.label }}
             </span>
@@ -40,8 +40,8 @@ import { TabService } from '../../../core/services/tab.service';
             (click)="onItemClick()"
             [class]="'w-full flex items-center justify-between transition-all duration-200 ease-out group select-none relative overflow-hidden ' +
               (level === 0
-                ? 'py-1.5 px-2.5 rounded-md mx-1 w-[calc(100%-8px)]'
-                : 'py-1.5 px-2.5 rounded-sm ml-1 w-[calc(100%-4px)]') +
+                ? 'py-1.5 px-2.5 rounded-md mx-2 w-[calc(100%-16px)]'
+                : 'py-1.5 px-2.5 rounded-sm mx-2 w-[calc(100%-16px)]') +
               (!hasChildren
                 ? (isActive
                     ? ' cursor-pointer bg-white text-foreground border border-dashed border-primary/20'
@@ -56,18 +56,16 @@ import { TabService } from '../../../core/services/tab.service';
             <div class="flex items-center gap-2 min-w-0 relative z-10 transition-transform duration-200 group-hover:translate-x-0.5">
               <!-- Icon Logic -->
               @if (level === 0) {
-                <div [class]="'w-6 h-6 rounded-md flex items-center justify-center transition-all duration-200 ' +
+                <div [class]="'w-4 h-4 flex items-center justify-center shrink-0 transition-colors duration-200 ' +
                   (!hasChildren
-                    ? (isActive
-                        ? 'bg-primary text-white'
-                        : 'bg-muted/30 text-primary group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105')
-                    : 'bg-transparent')">
+                    ? (isActive ? 'text-primary' : 'text-muted-foreground/60 group-hover:text-primary')
+                    : 'text-foreground')">
                   <lucide-icon [img]="item.icon" [strokeWidth]="2.2" class="w-3.5 h-3.5"></lucide-icon>
                 </div>
               }
 
               @if (level > 0) {
-                <div class="flex items-center justify-center w-4 h-4">
+                <div class="flex items-center justify-center w-4 h-4 shrink-0">
                   <lucide-icon [img]="item.icon" [strokeWidth]="2.2"
                     [class]="'w-3.5 h-3.5 transition-all duration-200 ' +
                       (hasChildren ? 'text-foreground' : (isActive ? 'text-primary' : 'text-muted-foreground/60 group-hover:text-primary'))">
@@ -109,7 +107,7 @@ import { TabService } from '../../../core/services/tab.service';
 
           <!-- D. Submenu accordion with weave animation and token-based border -->
           @if (hasChildren) {
-            <div class="pl-2 border-l border-border/40 my-0.5 space-y-px animate-weaving">
+            <div class="ml-2 pl-2 border-l border-border/40 my-0.5 space-y-px animate-weaving">
               @for (child of item.children; track child.id) {
                 <app-nav-item
                   [item]="child"
