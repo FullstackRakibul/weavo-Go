@@ -240,7 +240,7 @@ const QUICK_SUGGESTIONS = [
                               <span class="text-[10px] text-muted-foreground/50">{{ timeAgo(ticket.updatedAt) }}</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground/70 truncate">
-                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content ?? '') }}
+                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content) }}
                             </p>
                           </div>
                           <!-- Count -->
