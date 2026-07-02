@@ -1,3 +1,16 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * SIDEBAR COMPONENT
+ *
+ * Uses ModuleRegistryService as the single source of truth for:
+ *  - Module list & active module
+ *  - Navigation tree for the active module
+ *  - Module gradient classes
+ *
+ * Quick-action data still comes from sidebar.constants.ts since
+ * it is not module-specific.
+ * ══════════════════════════════════════════════════════════════════
+ */
 import {
   Component, Input, Output, EventEmitter,
   signal, computed, ChangeDetectionStrategy, inject, ElementRef, ViewChild
@@ -9,10 +22,10 @@ import { NavItemComponent } from './nav-item.component';
 import { ModuleId, Tab, NavItem } from './sidebar.types';
 import {
   DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS,
-  ALL_AVAILABLE_ACTIONS, MODULES
+  ALL_AVAILABLE_ACTIONS
 } from './sidebar.constants';
 import { ThemeService } from '../../../core/services/theme.service';
-import { ModuleService } from '../../../core/services/module.service';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
 import { QuickAccessComponent } from '../quick-access/quick-access.component';
 
@@ -26,14 +39,14 @@ import { QuickAccessComponent } from '../quick-access/quick-access.component';
 })
 export class SidebarComponent {
   readonly themeService = inject(ThemeService);
-  readonly moduleService = inject(ModuleService);
+  readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
 
   @Input() activeModule: ModuleId | null = null;
   @Input() collapsed = false;
-  @Input() pinned = false;
+  @Input() pinned = true;
   @Input() isMobile = false;
-  @Input() quickAccessStyle: 'grid' | 'list' = 'grid'; // added
+  @Input() quickAccessStyle: 'grid' | 'list' = 'grid';
   @Output() onModuleChange = new EventEmitter<ModuleId>();
   @Output() onAddTab = new EventEmitter<Tab>();
   @Output() onPinChange = new EventEmitter<boolean>();
@@ -46,6 +59,7 @@ export class SidebarComponent {
   isAddActionOpen = signal(false);
   currentPage = signal(0);
   searchQuery = signal('');
+  menuFilterQuery = signal('');
   readonly ITEMS_PER_PAGE = 4;
 
   // ── Computed ─────────────────────────────────────
@@ -66,17 +80,16 @@ export class SidebarComponent {
     return items;
   });
 
-  // Filtered modules for dropdown
+  // Filtered modules from registry
   filteredModules = computed(() => {
     const query = this.searchQuery().toLowerCase();
-    return MODULES.filter(m =>
+    return this.registry.enabledModules().filter(m =>
       m.label.toLowerCase().includes(query) ||
       m.description.toLowerCase().includes(query)
     );
   });
 
   // ── Constants exposed to template ────────────────
-  readonly MODULES = MODULES;
   readonly FIXED_QUICK_ACTION_IDS = FIXED_QUICK_ACTION_IDS;
 
   readonly adminItems = [
@@ -105,7 +118,7 @@ export class SidebarComponent {
 
   // ── Getters ──────────────────────────────────────
   get moduleInfo() {
-    return this.activeModule ? this.moduleService.getModuleById(this.activeModule) : null;
+    return this.activeModule ? this.registry.getModuleById(this.activeModule) : null;
   }
 
   get ActiveIcon() {
@@ -113,7 +126,38 @@ export class SidebarComponent {
   }
 
   get currentNav() {
-    return this.activeModule ? (this.moduleService.navigation()[this.activeModule] || []) : [];
+    return this.activeModule ? (this.registry.getNavigationForModule(this.activeModule)) : [];
+  }
+
+  /** Navigation items filtered by the menu filter query */
+  get filteredCurrentNav(): NavItem[] {
+    const query = this.menuFilterQuery().toLowerCase().trim();
+    if (!query) return this.currentNav;
+
+    return this.currentNav
+      .map(item => {
+        // If the top-level label matches, return the whole branch
+        if (item.label.toLowerCase().includes(query)) return item;
+        // If it has children, filter children
+        if (item.children?.length) {
+          const matched = item.children.filter(c =>
+            c.label.toLowerCase().includes(query)
+          );
+          if (matched.length) return { ...item, children: matched };
+        }
+        return null;
+      })
+      .filter((item): item is NavItem => item !== null);
+  }
+
+  /** Count all leaf navigation items for a given module (used in dropdown badges) */
+  getModuleMenuCount(moduleId: string): number {
+    const nav = this.registry.getNavigationForModule(moduleId as ModuleId);
+    let count = 0;
+    for (const item of nav) {
+      count += item.children?.length || 1;
+    }
+    return count;
   }
 
   get isDark() {
@@ -152,14 +196,14 @@ export class SidebarComponent {
     }
   }
 
-  handleNavClick(item: NavItem, parentLabel?: string, parentIcon?: any) {
+  handleNavClick(item: NavItem, parentLabel?: string, parentIcon?: unknown) {
     const breadcrumbs = parentLabel && parentIcon
       ? [{ label: parentLabel, icon: parentIcon }]
       : [];
-    // Add current page as last breadcrumb (React code does this)
+
     const allBreadcrumbs = [...breadcrumbs, { label: item.label, icon: item.icon }];
     const newTab: Tab = {
-      id: item.id, // Use item.id as tab id for consistency with React
+      id: item.id,
       title: item.label,
       description: item.description || `Manage and view ${item.label.toLowerCase()} information`,
       icon: item.icon,
@@ -174,7 +218,7 @@ export class SidebarComponent {
 
   handleQuickActionClick(action: NavItem) {
     const newTab: Tab = {
-      id: action.id, // Use action.id for consistency
+      id: action.id,
       title: action.id === 'todo' ? 'Task Manager' : action.label,
       description: action.description || `Manage ${action.label.toLowerCase()} tasks`,
       icon: action.icon,
@@ -206,7 +250,7 @@ export class SidebarComponent {
   }
 
   selectModule(moduleId: ModuleId) {
-    this.moduleService.setActiveModule(moduleId);
+    this.registry.setActiveModule(moduleId);
     this.onModuleChange.emit(moduleId);
     this.isModuleMenuOpen.set(false);
   }
@@ -253,9 +297,6 @@ export class SidebarComponent {
     return Array.from({ length: count }, (_, i) => i);
   }
 
-
-
-
   handleDrop(event: DragEvent, targetIndex: number) {
     event.preventDefault();
     const sourceIndexStr = event.dataTransfer?.getData('text/plain');
@@ -300,23 +341,8 @@ export class SidebarComponent {
     return isDark ? scheme.dark : scheme.light;
   }
 
+  /** Get gradient from the registry instead of hardcoded map */
   getModuleGradient(moduleId: string): string {
-    const gradients: Record<string, string> = {
-      hcm: 'bg-gradient-to-br from-blue-500 to-blue-700',
-      merchandising: 'bg-gradient-to-br from-purple-500 to-purple-700',
-      sample_dev: 'bg-gradient-to-br from-pink-500 to-pink-700',
-      production: 'bg-gradient-to-br from-orange-500 to-orange-700',
-      inventory: 'bg-gradient-to-br from-emerald-500 to-emerald-700',
-      supply_chain: 'bg-gradient-to-br from-cyan-500 to-cyan-700',
-      quality: 'bg-gradient-to-br from-red-500 to-red-700',
-      finance: 'bg-gradient-to-br from-green-500 to-green-700',
-      ie: 'bg-gradient-to-br from-amber-500 to-amber-700',
-      sales: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
-      compliance: 'bg-gradient-to-br from-teal-500 to-teal-700',
-      mis: 'bg-gradient-to-br from-violet-500 to-violet-700',
-      office_docs: 'bg-gradient-to-br from-sky-500 to-sky-700',
-      administration: 'bg-gradient-to-br from-slate-500 to-slate-700',
-    };
-    return gradients[moduleId] || 'bg-gradient-to-br from-gray-500 to-gray-700';
+    return this.registry.getModuleGradient(moduleId);
   }
 }

@@ -1,0 +1,68 @@
+{
+  "project": {
+    "name": "WeavoGo",
+    "type": "angular-spa",
+    "description": "Enterprise ERP/MES for the garment & apparel manufacturing industry. 15 business modules, Chrome-like tabbed UI, Vercel/Linear-inspired zinc design system.",
+    "industry": "Apparel & Garment Manufacturing",
+    "author": "Rakibul H. Rabbi",
+    "repo": "FullstackRakibul/weavo-Go",
+    "backend": ".NET (Calcifer-based) — https://api.hameemgroup.com:9090/api"
+  },
+  "stack": {
+    "framework": "angular@^21.2.0",
+    "language": "typescript@~5.9.2",
+    "styling": "tailwindcss@^4.1.12 (CSS-first, no tailwind.config.js)",
+    "ui": "primeng@^21.1.1 (Aura theme from @primeuix/themes)",
+    "icons": "lucide-angular@^0.574.0",
+    "reactivity": "Angular Signals (primary), RxJS (fallback for HTTP/router)",
+    "testing": "vitest@^4.0.8 + jsdom",
+    "font": "Ubuntu Sans (primary), Inter, IBM Plex Sans (fallback)"
+  },
+  "conventions": {
+    "components": "standalone-only (no NgModules)",
+    "changeDetection": "OnPush (every component)",
+    "reactivity": "signals-first (signal, computed, effect)",
+    "routing": "lazy-loaded (loadChildren / loadComponent)",
+    "locationStrategy": "HashLocationStrategy (withHashLocation())",
+    "templateSyntax": "@if/@for/@let (no *ngIf/*ngFor)",
+    "strictMode": true,
+    "cssConfig": "tailwind-v4-css-first (all tokens in styles.css @theme block)",
+    "interceptors": "functional HttpInterceptorFn (not class-based)"
+  },
+  "commands": {
+    "dev": "npm start",
+    "build": "npm run build",
+    "test": "npm test"
+  },
+  "paths": {
+    "styles": "src/styles.css",
+    "routes": "src/app/app.routes.ts",
+    "config": "src/app/app.config.ts",
+    "moduleRegistry": "src/app/core/services/module-registry.service.ts",
+    "moduleData": "src/app/shared/components/sidebar/sidebar.constants.ts",
+    "models": "src/app/core/models/module.model.ts",
+    "auth": "src/app/core/auth/services/auth.service.ts",
+    "apiEndpoints": "src/app/core/constants/api-endpoints.const.ts",
+    "guidelines": "guidelines/Guidelines.md",
+    "designGovernance": "guidelines/demo.md"
+  },
+  "implementedModules": ["hcm", "merchandising", "administration"],
+  "placeholderModules": [
+    "sample_development", "production", "inventory", "supply_chain",
+    "quality", "finance", "ie", "sales", "compliance", "mis", "projects", "office_docs"
+  ],
+  "rules": [
+    "No any types (except LucideIconType alias)",
+    "No console.log (use console.warn/error only)",
+    "No NgModules — standalone only",
+    "No *ngIf/*ngFor — use @if/@for/@let",
+    "No hardcoded colors/spacing — use design tokens from styles.css",
+    "All @for loops must use track with unique identifiers",
+    "All interactive elements need ARIA attributes",
+    "All features must be lazy-loaded",
+    "Every component must work at all breakpoints (mobile → ultra-wide)",
+    "Always clear PageHeaderService on ngOnDestroy",
+    "Module routes export as <MODULEID>_ROUTES (uppercase) convention",
+    "New module routes must be added to MODULE_IMPORT_MAP in BOTH app.routes.ts AND module-registry.service.ts"
+  ]
+}

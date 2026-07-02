@@ -1,45 +1,127 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * APP ROUTES
+ *
+ * Feature routes are generated from the static MODULES array and
+ * the MODULE_IMPORT_MAP that lives inside ModuleRegistryService.
+ *
+ * We use a standalone helper here (not the service instance) because
+ * the route array must exist before the injector boots.
+ * At runtime, ModuleRegistryService handles all reactive state.
+ * ══════════════════════════════════════════════════════════════════
+ */
 import { Routes } from '@angular/router';
 import { MainLayoutComponent } from './layouts/main-layout/main-layout';
-import { TabContentComponent } from './shared/components/tab-bar/tab-content.component';
 import { LoginComponent } from './pages/login/login.component';
 import { AuthGuard } from './core/auth/guards/auth.guard';
 import { loggedInGuard } from './core/auth/guards/logged-in.guard';
+import { MODULES } from './shared/components/sidebar/sidebar.constants';
 
+// ── Static Import Map ───────────────────────────────────────────
+// Mirrors the map inside ModuleRegistryService, kept here because
+// the Router config is evaluated before the DI tree is ready.
+const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
+  hcm: () => import('./features/hcm/hcm.routes'),
+  merchandising: () => import('./features/merchandising/merchandising.routes'),
+  administration: () => import('./features/administration/administration.routes'),
+};
+
+// ── Safe Module Loader ──────────────────────────────────────────
+function loadModuleRoutes(moduleId: string): () => Promise<Routes> {
+  const importFn = MODULE_IMPORT_MAP[moduleId];
+
+  // Module has no route file yet → show placeholder immediately
+  if (!importFn) {
+    return () => Promise.resolve([
+      {
+        path: '',
+        loadComponent: () =>
+          import('./pages/module-placeholder/module-placeholder.component').then(
+            c => c.ModulePlaceholderComponent
+          ),
+        data: { moduleId, title: moduleId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }
+      }
+    ] as Routes);
+  }
+
+  // Module exists → try to load with fallback on error
+  return () =>
+    importFn()
+      .then((m: unknown) => {
+        const mod = m as Record<string, unknown>;
+        const routeKey = `${moduleId.toUpperCase()}_ROUTES`;
+        if (mod[routeKey]) return mod[routeKey] as Routes;
+        if (mod['default']) return mod['default'] as Routes;
+
+        const fallbackKey = Object.keys(mod).find(
+          key => Array.isArray(mod[key]) && (mod[key] as unknown[]).length > 0
+        );
+        if (fallbackKey) {
+          console.warn(`[Router] Using fallback export '${fallbackKey}' for module: ${moduleId}`);
+          return mod[fallbackKey] as Routes;
+        }
+
+        console.warn(`[Router] No routes found for module: ${moduleId}`);
+        return [] as Routes;
+      })
+      .catch((error: unknown) => {
+        console.error(`[Router] Failed to load module '${moduleId}':`, error);
+        return [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./pages/module-placeholder/module-placeholder.component').then(
+                c => c.ModulePlaceholderComponent
+              ),
+            data: { moduleId, title: moduleId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) }
+          }
+        ] as Routes;
+      });
+}
+
+// ── Feature Route Generation ────────────────────────────────────
+const featureRoutes: Routes = MODULES.map(mod => ({
+  path: mod.id,
+  loadChildren: loadModuleRoutes(mod.id),
+  data: { moduleId: mod.id }
+}));
 
 export const routes: Routes = [
   {
     path: 'login',
     component: LoginComponent,
-    canActivate: [loggedInGuard], // optional: redirect to home if already logged in
+    canActivate: [loggedInGuard],
   },
   {
     path: '',
     component: MainLayoutComponent,
-    canActivate: [AuthGuard], // protect the entire main layout
+    canActivate: [AuthGuard],
     children: [
+      // Home route (rendered inside TabContentComponent)
       {
         path: '',
-        component: TabContentComponent,
-        children: [
-          {
-            path: '',
-            loadComponent: () =>
-              import('./pages/home/home').then((m) => m.HomeComponent),
-          },
-          {
-            path: 'hcm',
-            loadComponent: () =>
-              import('./features/hcm/hcm-demo.component').then((m) => m.HcmDemoComponent),
-          },
-          {
-            path: 'merchandising',
-            loadComponent: () =>
-              import('./features/merchandising/merchandising-demo.component').then((m) => m.MerchandisingDemoComponent),
-          },
-          // ... other feature routes
-        ],
+        loadComponent: () =>
+          import('./pages/home/home').then(m => m.HomeComponent),
+      },
+      // Feature routes generated from the module registry
+      ...featureRoutes,
+      // Catch unknown module paths
+      {
+        path: ':moduleId',
+        loadComponent: () =>
+          import('./pages/module-not-found/module-not-found.component').then(
+            m => m.ModuleNotFoundComponent
+          ),
+        data: { title: 'Module Not Found' },
+      },
+      // Global wildcard 404
+      {
+        path: '**',
+        loadComponent: () =>
+          import('./pages/not-found/not-found.component').then(
+            m => m.NotFoundComponent
+          ),
       },
     ],
   },
-  { path: '**', redirectTo: '' }, // fallback route
 ];

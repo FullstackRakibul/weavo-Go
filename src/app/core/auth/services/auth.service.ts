@@ -1,77 +1,192 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, of, throwError } from 'rxjs';
-import { delay } from 'rxjs/operators';
+import { Observable, throwError, map, catchError } from 'rxjs';
 import { UserProfile } from '../../../shared/components/header/types';
-
-// Mock user for demonstration (replace with real API call)
-const MOCK_USER: UserProfile = {
-  // name: 'Rahajul Amin Shuvo',
-  // role: 'Super Administrator',
-  // roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
-  // units: ['Head Office', 'Apparel Unit-1', 'Washing Plant'],
-  // directPermissions: ['Approve Capex > 50k', 'Override Attendance Lock', 'View Sensitive Salaries'],
-  // jobTitle: 'Senior Manager',
-  // email: 'shuvo.it@hameemgroup.com',
-  // image: 'assets/images/user.png',
-  // employeeId: '001548',
-  name: 'Rabbi Admin',
-  role: 'Super Admin',
-  roles: ['Super Administrator', 'HR Manager', 'Payroll Approver'],
-  units: ['Head Office', 'Unit-2 Wash Plant', 'Unit-3 Knitting'],
-  directPermissions: ['Override Payroll Lock', 'Emergency System Shutdown', 'Audit Log Export', 'Manual Journal Entry'],
-  jobTitle: 'Chief Technology Officer',
-  email: 'rabbi.admin@weavogo.com',
-  image: 'https://media.licdn.com/dms/image/v2/D5603AQG5iTd4ceH4XA/profile-displayphoto-shrink_200_200/profile-displayphoto-shrink_200_200/0/1729789521184?e=1773273600&v=beta&t=sPD8qRGq3vjsoHK0tSkAJWxafIAK8t7VIDNM-K0mP7Q',
-  employeeId: 'EMP-0001',
-};
+import { HttpService, ApiResponse } from '../../services/api/http.service';
+import { API_ENDPOINTS } from '../../constants/api-endpoints.const';
+import { LoginResponseDto, LoginRequest } from '../models/auth.models';
+import { JwtUtils } from '../utils/jwt.utils';
+import { TabService } from '../../services/tab.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly httpService = inject(HttpService);
+  private readonly router = inject(Router);
+  private readonly tabService = inject(TabService);
+
   private readonly TOKEN_KEY = 'weavo_auth_token';
   private readonly USER_KEY = 'weavo_user';
+  private readonly EXPIRY_KEY = 'weavo_token_expiry';
 
   // Authentication state
-  private isAuthenticatedSignal = signal<boolean>(this.hasToken());
+  private isAuthenticatedSignal = signal<boolean>(this.hasValidToken());
   readonly isAuthenticated = this.isAuthenticatedSignal.asReadonly();
 
-  private currentUserSignal = signal<UserProfile | typeof MOCK_USER>(this.loadUser());
+  private currentUserSignal = signal<UserProfile | null>(this.loadUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
 
-  constructor(private router: Router) { }
+  // ─── Token Management ──────────────────────────────────────────
 
-  private hasToken(): boolean {
-    return !!localStorage.getItem(this.TOKEN_KEY);
+  /**
+   * Check if a valid, non-expired token exists
+   */
+  private hasValidToken(): boolean {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    if (!token) return false;
+    return JwtUtils.isTokenValid(token);
   }
 
-  private loadUser(): UserProfile | typeof MOCK_USER {
+  /**
+   * Load user profile from localStorage
+   */
+  private loadUser(): UserProfile | null {
     const userJson = localStorage.getItem(this.USER_KEY);
-    return userJson ? JSON.parse(userJson) : MOCK_USER;
+    return userJson ? JSON.parse(userJson) : null;
   }
 
-  login(email: string, password: string): Observable<UserProfile> {
-    // Simulate API call – replace with real HTTP request
-    if (email === 'admin@weavogo.com' && password === 'password') {
-      const user = MOCK_USER;
-      // Store token (mock)
-      localStorage.setItem(this.TOKEN_KEY, 'mock-jwt-token');
-      localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-      this.isAuthenticatedSignal.set(true);
-      this.currentUserSignal.set(user);
-      return of(user).pipe(delay(800));
-    }
-    return throwError(() => new Error('Invalid credentials'));
+  /**
+   * Get the current auth token
+   */
+  getToken(): string | null {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    // Return only if valid
+    return token && JwtUtils.isTokenValid(token) ? token : null;
   }
+
+  /**
+   * Get token expiry date
+   */
+  getTokenExpiry(): Date | null {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    return token ? JwtUtils.getTokenExpiryDate(token) : null;
+  }
+
+  /**
+   * Check if token is expiring soon (within 5 minutes)
+   */
+  isTokenExpiringSoon(): boolean {
+    const token = localStorage.getItem(this.TOKEN_KEY);
+    return token ? JwtUtils.isTokenExpiringSoon(token, 300) : false;
+  }
+
+  // ─── Login ─────────────────────────────────────────────────────
+
+  /**
+   * Authenticate user against the backend API.
+   *
+   * Backend returns:
+   *   200 OK → ApiResponseDto<LoginResponseDto> {
+   *     status: true,
+   *     message: "Login successful.",
+   *     data: {
+   *       token: "eyJ...",
+   *       expiresAt: "2026-04-20T17:13:35Z",
+   *       userId: "...",
+   *       name: "System Administrator",
+   *       email: "admin@calcifer.local",
+   *       employeeId: "EMP-0001",
+   *       roles: ["SUPERADMIN"],
+   *       unitRoles: []
+   *     }
+   *   }
+   */
+  login(identifier: string, password: string, method: 'email' | 'employee_id' = 'email'): Observable<UserProfile> {
+    const body: LoginRequest = method === 'email'
+      ? { email: identifier, password }
+      : { employeeId: identifier, password };
+
+    return this.httpService
+      .postRaw<LoginResponseDto>(API_ENDPOINTS.AUTH.LOGIN, body)
+      .pipe(
+        map((response: ApiResponse<LoginResponseDto>) => {
+          if (!response.status) {
+            throw new Error(response.message || 'Login failed');
+          }
+
+          const loginData = response.data;
+
+          // Store token and expiry
+          localStorage.setItem(this.TOKEN_KEY, loginData.token);
+          localStorage.setItem(this.EXPIRY_KEY, loginData.expiresAt);
+
+          // Map LoginResponseDto → UserProfile
+          const userProfile: UserProfile = {
+            name: loginData.name,
+            email: loginData.email,
+            role: loginData.roles?.[0] || 'USER', // Primary role
+            roles: loginData.roles || [],
+            units: loginData.unitRoles || [],
+            directPermissions: [],
+            jobTitle: '',
+            image: '',
+            employeeId: loginData.employeeId,
+          };
+
+          // Persist user info & update signals
+          localStorage.setItem(this.USER_KEY, JSON.stringify(userProfile));
+          this.isAuthenticatedSignal.set(true);
+          this.currentUserSignal.set(userProfile);
+
+          return userProfile;
+        }),
+        catchError((err) => {
+          const message =
+            err?.error?.message || err?.message || 'Authentication failed. Please try again.';
+          return throwError(() => new Error(message));
+        })
+      );
+  }
+
+  // ─── Logout ────────────────────────────────────────────────────
 
   logout(): void {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
+    localStorage.removeItem(this.EXPIRY_KEY);
     this.isAuthenticatedSignal.set(false);
-    this.currentUserSignal.set(MOCK_USER);
+    this.currentUserSignal.set(null);
+
+    // Clear persisted tab state so next login starts fresh
+    this.tabService.clearPersistedState();
+
     this.router.navigate(['/login']);
   }
 
-  getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+  // ─── Password Management ──────────────────────────────────────
+
+  /**
+   * Change the current user's password
+   */
+  changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Observable<{ message: string }> {
+    return this.httpService.post<{ message: string }>(
+      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+      { currentPassword, newPassword }
+    );
+  }
+
+  /**
+   * Request password reset — sends reset link to email
+   */
+  forgotPassword(email: string): Observable<{ message: string }> {
+    return this.httpService.post<{ message: string }>(
+      API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
+      { email }
+    );
+  }
+
+  /**
+   * Reset password using the reset token
+   */
+  resetPassword(
+    token: string,
+    newPassword: string
+  ): Observable<{ message: string }> {
+    return this.httpService.post<{ message: string }>(
+      API_ENDPOINTS.AUTH.RESET_PASSWORD,
+      { token, newPassword }
+    );
   }
 }

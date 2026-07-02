@@ -129,11 +129,11 @@ const QUICK_SUGGESTIONS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isOpen) {
-      <div class="fixed inset-0 z-[100] flex flex-col bg-background/95 backdrop-blur-sm
+      <div class="fixed inset-0 z-100 flex flex-col bg-background/95 backdrop-blur-sm
                   sm:backdrop-blur-none sm:bg-background animate-in fade-in duration-200
-                  sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-[420px]
-                  sm:max-h-[calc(100vh-100px)] sm:rounded-2xl sm:border sm:border-border/60
-                  sm:shadow-2xl sm:origin-top-right ring-1 ring-black/5">
+                  sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-105
+                  sm:max-h-[calc(100vh-100px)] sm:rounded-lg sm:border sm:border-border/60
+                  sm:shadow-2xl sm:origin-top-right ring-1 ring-black/5 max-h-[calc(100vh-2rem)]">
 
         @switch (view()) {
 
@@ -240,7 +240,7 @@ const QUICK_SUGGESTIONS = [
                               <span class="text-[10px] text-muted-foreground/50">{{ timeAgo(ticket.updatedAt) }}</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground/70 truncate">
-                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content ?? '') }}
+                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content) }}
                             </p>
                           </div>
                           <!-- Count -->

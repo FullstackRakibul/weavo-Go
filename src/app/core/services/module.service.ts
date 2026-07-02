@@ -1,42 +1,45 @@
-import { Injectable, signal, computed } from '@angular/core';
-import { Module, ModuleId, NavItem } from '../models/module.model';
-import { MODULES, moduleNavigation } from '../../shared/components/sidebar/sidebar.constants';
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * MODULE SERVICE  (Backward-Compatibility Façade)
+ *
+ * This service now delegates entirely to ModuleRegistryService.
+ * Existing components that inject `ModuleService` will continue to
+ * work without any changes, while new code should prefer injecting
+ * `ModuleRegistryService` directly.
+ *
+ * TODO: Once all consumers are migrated, this file can be removed.
+ * ══════════════════════════════════════════════════════════════════
+ */
+import { Injectable, inject } from '@angular/core';
+import { ModuleId, NavItem } from '../models/module.model';
+import { Routes } from '@angular/router';
+import { ModuleRegistryService } from './module-registry.service';
 
 @Injectable({ providedIn: 'root' })
 export class ModuleService {
-  // ── Private state ──────────────────────────────────
-  private readonly _modules = signal<Module[]>(MODULES);
-  private readonly _navigation = signal<Record<ModuleId, NavItem[]>>(moduleNavigation);
-  private readonly _activeModuleId = signal<ModuleId | null>(null);
+  private readonly registry = inject(ModuleRegistryService);
 
-  // ── Public readonly signals ────────────────────────
-  readonly modules = this._modules.asReadonly();
-  readonly navigation = this._navigation.asReadonly();
-  readonly activeModuleId = this._activeModuleId.asReadonly();
+  // ── Re-exposed signals ────────────────────────────────────────
+  readonly modules = this.registry.modules;
+  readonly navigation = this.registry.navigation;
+  readonly activeModuleId = this.registry.activeModuleId;
+  readonly activeModule = this.registry.activeModule;
+  readonly activeNav = this.registry.activeNav;
 
-  /** The currently active module object */
-  readonly activeModule = computed<Module | undefined>(() => {
-    const id = this._activeModuleId();
-    return id ? this._modules().find(m => m.id === id) : undefined;
-  });
-
-  /** Navigation tree for the currently active module */
-  readonly activeNav = computed<NavItem[]>(() => {
-    const id = this._activeModuleId();
-    return id ? (this._navigation()[id] ?? []) : [];
-  });
-
-  // ── Methods ────────────────────────────────────────
-
-  setActiveModule(id: ModuleId) {
-    this._activeModuleId.set(id);
+  // ── Re-exposed methods ────────────────────────────────────────
+  setActiveModule(id: ModuleId): void {
+    this.registry.setActiveModule(id);
   }
 
-  getModuleById(id: ModuleId): Module | undefined {
-    return this._modules().find(m => m.id === id);
+  getModuleById(id: ModuleId) {
+    return this.registry.getModuleById(id);
   }
 
   getNavigationForModule(id: ModuleId): NavItem[] {
-    return this._navigation()[id] ?? [];
+    return this.registry.getNavigationForModule(id);
+  }
+
+  getFeatureRoutes(): Routes {
+    return this.registry.getFeatureRoutes();
   }
 }

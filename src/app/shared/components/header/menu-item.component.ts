@@ -1,8 +1,6 @@
-import { Component, Input, ChangeDetectionStrategy, Output, EventEmitter } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { LucideAngularModule, ChevronRight } from 'lucide-angular';
 import { CommonModule } from '@angular/common';
-
-
 
 @Component({
   selector: 'app-menu-item',
@@ -10,30 +8,33 @@ import { CommonModule } from '@angular/common';
   imports: [LucideAngularModule, CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button 
-      (click)="onClick.emit()"
-      class="w-full flex items-start gap-3 px-2.5 py-2.5 rounded-lg text-left hover:bg-muted/60 transition-colors group cursor-pointer"
+    <button
+      (click)="clicked.emit()"
+      class="w-full flex items-center justify-between px-2.5 py-2 rounded-md text-[13px] text-foreground/80 hover:text-foreground hover:bg-muted/50 transition-colors text-left group min-h-[44px] sm:min-h-[36px] cursor-pointer"
     >
-      <div class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-muted/60 border border-border/40 group-hover:border-primary/30 group-hover:bg-primary/5 transition-colors">
-        <lucide-icon [img]="icon" class="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors"></lucide-icon>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <lucide-icon
+          [img]="icon()"
+          class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"
+        ></lucide-icon>
+        <span class="truncate leading-[1.4]">{{ label() }}</span>
       </div>
-      
-      <div class="flex-1 min-w-0 pt-0.5">
-        <div class="flex items-center gap-2 mb-0.5">
-          <span class="text-[13px] font-medium text-foreground leading-tight">{{ label }}</span>
-          @if (badge) {
-            <span class="text-[10px] font-medium text-foreground bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-full leading-tight">
-              {{ badge }}
-            </span>
-          }
-        </div>
-        <p class="text-[11px] text-muted-foreground leading-snug">{{ description }}</p>
+      <div class="flex items-center gap-1.5 shrink-0">
+        @if (badge()) {
+          <span
+            class="text-[10px] text-foreground bg-muted border border-border/50 px-1.5 py-0.5 rounded-full leading-[1.4]"
+            style="font-weight: 500"
+          >
+            {{ badge() }}
+          </span>
+        }
+        @if (hasArrow()) {
+          <lucide-icon
+            [img]="ChevronRightIcon"
+            class="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors"
+          ></lucide-icon>
+        }
       </div>
-      
-      <lucide-icon 
-        [img]="ChevronRightIcon" 
-        class="w-4 h-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors shrink-0 mt-2"
-      ></lucide-icon>
     </button>
   `,
   styles: [`
@@ -43,11 +44,12 @@ import { CommonModule } from '@angular/common';
   `]
 })
 export class MenuItemComponent {
-  @Input() icon!: any;
-  @Input() label!: string;
-  @Input() description!: string;
-  @Input() badge?: string;
-  @Input() hasArrow: boolean = true;
-  @Output() onClick = new EventEmitter<void>();
+  icon = input.required<any>();
+  label = input.required<string>();
+  description = input<string>(); // Keep for backward compatibility
+  badge = input<string>();
+  hasArrow = input<boolean>(false);
+  clicked = output<void>();
+
   readonly ChevronRightIcon = ChevronRight;
 }

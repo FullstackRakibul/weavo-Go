@@ -1,6 +1,7 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
+import { LucideAngularModule, ChevronRight, ChevronsRight } from 'lucide-angular';
 import { NavItem } from './sidebar.types';
+import { TabService } from '../../../core/services/tab.service';
 
 @Component({
   selector: 'app-nav-item',
@@ -11,14 +12,14 @@ import { NavItem } from './sidebar.types';
     <div>
       <!-- Section header (level 0 with children) -->
       @if (level === 0 && hasChildren) {
-        <div class="mb-4 mt-2 first:mt-0 px-3 animate-in fade-in slide-in-from-left-2 duration-300">
-          <div class="flex items-center gap-2 mb-1.5 px-2">
-            <span class="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 select-none group-hover:text-primary transition-colors">
+        <div class="mb-2 mt-2 first:mt-0 pb-1 py-2 animate-in fade-in slide-in-from-left-2 duration-400">
+          <div class="flex items-center gap-1.5 mb-1 px-3">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/50 select-none transition-colors duration-200 group-hover:text-primary">
               {{ item.label }}
             </span>
-            <div class="h-px bg-gradient-to-r from-border/60 to-transparent flex-1"></div>
+            <div class="h-px bg-linear-to-r from-border/40 to-transparent flex-1"></div>
           </div>
-          <div class="space-y-0.5">
+          <div class="space-y-px">
             @for (child of item.children; track child.id) {
               <app-nav-item
                 [item]="child"
@@ -33,61 +34,80 @@ import { NavItem } from './sidebar.types';
         </div>
       } @else {
         <!-- Regular nav item -->
+        @let isActive = !hasChildren && tabService.activeTabId() === item.id;
         <div class="relative group/item">
           <button
             (click)="onItemClick()"
-            [class]="'w-full flex items-center justify-between transition-all duration-200 group select-none relative overflow-hidden ' +
+            [class]="'w-full flex items-center justify-between transition-all duration-200 ease-out group select-none relative overflow-hidden ' +
               (level === 0
-                ? 'py-2 px-3 mb-1 rounded-lg mx-2 w-[calc(100%-16px)]'
-                : 'py-1.5 px-3 rounded-md text-[12px] ml-1 w-[calc(100%-4px)]') +
+                ? 'py-1.5 px-2.5 rounded-md mx-2 w-[calc(100%-16px)]'
+                : 'py-1.5 px-2.5 rounded-sm mx-2 w-[calc(100%-16px)]') +
               (!hasChildren
-                ? 'cursor-pointer hover:bg-muted/60 text-muted-foreground hover:text-foreground active:bg-muted hover:shadow-sm border border-transparent hover:border-border/20'
-                : 'cursor-default font-semibold text-muted-foreground mt-2 mb-1 hover:text-foreground')">
+                ? (isActive
+                    ? ' cursor-pointer bg-white text-foreground border border-dashed border-primary/20'
+                    : ' cursor-pointer hover:bg-muted/40 text-muted-foreground hover:text-foreground active:bg-muted/60 hover:shadow-sm border border-transparent hover:border-border/30')
+                : ' cursor-default font-semibold text-muted-foreground/70 mt-1.5 mb-0.5 hover:text-foreground')">
+
             <!-- Hover Glint Effect -->
             @if (!hasChildren) {
-              <div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/5 to-primary/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 pointer-events-none"></div>
+              <div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/5 to-primary/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
             }
 
-            <div class="flex items-center gap-2.5 min-w-0 relative z-10">
+            <div class="flex items-center gap-2 min-w-0 relative z-10 transition-transform duration-200 group-hover:translate-x-0.5">
               <!-- Icon Logic -->
               @if (level === 0) {
-                <div [class]="'w-6 h-6 rounded-md flex items-center justify-center transition-all duration-300 ' +
+                <div [class]="'w-4 h-4 flex items-center justify-center shrink-0 transition-colors duration-200 ' +
                   (!hasChildren
-                    ? 'bg-muted/30 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-110 shadow-sm'
-                    : 'bg-transparent')">
-                  <lucide-icon [img]="item.icon" class="w-3.5 h-3.5"></lucide-icon>
+                    ? (isActive ? 'text-primary' : 'text-muted-foreground/60 group-hover:text-primary')
+                    : 'text-foreground')">
+                  <lucide-icon [img]="item.icon" [strokeWidth]="2.2" class="w-3.5 h-3.5"></lucide-icon>
                 </div>
               }
 
               @if (level > 0) {
-                <div class="flex items-center justify-center w-4 h-4">
-                  <lucide-icon [img]="item.icon"
-                    [class]="'w-3.5 h-3.5 transition-colors duration-200 ' +
-                      (hasChildren ? 'text-foreground' : 'text-muted-foreground/70 group-hover:text-primary')">
+                <div class="flex items-center justify-center w-4 h-4 shrink-0">
+                  <lucide-icon [img]="item.icon" [strokeWidth]="2.2"
+                    [class]="'w-3.5 h-3.5 transition-all duration-200 ' +
+                      (hasChildren ? 'text-foreground' : (isActive ? 'text-primary' : 'text-muted-foreground/60 group-hover:text-primary'))">
                   </lucide-icon>
                 </div>
               }
 
-              <span [class]="'truncate transition-colors duration-200 ' +
-                (level === 0 ? 'font-medium text-[13px]' : 'font-medium')">
+              <span [class]="'truncate transition-colors duration-200 text-xs tracking-tight ' +
+                (level === 0 ? 'font-medium' : 'font-medium')">
                 {{ item.label }}
               </span>
             </div>
 
-            @if (item.badge) {
-              <span class="px-1.5 py-0.5 rounded-[4px] text-[9px] font-bold bg-primary/10 text-primary border border-primary/20 leading-none shadow-sm relative z-10">
-                {{ item.badge }}
-              </span>
-            }
+            <div class="flex items-center gap-1.5 relative z-10 shrink-0">
+              @if (item.badge) {
+                <span class="px-1.5 py-px rounded-sm text-[9px] font-bold bg-primary/10 text-primary border border-primary/20 leading-none transition-all duration-200 group-hover:scale-105">
+                  {{ item.badge }}
+                </span>
+              }
+              <!-- B. Right-side arrow: hasChildren folder indicator -->
+              @if (hasChildren) {
+                <lucide-icon [img]="ChevronRightIcon" [strokeWidth]="2.2"
+                  class="w-3 h-3 text-muted-foreground/50 opacity-0 translate-x-1 scale-90 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 transition-all duration-200 ease-out shrink-0">
+                </lucide-icon>
+              }
+              <!-- B. Right-side arrow: leaf nav indicator -->
+              @if (!hasChildren) {
+                <lucide-icon [img]="ChevronRightIcon" [strokeWidth]="2.2"
+                  class="w-3 h-3 text-primary/60 opacity-0 translate-x-1 scale-90 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 transition-all duration-200 ease-out shrink-0">
+                </lucide-icon>
+              }
+            </div>
 
-            <!-- Active Indicator Line (Left) -->
+            <!-- A. Left-side border indicator: h-0 → h-3/5 + opacity on hover -->
             @if (!hasChildren) {
-              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-primary opacity-0 group-hover:h-3/4 group-hover:opacity-100 transition-all duration-300 rounded-r-full"></div>
+              <div class="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 group-hover:h-3/5 bg-primary opacity-0 group-hover:opacity-100 transition-all duration-150 ease-out rounded-r-md"></div>
             }
           </button>
 
+          <!-- D. Submenu accordion with weave animation and token-based border -->
           @if (hasChildren) {
-            <div [class]="'ml-5 pl-2 border-l ' + (isDark ? 'border-gray-800' : 'border-gray-200/60') + ' my-1 space-y-0.5'">
+            <div class="ml-2 pl-2 border-l border-border/40 my-0.5 space-y-px animate-weaving">
               @for (child of item.children; track child.id) {
                 <app-nav-item
                   [item]="child"
@@ -104,15 +124,33 @@ import { NavItem } from './sidebar.types';
       }
     </div>
   `,
-  styles: [`:host { display: block; }`]
+  styles: [`
+    :host { display: block; }
+
+    @keyframes weaveIn {
+      0%   { opacity: 0; max-height: 0; transform: scaleY(0.85); transform-origin: top center; }
+      55%  { opacity: 1; transform: scaleY(1.03); }
+      75%  { transform: scaleY(0.98); }
+      100% { opacity: 1; max-height: 600px; transform: scaleY(1); transform-origin: top center; }
+    }
+
+    .animate-weaving {
+      animation: weaveIn 320ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      overflow: hidden;
+    }
+  `]
 })
 export class NavItemComponent {
+  readonly tabService = inject(TabService);
+
   @Input() item!: NavItem;
   @Input() level = 0;
   @Input() parentLabel?: string;
   @Input() parentIcon?: any;
   @Input() isDark = false;
   @Output() navClick = new EventEmitter<{ item: NavItem; parentLabel?: string; parentIcon?: any }>();
+
+  protected readonly ChevronRightIcon = ChevronsRight;
 
   get hasChildren(): boolean {
     return !!this.item.children && this.item.children.length > 0;

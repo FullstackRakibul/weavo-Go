@@ -1,6 +1,7 @@
 import {
   Component, Input, Output, EventEmitter, ViewChild, ElementRef,
-  ChangeDetectionStrategy, OnInit, OnChanges, SimpleChanges, AfterViewChecked, inject
+  ChangeDetectionStrategy, OnInit, OnChanges, OnDestroy,
+  SimpleChanges, AfterViewChecked, AfterViewInit, inject
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -37,18 +38,23 @@ export interface IssueTopic {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './messages-panel.html',
   styles: [`
-    :host { 
-      display: contents; 
+    :host {
+      display: contents;
     }
   `]
 })
+export class MessagesPanelComponent
+  implements OnInit, OnChanges, AfterViewInit, AfterViewChecked, OnDestroy {
 
-export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewChecked {
   @Input() isOpen = false;
   @Input() issues: IssueTopic[] = [];
   @Output() onClose = new EventEmitter<void>();
 
   @ViewChild('messagesEndRef') messagesEndRef!: ElementRef;
+
+  // Host element — portaled to <body> so the drawer escapes the header's
+  // stacking context and renders above the sidebar/layout chrome.
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   // State
   issuesList: IssueTopic[] = [];
@@ -74,17 +80,21 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
     this.initializeData();
   }
 
+  ngAfterViewInit() {
+    // Portal the host into <body> so `position: fixed` z-index competes at
+    // the document root rather than being trapped inside <header>'s z-50.
+    document.body.appendChild(this.hostEl.nativeElement);
+  }
+
   ngOnChanges(changes: SimpleChanges) {
     if (changes['issues'] && !changes['issues'].firstChange) {
       this.initializeData();
     }
 
-    // Reset view state when panel is opened
     if (changes['isOpen'] && changes['isOpen'].currentValue === true) {
       this.resetView();
     }
 
-    // Reset when drawer closes
     if (changes['isOpen'] && changes['isOpen'].currentValue === false) {
       this.activeIssue = null;
       this.searchText = '';
@@ -94,6 +104,10 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
 
   ngAfterViewChecked() {
     this.scrollToBottom();
+  }
+
+  ngOnDestroy() {
+    this.hostEl.nativeElement.remove();
   }
 
   private initializeData(): void {
@@ -129,13 +143,11 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
 
   handleIssueClick(issue: IssueTopic): void {
     this.activeIssue = issue;
-    // Mark as read logic would go here
   }
 
   handleBack(): void {
     this.activeIssue = null;
   }
-
 
   handleSendMessage(): void {
     if (!this.inputText.trim() || !this.activeIssue) return;
@@ -158,7 +170,6 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
     this.activeIssue = updatedIssue;
     this.inputText = '';
 
-    // Scroll to bottom after message sent
     setTimeout(() => this.scrollToBottom(), 100);
   }
 
@@ -186,16 +197,16 @@ export class MessagesPanelComponent implements OnInit, OnChanges, AfterViewCheck
 
   getPriorityColor(priority: string): string {
     const map: Record<string, string> = {
-      high: 'text-red-600 bg-red-50 border-red-200',
-      medium: 'text-amber-600 bg-amber-50 border-amber-200',
-      low: 'text-blue-600 bg-blue-50 border-blue-200'
+      high: 'text-red-600 bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-900/50',
+      medium: 'text-amber-600 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-900/50',
+      low: 'text-blue-600 bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-900/50'
     };
     return map[priority] || 'text-gray-600 bg-gray-50 border-gray-200';
   }
 
   getStatusBadgeClass(status: string): string {
     return status === 'active'
-      ? 'bg-red-100 text-red-700 border-red-200'
-      : 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/50'
+      : 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50';
   }
 }

@@ -1,28 +1,33 @@
 <!-- Backdrop -->
 @if (isOpen) {
-<div class="fixed inset-0 sm:top-8 sm:bottom-8 bg-black/20 backdrop-blur-sm z-[40]" (click)="onClose.emit()"></div>
+<div class="fixed inset-0 z-99 bg-background/10 animate-in fade-in duration-200"
+    (click)="onClose.emit()">
+</div>
 }
 
 <!-- Drawer -->
 @if (isOpen) {
-<div
-    class="fixed inset-0 sm:inset-y-8 sm:right-0 sm:left-auto sm:w-[450px] flex flex-col bg-background shadow-2xl z-[45] sm:border-l border-border animate-in slide-in-from-right duration-300">
+<div (click)="$event.stopPropagation()"
+    class="fixed inset-0 z-100 sm:inset-y-10 sm:right-30 sm:left-auto sm:w-104 sm:rounded-lg flex flex-col bg-background sm:shadow-2xl sm:ring-1 sm:ring-border/60 overflow-hidden animate-in slide-in-from-right duration-300 sm:max-h-[calc(100vh-100px)]">
+
+
 
     <!-- Header -->
-    <div class="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30 shrink-0">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-border/60  shrink-0">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <lucide-icon [img]="ShieldAlertIcon" class="w-5 h-5 text-primary"></lucide-icon>
+            <div class="w-9 h-9 rounded-xl bg-primary/10 ring-1 ring-primary/20 flex items-center justify-center">
+                <lucide-icon [img]="ShieldAlertIcon" class="w-4.5 h-4.5 text-primary"></lucide-icon>
             </div>
             <div>
-                <h2 class="text-sm font-bold tracking-tight text-foreground">Resolution Board</h2>
-                <p class="text-[10px] text-muted-foreground">Order Exceptions & Holds</p>
+                <h2 class="text-sm font-bold tracking-tight text-foreground leading-tight">Resolution Board</h2>
+                <p class="text-[10px] text-muted-foreground mt-0.5">Order Exceptions &amp; Holds</p>
             </div>
         </div>
         <div class="flex items-center gap-1">
             <button (click)="onClose.emit()"
-                class="p-2 text-muted-foreground hover:bg-red-50 hover:text-red-500 rounded-full transition-colors">
-                <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
+                class="p-1.5 text-muted-foreground hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 rounded-lg transition-colors"
+                title="Close">
+                <lucide-icon [img]="XIcon" class="w-4 h-4"></lucide-icon>
             </button>
         </div>
     </div>
@@ -31,7 +36,7 @@
     <div class="flex-1 relative overflow-hidden bg-background">
 
         <!-- --- LIST VIEW --- -->
-        <div [class]="'absolute inset-0 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ' + 
+        <div [class]="'absolute inset-0 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ' +
         (activeIssue ? '-translate-x-1/4 opacity-0 pointer-events-none' : 'translate-x-0 opacity-100')">
 
             <!-- Tabs & Search -->
@@ -39,12 +44,12 @@
                 <!-- Tabs -->
                 <div class="flex p-1 bg-muted/40 rounded-lg">
                     <button (click)="filter = 'active'; filterIssues()"
-                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' + 
+                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' +
                 (filter === 'active' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')">
                         Active Holds
                     </button>
                     <button (click)="filter = 'resolved'; filterIssues()"
-                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' + 
+                        [class]="'flex-1 text-xs font-medium py-1.5 rounded-md transition-all ' +
                 (filter === 'resolved' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground')">
                         Resolved
                     </button>
@@ -56,7 +61,7 @@
                         class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors"></lucide-icon>
                     <input type="text" [(ngModel)]="searchText" (ngModelChange)="filterIssues()"
                         placeholder="Search Order ID or Issue..."
-                        class="w-full h-9 pl-10 pr-4 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-transparent focus:border-primary/20 rounded-lg text-xs transition-all focus:ring-2 focus:ring-primary/10 placeholder:text-muted-foreground/60" />
+                        class="w-full h-9 pl-10 pr-4 bg-muted/40 hover:bg-muted/60 focus:bg-background border border-transparent focus:border-primary/20 rounded-lg text-xs transition-all focus:ring-2 focus:ring-primary/10 placeholder:text-muted-foreground/60 focus:outline-none" />
                 </div>
             </div>
 
@@ -64,12 +69,11 @@
             <div class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-2">
                 @if (filteredIssues.length > 0) {
                 @for (issue of filteredIssues; track issue.id) {
-                <div (click)="handleIssueClick(issue)" [class]="'group flex flex-col gap-2 p-3 rounded-xl border border-border/40 cursor-pointer transition-all hover:border-primary/30 hover:shadow-sm ' +
+                <div (click)="handleIssueClick(issue)" [class]="'group flex flex-col gap-2 p-3 rounded-lg border border-border cursor-pointer transition-all hover:border-primary/30 hover:shadow-sm ' +
                   (issue.unread ? 'bg-muted/10' : 'bg-background')">
 
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
-                            <!-- Unread dot indicator -->
                             @if (issue.unread) {
                               <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
                             }
@@ -112,7 +116,7 @@
 
 
         <!-- --- DETAIL VIEW --- -->
-        <div [class]="'absolute inset-0 flex flex-col bg-[#efeae2] dark:bg-[#0b141a] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] z-20 ' + 
+        <div [class]="'absolute inset-0 flex flex-col bg-[#efeae2] dark:bg-[#0b141a] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] z-20 ' +
         (activeIssue ? 'translate-x-0' : 'translate-x-full')">
 
             <!-- Detail Header -->
@@ -147,7 +151,7 @@
 
             <!-- Chat Area -->
             <div
-                class="flex-1 overflow-y-auto p-4 space-y-4 bg-[url('https://site-assets.fontawesome.com/releases/v6.5.1/svgs/solid/message-lines.svg')] bg-opacity-[0.03] dark:bg-opacity-[0.02] custom-scrollbar">
+                class="flex-1 overflow-y-auto p-4 space-y-4 bg-opacity-[0.03] dark:bg-opacity-[0.02] custom-scrollbar">
 
                 <!-- Intro / System Header -->
                 <div class="flex justify-center my-4">
@@ -177,8 +181,8 @@
                     }
                     <div
                         [class]="'px-3 py-2 rounded-xl text-sm shadow-[0_1px_2px_rgba(0,0,0,0.08)] relative border ' +
-                  (isMe 
-                    ? 'bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none text-gray-900 dark:text-white border-black/5 dark:border-white/5' 
+                  (isMe
+                    ? 'bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none text-gray-900 dark:text-white border-black/5 dark:border-white/5'
                     : 'bg-white dark:bg-[#202c33] rounded-tl-none text-foreground border-black/5 dark:border-white/5')">
                         {{ comment.content }}
                         <div class="flex justify-end items-center gap-1 mt-1 select-none">
@@ -199,12 +203,12 @@
             @if (activeIssue?.status === 'active') {
             <div class="min-h-[60px] bg-background border-t border-border px-3 py-3 flex items-end gap-2 shrink-0 z-30">
                 <button
-                    class="p-2 text-muted-foreground hover:bg-muted hover:text-foreground rounded-full mb-0.5 transition-colors">
+                    class="p-2 text-muted-foreground hover:bg-muted hover:text-foreground rounded-lg mb-0.5 transition-colors">
                     <lucide-icon [img]="PaperclipIcon" class="w-5 h-5"></lucide-icon>
                 </button>
 
                 <div
-                    class="flex-1 bg-muted/30 hover:bg-muted/50 focus-within:bg-muted/50 rounded-2xl min-h-[40px] px-4 py-2 flex items-center transition-colors border border-transparent focus-within:border-border">
+                    class="flex-1 bg-muted/30 hover:bg-muted/50 focus-within:bg-muted/50 rounded-2xl min-h-10 px-4 py-2 flex items-center transition-colors border border-transparent focus-within:border-border">
                     <input type="text" [(ngModel)]="inputText" (keydown.enter)="handleSendMessage()"
                         placeholder="Type a reply or updates..."
                         class="w-full bg-transparent border-none focus:ring-0 p-0 text-sm placeholder:text-muted-foreground/70 focus:outline-none" />
