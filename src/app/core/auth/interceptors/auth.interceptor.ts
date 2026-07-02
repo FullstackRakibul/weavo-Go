@@ -6,6 +6,7 @@ import {
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../../../environments/environment';
 
 /**
  * Auth Interceptor (Functional)
@@ -19,6 +20,12 @@ import { AuthService } from '../services/auth.service';
  *   provideHttpClient(withInterceptors([authInterceptor]))
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // RabbitIC AI backend manages its own bearer token (AiUserStore) — don't
+  // overwrite it with the WeavoGo JWT.
+  if (req.url.startsWith(environment.aiApiUrl)) {
+    return next(req);
+  }
+
   const authService = inject(AuthService);
   const router = inject(Router);
 
