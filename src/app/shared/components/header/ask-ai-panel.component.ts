@@ -205,7 +205,7 @@ function renderAssistantMarkdown(content: string): string {
                   <button (click)="filterStatus.set(s)"
                     [class]="'px-2.5 py-1.5 text-[11px] border-b-2 transition-colors capitalize cursor-pointer ' +
                       (filterStatus() === s ? 'border-foreground text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground')">
-                    {{ s === 'all' ? 'All' : statusConfig[s]?.label ?? s }}
+                    {{ s === 'all' ? 'All' : statusConfig[s]?.label  }}
                     <span class="ml-1 text-[10px] text-muted-foreground/60">{{ counts()[s] }}</span>
                   </button>
                 }
