@@ -50,7 +50,7 @@ import { TabService } from '../../../core/services/tab.service';
 
             <!-- Hover Glint Effect -->
             @if (!hasChildren) {
-              <div class="absolute inset-0 bg-gradient-to-r from-primary/0 via-primary/5 to-primary/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
+              <div class="absolute inset-0 bg-linear-to-r from-primary/0 via-primary/5 to-primary/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-out pointer-events-none"></div>
             }
 
             <div class="flex items-center gap-2 min-w-0 relative z-10 transition-transform duration-200 group-hover:translate-x-0.5">

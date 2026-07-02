@@ -874,7 +874,7 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
   // ─── Helpers ──────────────────────────────────────────────────
   onSearchChange(v: string) { this.searchQuery = v; }
 
-  previewContent(content: string): string {
+  previewContent(content: string | undefined): string {
     if (!content) return '';
     return content.split('\n')[0].replace(/\*\*/g, '').substring(0, 80);
   }
