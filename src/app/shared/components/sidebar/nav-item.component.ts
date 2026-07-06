@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
-import { LucideAngularModule, ChevronRight, ChevronsRight } from 'lucide-angular';
+import { LucideAngularModule, ChevronsRight, ArrowRight } from 'lucide-angular';
 import { NavItem } from './sidebar.types';
 import { TabService } from '../../../core/services/tab.service';
 
@@ -93,9 +93,9 @@ import { TabService } from '../../../core/services/tab.service';
               }
               <!-- B. Right-side arrow: leaf nav indicator -->
               @if (!hasChildren) {
-                <lucide-icon [img]="ChevronRightIcon" [strokeWidth]="2.2"
+                <lucide-icon [img]="ArrowRightIcon" [strokeWidth]="2.2"
                   class="w-3 h-3 text-primary/60 opacity-0 translate-x-1 scale-90 group-hover:opacity-100 group-hover:translate-x-0 group-hover:scale-100 transition-all duration-200 ease-out shrink-0">
-                </lucide-icon>
+              </lucide-icon>
               }
             </div>
 
@@ -151,6 +151,7 @@ export class NavItemComponent {
   @Output() navClick = new EventEmitter<{ item: NavItem; parentLabel?: string; parentIcon?: any }>();
 
   protected readonly ChevronRightIcon = ChevronsRight;
+  protected readonly ArrowRightIcon = ArrowRight;
 
   get hasChildren(): boolean {
     return !!this.item.children && this.item.children.length > 0;
