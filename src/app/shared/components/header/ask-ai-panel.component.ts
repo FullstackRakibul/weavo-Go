@@ -1064,11 +1064,13 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
         this.isStreaming.set(false);
         this.syncActiveTicketFromThread(ticketId, 'answered');
         this.shouldScrollToBottom = true;
+        this.cdr.markForCheck();
       })
     ).subscribe({
       next: (token) => {
         this.appendToLast(token);
         this.shouldScrollToBottom = true;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('[Ask AI] Stream error:', err);
@@ -1078,6 +1080,7 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
           this.appendToLast(`⚠ ${err.message || 'Connection error. Please try again.'}`);
         }
         this.isStreaming.set(false);
+        this.cdr.markForCheck();
       },
     });
 
