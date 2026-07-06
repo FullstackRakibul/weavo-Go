@@ -13,7 +13,7 @@
  */
 import {
   Component, Input, Output, EventEmitter,
-  signal, computed, ChangeDetectionStrategy, inject, ElementRef, ViewChild
+  signal, computed, effect, ChangeDetectionStrategy, inject, ElementRef, ViewChild
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Pin, X, Plus, ChevronLeft, ChevronRight, ChevronsUpDown, CheckCircle2, Shield, Layers, Settings, Lock, FileText, Users, ClipboardList, Settings2, Check, ArrowUpDown, Sparkles, Search } from 'lucide-angular';
@@ -27,6 +27,7 @@ import {
 import { ThemeService } from '../../../core/services/theme.service';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
+import { QuickAccessStateService } from '../../../core/services/quick-access-state.service';
 import { QuickAccessComponent } from '../quick-access/quick-access.component';
 
 @Component({
@@ -41,12 +42,13 @@ export class SidebarComponent {
   readonly themeService = inject(ThemeService);
   readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
+  /** Shared Quick Access state — written by ProfilePanelComponent */
+  readonly qaState = inject(QuickAccessStateService);
 
   @Input() activeModule: ModuleId | null = null;
   @Input() collapsed = false;
   @Input() pinned = true;
   @Input() isMobile = false;
-  @Input() quickAccessStyle: 'grid' | 'list' = 'grid';
   @Output() onModuleChange = new EventEmitter<ModuleId>();
   @Output() onAddTab = new EventEmitter<Tab>();
   @Output() onPinChange = new EventEmitter<boolean>();
@@ -57,18 +59,19 @@ export class SidebarComponent {
   isModuleMenuOpen = signal(false);
   quickActionItems = signal<NavItem[]>(DEFAULT_QUICK_ACTIONS);
   isAddActionOpen = signal(false);
-  currentPage = signal(0);
   searchQuery = signal('');
   menuFilterQuery = signal('');
-  readonly ITEMS_PER_PAGE = 4;
+  readonly ITEMS_PER_PAGE = QuickAccessStateService.ITEMS_PER_PAGE;
+
+  // Pagination / reorder / layout live in the shared QuickAccessStateService
+  readonly currentPage = this.qaState.currentPage;
+  readonly totalPages = this.qaState.totalPages;
+  readonly isReorderMode = this.qaState.reorderMode;
+  readonly quickAccessStyle = this.qaState.layoutStyle;
 
   // ── Computed ─────────────────────────────────────
   availableActions = computed(() =>
     ALL_AVAILABLE_ACTIONS.filter(a => !this.quickActionItems().some(ex => ex.id === a.id))
-  );
-
-  totalPages = computed(() =>
-    Math.ceil(this.quickActionItems().length / this.ITEMS_PER_PAGE)
   );
 
   visibleItems = computed(() => {
@@ -79,6 +82,13 @@ export class SidebarComponent {
     }
     return items;
   });
+
+  constructor() {
+    // Keep the shared pagination state in sync with the item count
+    effect(() => {
+      this.qaState.setTotalItems(this.quickActionItems().length);
+    });
+  }
 
   // Filtered modules from registry
   filteredModules = computed(() => {
@@ -172,28 +182,25 @@ export class SidebarComponent {
 
   // ── Methods ──────────────────────────────────────
   handleNextPage() {
-    this.currentPage.update(p => (p + 1) % this.totalPages());
+    this.qaState.nextPage();
   }
 
   handlePrevPage() {
-    this.currentPage.update(p => (p - 1 + this.totalPages()) % this.totalPages());
+    this.qaState.prevPage();
   }
 
   handleAddAction(action: NavItem) {
     this.quickActionItems.update(items => [...items, action]);
     this.isAddActionOpen.set(false);
     const newIndex = this.quickActionItems().length - 1;
-    this.currentPage.set(Math.floor(newIndex / this.ITEMS_PER_PAGE));
+    this.qaState.setPage(Math.floor(newIndex / this.ITEMS_PER_PAGE));
   }
 
   handleRemoveAction(actionId: string, event: MouseEvent) {
     event.stopPropagation();
     if (FIXED_QUICK_ACTION_IDS.includes(actionId)) return;
     this.quickActionItems.update(items => items.filter(i => i.id !== actionId));
-    const newTotal = Math.ceil(this.quickActionItems().length / this.ITEMS_PER_PAGE);
-    if (this.currentPage() >= newTotal && newTotal > 0) {
-      this.currentPage.set(newTotal - 1);
-    }
+    // Page clamping is handled by qaState.setTotalItems via the constructor effect
   }
 
   handleNavClick(item: NavItem, parentLabel?: string, parentIcon?: unknown) {
@@ -259,12 +266,11 @@ export class SidebarComponent {
     this.isModuleMenuOpen.set(false);
   }
 
-  // Reorder state
-  isReorderMode = signal(false);
+  // Reorder state (shared via QuickAccessStateService)
   scrollThrottleRef = 0;
 
   toggleReorderMode() {
-    this.isReorderMode.update(v => !v);
+    this.qaState.toggleReorderMode();
   }
 
   onWheel(event: WheelEvent) {

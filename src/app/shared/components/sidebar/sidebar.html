@@ -5,7 +5,7 @@
   <div [class]="(isMobile ? 'w-full' : 'w-64') + ' flex flex-col h-full'">
     <!-- ═══════════ Quick Actions ═══════════ -->
     <app-quick-access [visibleItems]="visibleItems()" [isReorderMode]="isReorderMode()" [currentPage]="currentPage()"
-      [totalPages]="totalPages()" [isMobile]="isMobile" [pinned]="pinned" [quickAccessStyle]="quickAccessStyle"
+      [totalPages]="totalPages()" [isMobile]="isMobile" [pinned]="pinned" [quickAccessStyle]="quickAccessStyle()"
       [fixedIds]="FIXED_QUICK_ACTION_IDS" (onPinChange)="onPinChange.emit($event)" (onClose)="onClose.emit()"
       (onQuickActionClick)="handleQuickActionClick($event)"
       (onRemoveAction)="handleRemoveAction($event.id, $event.event)" (onReorderToggle)="toggleReorderMode()"
@@ -203,5 +203,13 @@
         }
       </div>
     </app-scroll-area>
+
+    <!-- ═══════════ Branding Footer ═══════════ -->
+    <div class="shrink-0 border-t border-border px-3 py-2 text-center select-none">
+      <p class="text-[10px] font-semibold tracking-tight text-muted-foreground leading-snug">
+        WeavoGo &copy; 2026 RAS Tech Co.
+      </p>
+      <p class="text-[9px] text-muted-foreground/60 leading-snug">All rights reserved.</p>
+    </div>
   </div>
 </aside>

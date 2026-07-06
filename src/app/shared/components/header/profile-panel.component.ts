@@ -4,7 +4,7 @@ import {
   LucideAngularModule,
   LayoutDashboard, Settings, PlusCircle, Command,
   Sun, Moon, Monitor, LogOut, User, BookOpen,
-  Sparkles, Building2, KeyRound, ChevronRight,
+  Sparkles, Building2, KeyRound, ChevronRight, ChevronLeft,
   ArrowLeft, ShieldCheck, Check, Factory, Lock,
   Users, FileText, AlertCircle, Blocks, LayoutGrid, List,
   Mail, IdCard, Briefcase, Activity, Shield, History, X, ChevronDown, ChevronsUpDown,
@@ -13,6 +13,10 @@ import {
 import { MenuItemComponent } from './menu-item.component';
 import { UserProfile } from './types';
 import { ThemeMode } from '../../../core/models/theme.model';
+import { ModuleId } from '../../../core/models/module.model';
+import { ModuleRegistryService } from '../../../core/services/module-registry.service';
+import { QuickAccessStateService } from '../../../core/services/quick-access-state.service';
+import { MOCK_MODULES } from '../../mocks/modules.mock';
 
 @Component({
   selector: 'app-profile-panel',
@@ -97,7 +101,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
                 <!-- Job Title & Role Row -->
                 @if (user().jobTitle || user().role) {
-                  <div class="flex items-center gap-1 text-[12px] text-muted-foreground mb-1.5 flex-wrap">
+                  <div class="flex items-center gap-1 text-[12px] text-foreground/80 mb-1.5 flex-wrap">
                     <lucide-icon [img]="BriefcaseIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
                     @if (user().jobTitle) {
                       <span class="leading-tight font-medium">{{ user().jobTitle }}</span>
@@ -109,7 +113,7 @@ import { ThemeMode } from '../../../core/models/theme.model';
                 }
 
                 <!-- Email Row -->
-                <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
+                <div class="flex items-center gap-1.5 text-[11px] text-foreground/80 mb-2">
                   <lucide-icon [img]="MailIcon" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
                   <span class="leading-tight truncate">{{ user().email }}</span>
                 </div>
@@ -132,6 +136,28 @@ import { ThemeMode } from '../../../core/models/theme.model';
 
         <!-- Menu Content -->
         <div class="py-1.5 flex-1 overflow-y-auto custom-scrollbar sm:max-h-[calc(100vh-320px)]">
+
+          <!-- Section: Modules (explicit module switch buttons) -->
+          <!-- <app-section-label label="Modules" />
+          <div class="px-3 pb-1 grid grid-cols-3 gap-1.5" role="group" aria-label="Switch module">
+            @for (module of mockModules; track module.id) {
+              @let isActiveModule = activeModuleId() === module.id;
+              <button
+                (click)="selectModule(module.id)"
+                [attr.aria-pressed]="isActiveModule"
+                [attr.title]="module.description"
+                [class]="'flex flex-col items-center gap-1 px-2 py-2 rounded-md border transition-all cursor-pointer min-h-11 sm:min-h-9 ' +
+                  (isActiveModule
+                    ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                    : 'bg-card text-foreground border-border hover:border-foreground/30 hover:bg-muted/40')"
+              >
+                <lucide-icon [img]="module.icon" class="w-4 h-4 shrink-0"></lucide-icon>
+                <span class="text-[11px] font-semibold leading-none truncate max-w-full">{{ module.label }}</span>
+              </button>
+            }
+          </div> -->
+
+          <app-divider />
 
           <!-- Section: Account -->
           <app-section-label label="Account" />
@@ -205,27 +231,59 @@ import { ThemeMode } from '../../../core/models/theme.model';
               </div>
             </div>
 
-            <!-- Quick Access Style Toggle -->
-            @if (quickAccessStyle()) {
-              <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-[44px] sm:min-h-[36px]">
+            <!-- Quick Access Style Toggle (shared QuickAccessStateService signals) -->
+            <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 cursor-pointer text-[13px] text-foreground/80 transition-colors group min-h-11 sm:min-h-9">
+              <div class="flex items-center gap-2.5">
+                <lucide-icon [img]="LayoutDashboardIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                <span class="leading-[1.4]">Quick Access</span>
+              </div>
+              <div class="flex items-center p-0.5 rounded-full border border-border/50 bg-muted/40">
+                <button
+                  (click)="$event.stopPropagation(); setQuickAccessStyle('grid')"
+                  [class]="getQuickAccessButtonClass('grid')"
+                  title="Card View"
+                  aria-label="Quick Access card view"
+                >
+                  <lucide-icon [img]="LayoutGridIcon" class="w-3 h-3"></lucide-icon>
+                </button>
+                <button
+                  (click)="$event.stopPropagation(); setQuickAccessStyle('list')"
+                  [class]="getQuickAccessButtonClass('list')"
+                  title="List View"
+                  aria-label="Quick Access list view"
+                >
+                  <lucide-icon [img]="ListIcon" class="w-3 h-3"></lucide-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Access Pagination (only when more than one page) -->
+            @if (qaState.totalPages() > 1) {
+              <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 text-[13px] text-foreground/80 transition-colors group min-h-11 sm:min-h-9">
                 <div class="flex items-center gap-2.5">
-                  <lucide-icon [img]="LayoutDashboardIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
-                  <span class="leading-[1.4]">Quick Access</span>
+                  <lucide-icon [img]="ChevronRightIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
+                  <span class="leading-[1.4]">Quick Access Page</span>
                 </div>
-                <div class="flex items-center p-0.5 rounded-full border border-border/50 bg-muted/40">
+                <div class="flex items-center gap-1">
                   <button
-                    (click)="$event.stopPropagation(); quickAccessStyleChange.emit('grid')"
-                    [class]="getQuickAccessButtonClass('grid')"
-                    title="Card View"
+                    (click)="$event.stopPropagation(); qaState.prevPage()"
+                    class="w-6 h-6 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    aria-label="Previous Quick Access page"
                   >
-                    <lucide-icon [img]="LayoutGridIcon" class="w-3 h-3"></lucide-icon>
+                    <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
                   </button>
+                  <div class="flex items-center gap-1.5 px-1" aria-hidden="true">
+                    @for (dot of pageDots(); track $index) {
+                      <div [class]="'rounded-full transition-all duration-200 ' +
+                        ($index === qaState.currentPage() ? 'w-3 h-1 bg-foreground' : 'w-1 h-1 bg-muted-foreground/40')"></div>
+                    }
+                  </div>
                   <button
-                    (click)="$event.stopPropagation(); quickAccessStyleChange.emit('list')"
-                    [class]="getQuickAccessButtonClass('list')"
-                    title="List View"
+                    (click)="$event.stopPropagation(); qaState.nextPage()"
+                    class="w-6 h-6 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    aria-label="Next Quick Access page"
                   >
-                    <lucide-icon [img]="ListIcon" class="w-3 h-3"></lucide-icon>
+                    <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
                   </button>
                 </div>
               </div>
@@ -311,6 +369,11 @@ import { ThemeMode } from '../../../core/models/theme.model';
   `]
 })
 export class ProfilePanelComponent {
+  // Services
+  private readonly registry = inject(ModuleRegistryService);
+  /** Shared Quick Access state — consumed by SidebarComponent/QuickAccessComponent */
+  readonly qaState = inject(QuickAccessStateService);
+
   // Inputs
   isOpen = input.required<boolean>();
   user = input.required<UserProfile>();
@@ -352,6 +415,7 @@ export class ProfilePanelComponent {
   readonly MailIcon = Mail;
   readonly ShieldCheckIcon = ShieldCheck;
   readonly ChevronRightIcon = ChevronRight;
+  readonly ChevronLeftIcon = ChevronLeft;
   readonly UserIcon = User;
   readonly BellIcon = Bell;
   readonly LockIcon = Lock;
@@ -381,47 +445,58 @@ export class ProfilePanelComponent {
 
   themeOptions: ThemeMode[] = ['light', 'system', 'dark'];
 
+  // Module switcher (static mock data)
+  readonly mockModules = MOCK_MODULES;
+  readonly activeModuleId = this.registry.activeModuleId;
+
+  readonly pageDots = computed(() => Array.from({ length: this.qaState.totalPages() }, (_, i) => i));
+
+  selectModule(id: ModuleId): void {
+    this.registry.setActiveModule(id);
+    this.close.emit();
+  }
+
+  setQuickAccessStyle(style: 'grid' | 'list'): void {
+    this.qaState.setLayoutStyle(style);
+    this.quickAccessStyleChange.emit(style);
+  }
+
   getThemeIcon(t: ThemeMode): any {
     return t === 'light' ? this.SunIcon : t === 'dark' ? this.MoonIcon : this.MonitorIcon;
   }
 
   getThemeButtonClass(t: ThemeMode): string {
     const isActive = this.theme() === t;
-    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${
-      isActive
+    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${isActive
         ? 'bg-background shadow-sm text-foreground border border-border/30'
         : 'text-muted-foreground hover:text-foreground'
-    }`;
+      }`;
   }
 
   getQuickAccessButtonClass(style: 'grid' | 'list'): string {
-    const isActive = this.quickAccessStyle() === style;
-    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${
-      isActive
+    const isActive = this.qaState.layoutStyle() === style;
+    return `w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center rounded-full transition-all cursor-pointer ${isActive
         ? 'bg-background shadow-sm text-foreground border border-border/30'
         : 'text-muted-foreground hover:text-foreground'
-    }`;
+      }`;
   }
 
   getMenuBehaviorButtonClass(behavior: 'collapsible' | 'always-open'): string {
     const isActive = this.menuBehavior() === behavior;
-    return `px-2 h-7 sm:h-6 flex items-center justify-center rounded-full transition-all text-[10px] gap-1 cursor-pointer ${
-      isActive
+    return `px-2 h-7 sm:h-6 flex items-center justify-center rounded-full transition-all text-[10px] gap-1 cursor-pointer ${isActive
         ? 'bg-background shadow-sm text-foreground border border-border/30'
         : 'text-muted-foreground hover:text-foreground'
-    }`;
+      }`;
   }
 
   getToggleClass(isActive: boolean): string {
-    return `w-8 h-4 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${
-      isActive ? 'bg-foreground' : 'bg-muted border border-border/50'
-    }`;
+    return `w-8 h-4 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${isActive ? 'bg-foreground' : 'bg-muted border border-border/50'
+      }`;
   }
 
   getToggleKnobClass(isActive: boolean): string {
-    return `w-3 h-3 rounded-full bg-background shadow-sm transition-transform ${
-      isActive ? 'translate-x-4' : 'translate-x-0'
-    }`;
+    return `w-3 h-3 rounded-full bg-background shadow-sm transition-transform ${isActive ? 'translate-x-4' : 'translate-x-0'
+      }`;
   }
 }
 
@@ -447,4 +522,4 @@ export class SectionLabelComponent {
   standalone: true,
   template: `<div class="h-px bg-border/40 mx-3 my-1.5"></div>`,
 })
-export class DividerComponent {}
+export class DividerComponent { }
