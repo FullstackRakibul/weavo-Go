@@ -15,20 +15,20 @@
       (onDrop)="handleDrop($event.event, $event.targetIndex)" />
 
     <!-- ═══════════ Active Module Selector ═══════════ -->
-    <div id="active-module-div" class="shrink-0 mt-2 mx-2 relative z-20">
+    <div id="active-module-div" class="shrink-0 mt-2  mx-2 relative z-20">
       <button (click)="toggleModuleMenu()" [class]="
           'w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg border transition-all duration-200 outline-none cursor-pointer group ' +
           (isModuleMenuOpen()
             ? 'bg-muted/50 border-border shadow-lg'
             : (activeModule
-              ? 'bg-card border-border/60 hover:border-primary/30 hover:bg-muted/30 hover:shadow-sm'
+              ? 'border-l-3 border-l-primary bg-card border-border/60 hover:border-primary/30 hover:bg-muted/30 hover:shadow-sm '
               : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10 hover:border-destructive/40'))
         ">
         <!-- Module Icon with Pulse Animation -->
         <div [class]="
             'w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-all duration-300 ' +
             (activeModule
-              ? 'bg-linear-to-br from-primary/15 to-primary/5 text-primary group-hover:scale-105 group-hover:shadow-sm'
+              ? 'bg-linear-to-br from-primary/15 to-primary/5 text-primary group-hover:scale-105 group-hover:shadow-sm '
               : 'bg-destructive/10 text-destructive animate-pulse')
           ">
           <lucide-icon [img]="ActiveIcon" class="w-3.5 h-3.5"></lucide-icon>
@@ -175,10 +175,10 @@
     <div class="mx-2 mt-2 mb-1">
       <div class="relative group">
         <lucide-icon [img]="SearchIcon"
-          class="absolute left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"></lucide-icon>
+          class="absolute  left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"></lucide-icon>
         <input type="text" [ngModel]="menuFilterQuery()" (ngModelChange)="menuFilterQuery.set($event)"
           placeholder="Filter menu..."
-          class="w-full pl-8 pr-10 py-1.5 bg-muted/20 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/50 text-foreground" />
+          class="w-full bg-white pl-8 pr-10 py-1.5 bg-muted/20 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/50 text-foreground" />
         <span
           class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded-md font-mono leading-none select-none">/</span>
       </div>
