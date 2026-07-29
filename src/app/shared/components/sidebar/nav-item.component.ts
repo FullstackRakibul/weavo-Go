@@ -22,7 +22,7 @@ export interface NavClickEvent {
         <div class="mb-1.5 mt-2 first:mt-0 animate-in fade-in slide-in-from-left-2 duration-400">
           <!-- Category label + one-sided fading divider -->
           <div class="flex items-center gap-2 mb-1 pl-4.5 pr-2.5">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 select-none whitespace-nowrap">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
               {{ item().label }}
             </span>
             <div class="h-px flex-1 bg-linear-to-r from-border via-border/40 to-transparent" aria-hidden="true"></div>
@@ -45,16 +45,24 @@ export interface NavClickEvent {
         <!-- Regular nav item -->
         @let isActive = !hasChildren() && tabService.activeTabId() === item().id;
         <div class="relative group/item">
+          <!-- Left border indicator: inset from the sidebar wall, floating just before the box.
+               Light (border token) on hover, primary when active. -->
+          @if (!hasChildren()) {
+            <div [class]="'absolute left-1 top-1/2 -translate-y-1/2 w-0.5 rounded-full transition-all duration-150 ease-out pointer-events-none ' +
+              (isActive
+                ? 'h-3/5 opacity-100 bg-primary'
+                : 'h-0 opacity-0 bg-muted-foreground/60 group-hover/item:h-3/5 group-hover/item:opacity-100')"></div>
+          }
           <button
             (click)="onItemClick()"
             [attr.aria-current]="isActive ? 'page' : null"
-            [class]="'w-full flex items-center justify-between transition-colors duration-200 ease-out group select-none relative ' +
-              'py-1.5 px-2.5 rounded-md mx-2 w-[calc(100%-16px)]' +
+            [class]="'flex items-center justify-between transition-colors duration-200 ease-out group select-none relative ' +
+              'py-1.5 px-2.5 rounded-md mr-1 ml-2 w-[calc(100%-14px)]' +
               (!hasChildren()
                 ? (isActive
-                    ? ' cursor-pointer bg-card text-foreground border border-primary/20 shadow-sm'
-                    : 'mx-2 cursor-pointer hover:bg-muted/40 text-muted-foreground hover:text-foreground active:bg-muted/60 border border-transparent hover:border-border/40')
-                : ' cursor-default font-semibold text-muted-foreground/70 mt-1.5 mb-0.5 hover:text-foreground border border-transparent')">
+                    ? ' cursor-pointer text-foreground bg-linear-to-r from-card via-card/60 to-transparent '
+                    : ' cursor-pointer text-muted-foreground hover:text-foreground hover:bg-linear-to-r hover:from-card/90 hover:via-card/45 hover:to-transparent ')
+                : ' cursor-default font-semibold text-muted-foreground/70 mt-1.5 mb-0.5 hover:text-foreground')">
 
             <div class="flex items-center gap-2 min-w-0 relative z-10">
               <!-- Icon: fixed w-4 box so every glyph starts on one shared axis -->
@@ -90,16 +98,13 @@ export interface NavClickEvent {
                 </lucide-icon>
               } @else {
                 <lucide-icon [img]="ArrowRightIcon" [strokeWidth]="2.2"
-                  class="w-3 h-3 text-primary/60 opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 ease-out shrink-0">
+                  [class]="'w-3 h-3 transition-all duration-200 ease-out shrink-0 ' +
+                    (isActive
+                      ? 'text-foreground/70 opacity-100 translate-x-0'
+                      : 'text-primary/60 opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0')">
                 </lucide-icon>
               }
             </div>
-
-            <!-- Left-side border indicator: persistent when active, appears on hover -->
-            @if (!hasChildren()) {
-              <div [class]="'absolute left-0 top-1/2 -translate-y-1/2 w-0.5 bg-primary rounded-r-md transition-all duration-150 ease-out ' +
-                (isActive ? 'h-3/5 opacity-100' : 'h-0 opacity-0 group-hover:h-3/5 group-hover:opacity-100')"></div>
-            }
           </button>
 
           <!-- Submenu accordion: ml-1 indent, guide line under the parent icon axis -->
