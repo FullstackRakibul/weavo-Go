@@ -18,7 +18,7 @@ import { NavItem } from '../sidebar/sidebar.types';
       <div class="flex items-center justify-between h-7 px-1 mb-1">
         <div class="flex items-center gap-1.5">
           <span
-            class="text-[10px] uppercase tracking-wider text-muted-foreground/70 select-none"
+            class="text-[10px] uppercase tracking-wider text-muted-foreground/70 select-none ml-2"
             style="font-weight: 700; letter-spacing: 0.07em"
           >
             Quick Access
