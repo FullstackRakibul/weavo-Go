@@ -228,7 +228,7 @@
         <div class="relative group">
           <lucide-icon
             [img]="SearchIcon"
-            class="absolute left-1 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"
+            class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"
           ></lucide-icon>
           <input
             type="text"
@@ -244,9 +244,9 @@
       </div>
     }
 
-    <!-- ═══════════ Navigation Tree ═══════════ -->
-    <app-scroll-area class="flex-1 pb-2">
-      <div class="py-1">
+    <!-- ═══════════ Navigation Tree (scrollable — header & footer stay fixed) ═══════════ -->
+    <app-scroll-area class="flex-1 min-h-0">
+      <div class="pt-1 pb-3">
         @for (item of filteredCurrentNav; track item.id) {
           <app-nav-item
             [item]="item"
@@ -266,5 +266,14 @@
         }
       </div>
     </app-scroll-area>
+
+    <!-- ═══════════ Sticky Footer ═══════════ -->
+    <div class="shrink-0 border-t border-border/60 px-3 py-2.5 text-center select-none bg-muted">
+      <p class="text-[11px] leading-tight text-muted-foreground">
+        <span class="font-semibold text-foreground/80">WeavoGo</span>
+        &copy; 2026 RAS Tech Co.
+      </p>
+      <p class="text-[10px] leading-tight text-muted-foreground/70 mt-0.5">All rights reserved.</p>
+    </div>
   </div>
 </aside>
