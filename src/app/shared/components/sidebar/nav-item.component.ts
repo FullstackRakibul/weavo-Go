@@ -22,12 +22,13 @@ export interface NavClickEvent {
         <!-- mt-3 = 12px between categories; :host:first-of-type resets it for the first one. -->
         <div class="mb-1.5 mt-3 animate-in fade-in slide-in-from-left-2 duration-400">
           <!-- Category label + one-sided fading divider. mb-1 = 4px to its own children. -->
-          <div class="flex items-center gap-2 mb-1 pl-4.5 pr-2.5">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
-              {{ item().label }}
-            </span>
-            <div class="h-px flex-1 bg-linear-to-r from-border via-border/40 to-transparent" aria-hidden="true"></div>
-          </div>
+          <!-- Section Header with Dark Divider -->
+        <div class="flex items-center gap-2 mb-1 pl-4.5 pr-2.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
+            {{ item().label }}
+          </span>
+          <div class="h-px flex-1 bg-linear-to-r from-foreground/30 via-foreground/15 to-transparent" aria-hidden="true"></div>
+        </div>
           <!-- Children share the exact same horizontal icon axis as level-0 leaves -->
           <div class="space-y-px" role="group" [attr.aria-label]="item().label">
             @for (child of item().children; track child.id) {
@@ -76,7 +77,7 @@ export interface NavClickEvent {
                       ? 'text-foreground'
                       : (isActive
                           ? 'text-primary icon-filled'
-                          : 'text-muted-foreground group-hover:text-foreground'))">
+                          : 'text-muted-foreground/60 group-hover:text-foreground'))">
                 </lucide-icon>
               </div>
 
