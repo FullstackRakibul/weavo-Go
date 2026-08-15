@@ -19,8 +19,9 @@ export interface NavClickEvent {
     <div>
       <!-- Section header (level 0 with children) -->
       @if (level() === 0 && hasChildren()) {
-        <div class="mb-1.5 mt-2 first:mt-0 animate-in fade-in slide-in-from-left-2 duration-400">
-          <!-- Category label + one-sided fading divider -->
+        <!-- mt-3 = 12px between categories; :host:first-of-type resets it for the first one. -->
+        <div class="mb-1.5 mt-3 animate-in fade-in slide-in-from-left-2 duration-400">
+          <!-- Category label + one-sided fading divider. mb-1 = 4px to its own children. -->
           <div class="flex items-center gap-2 mb-1 pl-4.5 pr-2.5">
             <span class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none whitespace-nowrap">
               {{ item().label }}
@@ -60,9 +61,9 @@ export interface NavClickEvent {
               'py-1.5 px-2.5 rounded-md mr-1 ml-2 w-[calc(100%-14px)]' +
               (!hasChildren()
                 ? (isActive
-                    ? ' cursor-pointer text-foreground bg-linear-to-r from-card via-card/60 to-transparent '
-                    : ' cursor-pointer text-muted-foreground hover:text-foreground hover:bg-linear-to-r hover:from-card/90 hover:via-card/45 hover:to-transparent ')
-                : ' cursor-default font-semibold text-muted-foreground/70 mt-1.5 mb-0.5 hover:text-foreground')">
+                    ? ' cursor-pointer text-primary bg-linear-to-r from-card via-card/60 to-transparent '
+                    : ' cursor-pointer text-foreground/80 hover:text-foreground hover:bg-linear-to-r hover:from-card/90 hover:via-card/45 hover:to-transparent ')
+                : ' cursor-default font-semibold text-muted-foreground mt-1.5 mb-0.5 hover:text-foreground')">
 
             <div class="flex items-center gap-2 min-w-0 relative z-10">
               <!-- Icon: fixed w-4 box so every glyph starts on one shared axis -->
@@ -75,7 +76,7 @@ export interface NavClickEvent {
                       ? 'text-foreground'
                       : (isActive
                           ? 'text-primary icon-filled'
-                          : 'text-muted-foreground/60 group-hover:text-foreground'))">
+                          : 'text-muted-foreground group-hover:text-foreground'))">
                 </lucide-icon>
               </div>
 
@@ -100,7 +101,7 @@ export interface NavClickEvent {
                 <lucide-icon [img]="ArrowRightIcon" [strokeWidth]="2.2"
                   [class]="'w-3 h-3 transition-all duration-200 ease-out shrink-0 ' +
                     (isActive
-                      ? 'text-foreground/70 opacity-100 translate-x-0'
+                      ? 'text-primary/70 opacity-100 translate-x-0'
                       : 'text-primary/60 opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0')">
                 </lucide-icon>
               }
@@ -128,6 +129,11 @@ export interface NavClickEvent {
   `,
   styles: [`
     :host { display: block; }
+
+    /* The category top-gap must not apply to the first category in the tree.
+       Tailwind's first: variant can't express this — each nav item is its own host,
+       so the inner div is always :first-child. Reset from the host instead. */
+    :host:first-of-type > div > div:first-child { margin-top: 0; }
 
     /* Active module glyph reads as "filled" (duotone) without losing stroke detail */
     :host ::ng-deep lucide-icon.icon-filled svg {

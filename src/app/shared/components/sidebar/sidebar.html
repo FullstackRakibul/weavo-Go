@@ -15,7 +15,8 @@
       (onDrop)="handleDrop($event.event, $event.targetIndex)" />
 
     <!-- ═══════════ Active Module Selector ═══════════ -->
-    <div id="active-module-div" class="shrink-0 mt-2  mx-2 relative z-20">
+    <!-- mt-3: 12px gap after Quick Access. mx-3 matches the shared px-3 sidebar wall. -->
+    <div id="active-module-div" class="shrink-0 mt-3 mx-3 relative z-20">
       <button (click)="toggleModuleMenu()" [class]="
           'w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg border transition-all duration-200 outline-none cursor-pointer group ' +
           (isModuleMenuOpen()
@@ -62,7 +63,7 @@
       <!-- ═══════════ Module Selector Dropdown ═══════════ -->
       @if (isModuleMenuOpen()) {
       <!-- Backdrop -->
-      <div class="fixed inset-0 z-30 bg-transparent cursor-default" (click)="closeModuleMenu()"></div>
+      <div class="fixed  inset-0 z-30 bg-transparent cursor-default" (click)="closeModuleMenu()"></div>
 
       <!-- Dropdown Panel -->
       <div
@@ -172,22 +173,29 @@
 
     <!-- ═══════════ Filter Menu Search ═══════════ -->
     @if (!isModuleMenuOpen() && activeModule) {
-    <div class="mx-2 mt-2 mb-1">
+    <!-- mt-1.5: 6px — search sits close to the selector it filters, but visibly separate. -->
+    <div class="mx-3 mt-1.5">
       <div class="relative group">
         <lucide-icon [img]="SearchIcon"
-          class="absolute  left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"></lucide-icon>
+          class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/70 transition-colors group-focus-within:text-primary"></lucide-icon>
+        <!-- bg-background (token) replaces the hardcoded bg-white, which was invisible in dark mode.
+             Placeholder at /70 rather than /60 to hold AA contrast at this size. -->
         <input type="text" [ngModel]="menuFilterQuery()" (ngModelChange)="menuFilterQuery.set($event)"
           placeholder="Filter menu..."
-          class="w-full bg-white pl-8 pr-10 py-1.5 bg-muted/20 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/50 text-foreground" />
+          class="w-full bg-background pl-8 pr-10 py-1.5 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/70 text-foreground" />
         <span
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded-md font-mono leading-none select-none">/</span>
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground/60 bg-muted/50 px-1.5 py-0.5 rounded-md font-mono leading-none select-none">/</span>
       </div>
     </div>
     }
 
+    <!-- Fade divider: closes the "chrome" half of the sidebar before the nav tree.
+         my-2 + the nav tree's own pt-1 gives the ~16px break the spec asks for. -->
+    <div class="mx-3 my-2 h-px bg-linear-to-r from-border to-transparent" aria-hidden="true"></div>
+
     <!-- ═══════════ Navigation Tree ═══════════ -->
     <app-scroll-area class="flex-1 pb-2">
-      <div class="py-1">
+      <div class="pt-1 pb-1">
         @for (item of filteredCurrentNav; track item.id) {
         <app-nav-item [item]="item" [level]="0" [isDark]="isDark"
           (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)">
@@ -205,11 +213,13 @@
     </app-scroll-area>
 
     <!-- ═══════════ Branding Footer ═══════════ -->
-    <div class="shrink-0 border-t border-border px-3 py-2 text-center select-none">
+    <!-- mt-auto pins the footer even if the nav tree stops being flex-1; pt-3 = 12px above the border. -->
+    <div class="shrink-0 mt-auto border-t border-border px-3 pt-3 pb-2 text-center select-none">
       <p class="text-[10px] font-semibold tracking-tight text-muted-foreground leading-snug">
         WeavoGo &copy; 2026 RAS Tech Co.
       </p>
-      <p class="text-[9px] text-muted-foreground/60 leading-snug">All rights reserved.</p>
+      <!-- /80 not /50: 9px is the smallest text in the sidebar and needs the contrast most. -->
+      <p class="text-[9px] text-muted-foreground/80 leading-snug">All rights reserved.</p>
     </div>
   </div>
 </aside>

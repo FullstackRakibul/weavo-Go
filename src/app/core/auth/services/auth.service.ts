@@ -8,6 +8,17 @@ import { LoginResponseDto, LoginRequest } from '../models/auth.models';
 import { JwtUtils } from '../utils/jwt.utils';
 import { TabService } from '../../services/tab.service';
 
+/**
+ * Raised when the backend issues a token whose `exp` claim is already in the
+ * past. Carries the expiry date so the UI can show exactly when it lapsed.
+ */
+export class TokenExpiredError extends Error {
+  constructor(readonly expiredAt: Date | null) {
+    super('The server issued an expired session token.');
+    this.name = 'TokenExpiredError';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly httpService = inject(HttpService);
@@ -105,6 +116,14 @@ export class AuthService {
 
           const loginData = response.data;
 
+          // Guard against a server-issued token that is already expired.
+          // Without this the token is stored, isAuthenticated flips true, and
+          // AuthGuard then silently bounces back to /login with no explanation.
+          if (!JwtUtils.isTokenValid(loginData.token)) {
+            const expiredAt = JwtUtils.getTokenExpiryDate(loginData.token);
+            throw new TokenExpiredError(expiredAt);
+          }
+
           // Store token and expiry
           localStorage.setItem(this.TOKEN_KEY, loginData.token);
           localStorage.setItem(this.EXPIRY_KEY, loginData.expiresAt);
@@ -130,6 +149,10 @@ export class AuthService {
           return userProfile;
         }),
         catchError((err) => {
+          // Preserve the typed error so the caller keeps the expiry date
+          if (err instanceof TokenExpiredError) {
+            return throwError(() => err);
+          }
           const message =
             err?.error?.message || err?.message || 'Authentication failed. Please try again.';
           return throwError(() => new Error(message));
