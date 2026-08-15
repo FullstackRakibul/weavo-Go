@@ -193,10 +193,11 @@
 
     <!-- Fade divider: closes the "chrome" half of the sidebar before the nav tree.
          my-2 + the nav tree's own pt-1 gives the ~16px break the spec asks for. -->
-    <!-- <div class="mx-3 my-3 h-px bg-linear-to-r from-border to-transparent" aria-hidden="true"></div> -->
-<div
-  class="mx-3 my-3 h-0.5 bg-linear-to-r from-border to-transparent dark:from-foreground/40 dark:via-foreground/20 dark:to-transparent"
-  aria-hidden="true"></div>
+          @if (!isModuleMenuOpen() && activeModule) {
+    <div
+      class="mx-3 my-3 h-0.5 bg-linear-to-r from-border to-transparent dark:from-foreground/40 dark:via-foreground/20 dark:to-transparent"
+      aria-hidden="true"></div>
+          }
     <!-- ═══════════ Navigation Tree ═══════════ -->
     <app-scroll-area class="flex-1 pb-2">
       <div class="pt-1 pb-1">

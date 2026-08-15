@@ -39,16 +39,16 @@ import { MOCK_USER } from '../../mocks/user.mock';
     <header class="w-full bg-muted h-9 relative z-50">
       <div class="flex items-center h-full">
         <!-- ── LEFT: Brand (mobile: incl. hamburger toggle) ── -->
-        <app-header-brand
+        <!-- <app-header-brand
           [collapsed]="sidebarCollapsed()"
           [pinned]="sidebarPinned()"
           [isMobile]="isMobile()"
           (onToggle)="toggleSidebar.emit()"
-        />
+        /> -->
 
         <!-- ── CENTER: Search bar (md+ only) ── -->
         <div class="hidden md:flex flex-1 min-w-0 justify-center items-center px-3">
-          <div class="w-full max-w-xl lg:max-w-2xl">
+          <div class="w-full max-w-xl lg:max-w-3xl">
             <app-global-search
               [modules]="modules"
               [variant]="'bar'"
