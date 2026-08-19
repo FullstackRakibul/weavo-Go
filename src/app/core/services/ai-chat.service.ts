@@ -1,7 +1,7 @@
 import { Injectable, inject, NgZone } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, Subject, switchMap, map } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { environment } from '../../../environment';
 import { AiUserStore } from './ai-user.store';
 import { AiAuthService } from './ai-auth.service';
 import { AiConversation } from '../models/ai-chat.models';

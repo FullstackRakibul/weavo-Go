@@ -35,6 +35,7 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 | **HCM** (Human Capital Management) | `/hcm` | Overview/demo, Employee Database, Attendance (with calendar + list views, stat cards), Leave Management, Payroll, Performance |
 | **Administration** | `/administration` | Overview/Stats, User Management, Roles & Permissions (RBAC), Audit Logs, Active Sessions, System Status, Company & Business Unit hierarchy |
 | **Merchandising** | `/merchandising` | Overview/demo shell; pages directory mirrors HCM structure (employees, attendance, leave, payroll, performance stubs) — nav tree defines Buyer Orders, Order Costing, T&A, and BOM but dedicated merchandising pages are not yet implemented |
+| **Projects** | `/projects` | Task Manager workspace (Board, List, Calendar, Planner) with the **Project Co-Worker Agent** — project health, summaries, applicable suggestions and a floating command chat. Client-side mock data (`features/projects/mocks`); see `features/projects/README.md`. Other project nav items still render the placeholder |
 
 **Core shell and infrastructure** — fully implemented:
 
@@ -57,9 +58,9 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 
 **Production module** — folder exists (`features/production/`) with `production.models.ts` and `production.service.ts` scaffolded; no pages or routes registered yet.
 
-**12 remaining modules** render `ModulePlaceholderComponent` — navigation trees are fully defined in `module.models.NavigationItem.ts` but no pages or route files exist yet:
+**11 remaining modules** render `ModulePlaceholderComponent` — navigation trees are fully defined in `module.models.NavigationItem.ts` but no pages or route files exist yet:
 
-`sample_development`, `inventory`, `supply_chain`, `quality`, `finance`, `ie`, `sales`, `compliance`, `mis`, `projects`, `office_docs`
+`sample_development`, `inventory`, `supply_chain`, `quality`, `finance`, `ie`, `sales`, `compliance`, `mis`, `office_docs`
 
 (The `commercial`, `compliance`, `finance`, `ie`, `inventory`, `quality`, `sample-development`, and `supply-chain` feature folders exist on disk but contain no pages or wired routes.)
 
@@ -138,7 +139,7 @@ Routes are **auto-generated** at startup from the `MODULES` array in `sidebar.co
 
 **Route export convention:** feature route files must export `<MODULEID>_ROUTES` (uppercase, e.g. `HCM_ROUTES`, `ADMINISTRATION_ROUTES`).
 
-Currently wired: `hcm`, `merchandising`, `administration`. All others render `ModulePlaceholderComponent`.
+Currently wired: `hcm`, `merchandising`, `administration`, `projects`. All others render `ModulePlaceholderComponent`.
 
 ### Feature Module Structure
 

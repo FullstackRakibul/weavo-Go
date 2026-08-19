@@ -7,7 +7,7 @@ import {
 } from '@angular/common/http';
 import { Observable, throwError, map } from 'rxjs';
 import { catchError, retry, timeout } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../environment';
 
 /**
  * Matches backend ApiResponseDto<T>:
@@ -272,13 +272,13 @@ export class HttpService {
 
     return throwError(
       () =>
-        ({
-          statusCode: error.status,
-          message: errorMessage,
-          error: error.error?.error || error.error?.Message || 'Internal Server Error',
-          timestamp: new Date().toISOString(),
-          path: error.url || '',
-        } as ApiError)
+      ({
+        statusCode: error.status,
+        message: errorMessage,
+        error: error.error?.error || error.error?.Message || 'Internal Server Error',
+        timestamp: new Date().toISOString(),
+        path: error.url || '',
+      } as ApiError)
     );
   }
 }
