@@ -3,7 +3,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "./out-tsc/app",
+    // "outDir": "./out-tsc/app",
     "types": []
   },
   "include": [
@@ -13,4 +13,3 @@
     "src/**/*.spec.ts"
   ]
 }
- 
