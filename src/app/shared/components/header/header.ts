@@ -31,7 +31,7 @@ import { MOCK_USER } from '../../mocks/user.mock';
     ModuleLauncherComponent,
     HelpResourcesPanelComponent,
     AskAIPanelComponent,
-    HeaderBrandComponent,
+    // HeaderBrandComponent,
 
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
