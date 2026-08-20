@@ -910,6 +910,12 @@ const misNavigation: NavItem[] = [
 // ═══════════════════════════════════════════════════════════════════
 const projectsNavigation: NavItem[] = [
   {
+    id: 'task-manager',
+    label: 'Task Manager',
+    description: 'Board, planner and the Co-Worker Agent',
+    icon: CheckSquare,
+  },
+  {
     id: 'projects-overview',
     label: 'Overview & Features',
     description: 'Projects module capabilities',

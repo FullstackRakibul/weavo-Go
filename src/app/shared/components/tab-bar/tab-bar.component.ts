@@ -26,7 +26,7 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div class="relative shrink-0 flex items-center h-full z-30">
         <button
           (click)="showDropdown.set(!showDropdown())"
-          [class]="'relative w-6 h-6 flex items-center justify-center rounded-md border transition-all duration-150 cursor-pointer mx-1.5 ' +
+          [class]="'relative w-6 h-6 flex items-center justify-center rounded-full  transition-all duration-150 cursor-pointer mx-1.5 ' +
             (showDropdown() ? 'bg-muted border-foreground/20 text-foreground' : 'bg-background border-border text-muted-foreground hover:text-background hover:bg-foreground hover:border-foreground')"
           title="Show all tabs">
           <lucide-icon [img]="ArrowBigDownDash" [size]="14"></lucide-icon>
@@ -76,22 +76,40 @@ import { ThemeService } from '../../../core/services/theme.service';
             </div>
             <div class="max-h-80 overflow-y-auto pb-1">
               @for (tab of dropdownTabs(); track tab.id) {
+                @let isActive = tab.id === activeTabId();
+                <!-- mx-1.5 so the active border doesn't collide with the popover edge -->
                 <button
                   (click)="tabChange.emit(tab.id); showDropdown.set(false); searchQuery.set('')"
-                  [class]="'w-full flex items-center gap-2.5 px-3 py-2 text-xs transition-colors cursor-pointer group/item ' +
-                    (tab.id === activeTabId()
-                      ? 'bg-foreground/8 text-foreground'
-                      : 'hover:bg-foreground/5 text-muted-foreground hover:text-foreground')">
+                  [attr.aria-current]="isActive ? 'true' : null"
+                  [attr.aria-label]="tab.title + (isActive ? ' (current tab)' : '')"
+                  [class]="'flex items-center gap-2.5 px-3 py-2 text-xs transition-all duration-200 cursor-pointer group/item border rounded-md mx-1.5 w-[calc(100%-12px)] ' +
+                    (isActive
+                      ? 'border-primary/40 bg-primary/8 text-foreground font-medium'
+                      : 'border-transparent hover:bg-foreground/5 text-muted-foreground hover:text-foreground')">
                   <div [class]="'w-6 h-6 rounded-md flex items-center justify-center shrink-0 ' +
-                    (tab.id === activeTabId() ? 'bg-primary/15 text-primary' : 'bg-foreground/5 text-muted-foreground')">
-                    <lucide-icon [img]="getTabIcon(tab)" [size]="13"></lucide-icon>
+                    (isActive ? 'bg-primary/15 text-primary' : 'bg-foreground/5 text-muted-foreground')">
+                    <!-- .icon-filled duotone-fills the glyph — same technique as the sidebar's
+                         active nav item. lucide-angular has no [fill] input. -->
+                    <lucide-icon
+                      [img]="getTabIcon(tab)"
+                      [size]="13"
+                      [strokeWidth]="isActive ? 2.4 : 2"
+                      [class]="isActive ? 'icon-filled' : ''"></lucide-icon>
                   </div>
                   <div class="flex-1 min-w-0 text-left">
                     <div class="truncate font-medium leading-tight">{{ tab.title }}</div>
                   </div>
-                  @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+                  <!-- Active pulse dot. Hidden while the row is hovered so it never
+                       collides with the close button sliding in. -->
+                  @if (isActive) {
+                    <span
+                      class="active-dot w-1.5 h-1.5 rounded-full bg-primary shrink-0 transition-opacity duration-200 group-hover/item:opacity-0"
+                      aria-hidden="true"></span>
+                  }
+                  @if (isClosable(tab)) {
                     <button
                       (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
+                      [attr.aria-label]="'Close ' + tab.title"
                       class="w-5 h-5 flex items-center justify-center rounded-md opacity-0 group-hover/item:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all cursor-pointer shrink-0">
                       <lucide-icon [img]="XIcon" [size]="11"></lucide-icon>
                     </button>
@@ -128,16 +146,23 @@ import { ThemeService } from '../../../core/services/theme.service';
           <button
             [id]="idPrefix() + 'tab-node-' + tab.id"
             (click)="tabChange.emit(tab.id)"
+            (auxclick)="onTabAuxClick($event, tab)"
+            (mousedown)="onTabMouseDown($event, tab)"
             (mouseenter)="onTabHover(tab, $event)"
             (mouseleave)="onTabLeave()"
             [class]="getTabClass(tab)">
 
 
             <div class="flex items-center gap-1.5 px-2.5 h-full w-full min-w-0">
-              <lucide-icon [img]="getTabIcon(tab)" [size]="13" class="shrink-0"></lucide-icon>
+              <!-- Active glyph is duotone-filled, matching the dropdown and the sidebar. -->
+              <lucide-icon
+                [img]="getTabIcon(tab)"
+                [size]="13"
+                [strokeWidth]="tab.id === activeTabId() ? 2.4 : 2"
+                [class]="'shrink-0 ' + (tab.id === activeTabId() ? 'icon-filled text-primary' : '')"></lucide-icon>
               <span class="flex-1 min-w-0 text-start truncate text-[11px] leading-none">{{ tab.title }}</span>
 
-              @if (tab.id !== 'tab-home' && tab.title !== 'Home') {
+              @if (isClosable(tab)) {
                 <button
                   (click)="$event.stopPropagation(); tabClose.emit(tab.id)"
                   class="ml-auto w-4 h-4 flex items-center justify-center rounded-full hover:bg-destructive/20 hover:text-destructive transition-all cursor-pointer shrink-0">
@@ -238,6 +263,36 @@ import { ThemeService } from '../../../core/services/theme.service';
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Duotone fill for the active tab's glyph — mirrors the sidebar's active nav item.
+       lucide-angular exposes no [fill] input, so this is applied via class. */
+    :host ::ng-deep lucide-icon.icon-filled svg {
+      fill: currentColor;
+      fill-opacity: 0.15;
+    }
+
+    /* Glow pulse for the active-tab dot. Tailwind's animate-pulse only animates
+       opacity, which gives no halo — hence the box-shadow keyframe. Colour is
+       driven by --primary so it tracks the theme in both light and dark. */
+    .active-dot {
+      animation: activeDotGlow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes activeDotGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 hsl(var(--primary) / 0.5);
+        opacity: 0.75;
+      }
+      50% {
+        box-shadow: 0 0 6px 2px hsl(var(--primary) / 0.45);
+        opacity: 1;
+      }
+    }
+
+    /* Respect users who ask for reduced motion — keep the dot, drop the pulse. */
+    @media (prefers-reduced-motion: reduce) {
+      .active-dot { animation: none; opacity: 1; }
+      .chrome-dropdown, .tab-preview-card { animation: none; }
     }
   `]
 })
@@ -362,6 +417,38 @@ export class TabBarComponent implements AfterViewChecked {
     clearTimeout(this.hoverTimer);
     this.hoveredTabId.set(null);
     this.hoveredTab.set(null);
+  }
+
+  /** Home is pinned — it has no close button and cannot be middle-click closed. */
+  isClosable(tab: Tab): boolean {
+    return tab.id !== 'tab-home' && tab.title !== 'Home';
+  }
+
+  /**
+   * Middle-click to close, Chrome-style. `auxclick` only fires for non-primary
+   * buttons, so the button check just excludes right-click.
+   */
+  onTabAuxClick(event: MouseEvent, tab: Tab): void {
+    if (event.button !== 1) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!this.isClosable(tab)) return;
+
+    // Drop the hover preview — the tab it describes is going away.
+    this.onTabLeave();
+    this.tabClose.emit(tab.id);
+  }
+
+  /**
+   * Middle-click on a scrollable strip otherwise starts the browser's autoscroll.
+   * Suppressing it here keeps auxclick as the single close path.
+   */
+  onTabMouseDown(event: MouseEvent, tab: Tab): void {
+    if (event.button === 1 && this.isClosable(tab)) {
+      event.preventDefault();
+    }
   }
 
   handleCloseAllTabs(): void {

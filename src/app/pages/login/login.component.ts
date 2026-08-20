@@ -19,7 +19,7 @@ import {
   BarChart3,
   ShieldCheck,
 } from 'lucide-angular';
-import { AuthService } from '../../core/auth/services/auth.service';
+import { AuthService, TokenExpiredError } from '../../core/auth/services/auth.service';
 
 type LoginMethod = 'email' | 'employee_id';
 type LoginStep = 'identifier' | 'password';
@@ -250,6 +250,57 @@ type LoginStep = 'identifier' | 'password';
       <button class="fixed bottom-5 right-5 w-8 h-8 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-all z-50 cursor-pointer">
         <lucide-icon [img]="HeadsetIcon" class="w-4 h-4"></lucide-icon>
       </button>
+
+      <!-- ═══ Token Expired Modal ═══ -->
+      @if (expiredTokenDate(); as expiredAt) {
+        <div
+          class="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/50 animate-in fade-in"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="token-expired-title"
+          (click)="dismissExpiredWarning()">
+          <div
+            class="w-full max-w-md rounded-xl border border-destructive/20 bg-card shadow-2xl animate-in zoom-in duration-300"
+            (click)="$event.stopPropagation()">
+
+            <div class="flex items-start gap-4 p-6">
+              <div class="w-11 h-11 rounded-full bg-destructive/10 flex items-center justify-center shrink-0">
+                <lucide-icon [img]="AlertCircleIcon" class="w-5 h-5 text-destructive"></lucide-icon>
+              </div>
+              <div class="space-y-2 min-w-0">
+                <h3 id="token-expired-title" class="text-base font-bold text-foreground">
+                  Session token expired
+                </h3>
+                <p class="text-sm text-muted-foreground leading-relaxed">
+                  The server issued a token that had already expired, so your session
+                  could not be started.
+                </p>
+                <div class="pt-1">
+                  <span class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+                    Valid until
+                  </span>
+                  <p class="text-sm font-mono font-semibold text-destructive mt-0.5">
+                    {{ formatExpiry(expiredAt) }}
+                  </p>
+                </div>
+                <p class="text-xs text-muted-foreground/80 pt-1">
+                  Please contact your system administrator — the server clock or token
+                  lifetime may be misconfigured.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 px-6 py-4 border-t border-border bg-muted/30 rounded-b-xl">
+              <button
+                type="button"
+                (click)="dismissExpiredWarning()"
+                class="h-9 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-all cursor-pointer">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [
@@ -335,6 +386,7 @@ export class LoginComponent {
   showPassword = signal(false);
   loading = signal(false);
   error = signal<string | null>(null);
+  expiredTokenDate = signal<Date | null>(null);
 
   // Assets
   brandLogo = 'assets/logo/weavo-go.png';
@@ -416,10 +468,31 @@ export class LoginComponent {
         this.router.navigate(['/']);
       },
       error: (err) => {
-        this.error.set(err.message || 'Invalid password. Please try again.');
+        if (err instanceof TokenExpiredError) {
+          this.expiredTokenDate.set(err.expiredAt);
+          this.error.set('Session token expired. See details above.');
+        } else {
+          this.error.set(err.message || 'Invalid password. Please try again.');
+        }
         this.loading.set(false);
       },
     });
+  }
+
+  /**
+   * Format an expiry date as 'YYYY-dd-mm hh:mm:ss' in local time.
+   */
+  formatExpiry(date: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const year = date.getFullYear();
+    const day = pad(date.getDate());
+    const month = pad(date.getMonth() + 1);
+    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    return `${year}-${day}-${month} ${time}`;
+  }
+
+  dismissExpiredWarning(): void {
+    this.expiredTokenDate.set(null);
   }
 
   handleBackToIdentifier(): void {

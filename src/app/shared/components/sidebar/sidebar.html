@@ -1,279 +1,230 @@
-<aside
-  [class]="
+<aside [class]="
     'border-r bg-muted border-border h-full flex flex-col shrink-0 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.2,0.9,0.4,1.1)] will-change-[width] ' +
     (collapsed ? 'w-0 border-none' : isMobile ? 'w-full border-none' : 'w-64 border-r')
-  "
->
+  ">
   <div [class]="(isMobile ? 'w-full' : 'w-64') + ' flex flex-col h-full'">
     <!-- ═══════════ Quick Actions ═══════════ -->
-    <app-quick-access
-      [visibleItems]="visibleItems()"
-      [isReorderMode]="isReorderMode()"
-      [currentPage]="currentPage()"
-      [totalPages]="totalPages()"
-      [isMobile]="isMobile"
-      [pinned]="pinned"
-      [quickAccessStyle]="quickAccessStyle"
-      [fixedIds]="FIXED_QUICK_ACTION_IDS"
-      (onPinChange)="onPinChange.emit($event)"
-      (onClose)="onClose.emit()"
+    <app-quick-access [visibleItems]="visibleItems()" [isReorderMode]="isReorderMode()" [currentPage]="currentPage()"
+      [totalPages]="totalPages()" [isMobile]="isMobile" [pinned]="pinned" [quickAccessStyle]="quickAccessStyle()"
+      [fixedIds]="FIXED_QUICK_ACTION_IDS" (onPinChange)="onPinChange.emit($event)" (onClose)="onClose.emit()"
       (onQuickActionClick)="handleQuickActionClick($event)"
-      (onRemoveAction)="handleRemoveAction($event.id, $event.event)"
-      (onReorderToggle)="toggleReorderMode()"
-      (onAddActionOpen)="isAddActionOpen.set(true)"
-      (onPrevPage)="handlePrevPage()"
-      (onNextPage)="handleNextPage()"
+      (onRemoveAction)="handleRemoveAction($event.id, $event.event)" (onReorderToggle)="toggleReorderMode()"
+      (onAddActionOpen)="isAddActionOpen.set(true)" (onPrevPage)="handlePrevPage()" (onNextPage)="handleNextPage()"
       (onDragStart)="handleDragStart($event.event, $event.index)"
       (onDragOver)="handleDragOver($event.event, $event.index)"
-      (onDrop)="handleDrop($event.event, $event.targetIndex)"
-    />
+      (onDrop)="handleDrop($event.event, $event.targetIndex)" />
 
     <!-- ═══════════ Active Module Selector ═══════════ -->
-    <div id="active-module-div" class="shrink-0 mt-2 mx-2 relative z-20">
-      <button
-        (click)="toggleModuleMenu()"
-        [class]="
-          'w-full flex items-center gap-2 px-2 py-1.5 rounded-lg border transition-all duration-200 outline-none cursor-pointer group ' +
+    <!-- mt-3: 12px gap after Quick Access. mx-3 matches the shared px-3 sidebar wall. -->
+    <div id="active-module-div" class="shrink-0 mt-3 mx-3 relative z-20">
+      <button (click)="toggleModuleMenu()" [class]="
+          'w-full flex items-center gap-2 px-1.5 py-1.5 rounded-lg border transition-all duration-200 outline-none cursor-pointer group ' +
           (isModuleMenuOpen()
             ? 'bg-muted/50 border-border shadow-lg'
             : (activeModule
-              ? 'bg-card border-border/60 hover:border-primary/30 hover:bg-muted/30 hover:shadow-sm'
+              ? 'border-l-3 border-l-primary bg-card border-border/60 hover:border-primary/30 hover:bg-muted/30 hover:shadow-sm '
               : 'bg-destructive/5 border-destructive/30 hover:bg-destructive/10 hover:border-destructive/40'))
-        "
-      >
+        ">
         <!-- Module Icon with Pulse Animation -->
-        <div
-          [class]="
-            'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ' +
+        <div [class]="
+            'w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-all duration-300 ' +
             (activeModule
-              ? 'bg-gradient-to-br from-primary/15 to-primary/5 text-primary group-hover:scale-105 group-hover:shadow-sm'
+              ? 'bg-linear-to-br from-primary/15 to-primary/5 text-primary group-hover:scale-105 group-hover:shadow-sm '
               : 'bg-destructive/10 text-destructive animate-pulse')
-          "
-        >
-          <lucide-icon [img]="ActiveIcon" class="w-4 h-4"></lucide-icon>
+          ">
+          <lucide-icon [img]="ActiveIcon" class="w-3.5 h-3.5"></lucide-icon>
         </div>
 
         <!-- Text Info -->
         <div class="flex flex-col text-left min-w-0 flex-1">
-          <span
-            [class]="
+          <span [class]="
               'text-[10px] font-semibold uppercase tracking-wider leading-none mb-0.5 transition-colors duration-200 ' +
               (!activeModule ? 'text-destructive/80' : 'text-muted-foreground/60 group-hover:text-muted-foreground/80')
-            "
-          >
+            ">
             {{ activeModule ? 'ACTIVE MODULE' : 'ACTION REQUIRED' }}
           </span>
-          <span
-            [class]="
+          <span [class]="
               'text-[13px] font-bold truncate leading-tight tracking-tight transition-colors duration-200 ' +
               (!activeModule ? 'text-destructive' : 'text-foreground group-hover:text-primary')
-            "
-          >
+            ">
             {{ moduleInfo?.label || 'SELECT A MODULE' }}
           </span>
         </div>
 
         <!-- Chevron with Rotate Animation -->
-        <lucide-icon
-          [img]="ChevronsUpDownIcon"
-          [class]="
+        <lucide-icon [img]="ChevronsUpDownIcon" [class]="
             'w-4 h-4 shrink-0 transition-all duration-300 ' +
             (isModuleMenuOpen()
               ? 'text-primary rotate-180'
               : 'text-muted-foreground/40 group-hover:text-primary group-hover:rotate-180')
-          "
-        ></lucide-icon>
+          "></lucide-icon>
       </button>
+
 
       <!-- ═══════════ Module Selector Dropdown ═══════════ -->
       @if (isModuleMenuOpen()) {
-        <!-- Backdrop -->
-        <div
-          class="fixed inset-0 z-30 bg-transparent cursor-default"
-          (click)="closeModuleMenu()"
-        ></div>
+      <!-- Backdrop -->
+      <div class="fixed  inset-0 z-30 bg-transparent cursor-default" (click)="closeModuleMenu()"></div>
 
-        <!-- Dropdown Panel -->
-        <div
-          class="absolute left-0 right-0 top-full mt-1.5 bg-popover border border-border rounded-lg shadow-xl z-40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-1 duration-150"
-          style="max-height: 75vh"
-          (click)="$event.stopPropagation()"
-        >
-          <!-- Search Header -->
-          <div class="p-2 border-b border-border bg-gradient-to-b from-muted/20 to-transparent">
-            <div class="relative">
-              <lucide-icon
-                [img]="SearchIcon"
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground"
-              ></lucide-icon>
-              <input
-                type="text"
-                [ngModel]="searchQuery()"
-                (ngModelChange)="searchQuery.set($event)"
-                placeholder="Find a module..."
-                class="w-full pl-8 pr-8 py-1.5 bg-muted/30 border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary/40 transition-all placeholder:text-muted-foreground/50 text-foreground"
-                autofocus
-              />
-              @if (searchQuery()) {
-                <button
-                  (click)="searchQuery.set('')"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-muted rounded-md text-muted-foreground transition-colors cursor-pointer"
-                >
-                  <lucide-icon [img]="XIcon" class="w-3.5 h-3.5"></lucide-icon>
-                </button>
-              }
-            </div>
+      <!-- Dropdown Panel -->
+      <div
+        class="absolute left-0 right-0 top-full mt-1.5 bg-popover border border-border rounded-lg shadow-xl z-40 overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-1 duration-150"
+        style="max-height: 75vh" (click)="$event.stopPropagation()">
+        <!-- Search Header -->
+        <div class="p-2 border-b border-border bg-linear-to-b from-muted/20 to-transparent">
+          <div class="relative">
+            <lucide-icon [img]="SearchIcon"
+              class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground"></lucide-icon>
+            <input type="text" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+              placeholder="Find a module..."
+              class="w-full pl-8 pr-8 py-1.5 bg-muted/30 border border-border rounded-md text-xs focus:outline-none focus:ring-1 focus:ring-primary/20 focus:border-primary/40 transition-all placeholder:text-muted-foreground/50 text-foreground"
+              autofocus />
+            @if (searchQuery()) {
+            <button (click)="searchQuery.set('')"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-muted rounded-md text-muted-foreground transition-colors cursor-pointer">
+              <lucide-icon [img]="XIcon" class="w-3.5 h-3.5"></lucide-icon>
+            </button>
+            }
           </div>
+        </div>
 
-          <!-- Module List -->
-          <div class="flex-1 overflow-y-auto p-1.5 space-y-0.5" style="max-height: 50vh">
-            @for (module of filteredModules(); track module.id) {
-              @let isActive = activeModule === module.id;
-              <button
-                (click)="selectModule(module.id)"
-                [class]="
+        <!-- Module List -->
+        <div class="flex-1 overflow-y-auto p-1.5 space-y-0.5" style="max-height: 50vh">
+          @for (module of filteredModules(); track module.id) {
+          @let isActive = activeModule === module.id;
+          <button (click)="selectModule(module.id)" [class]="
                   'w-full flex items-center gap-2.5 px-2.5 py-2 text-left transition-all duration-200 rounded-md cursor-pointer group ' +
                   (isActive
                     ? 'bg-primary/10 border border-primary/20 shadow-sm'
                     : 'hover:bg-muted/50 hover:shadow-sm border border-transparent hover:border-border/50')
-                "
-              >
-                <!-- Module Icon -->
-                <div
-                  [class]="
+                ">
+
+            <!-- Module Icon -->
+            <div [class]="
                     'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200 ' +
                     (isActive
                       ? 'bg-primary text-primary-foreground shadow-md group-hover:scale-105'
                       : 'bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary')
-                  "
-                >
-                  <lucide-icon [img]="module.icon" class="w-4 h-4"></lucide-icon>
-                </div>
+                  ">
+              <lucide-icon [img]="module.icon" class="w-4 h-4"></lucide-icon>
+            </div>
 
-                <!-- Module Info -->
-                <div class="flex flex-col min-w-0 flex-1">
-                  <span
-                    [class]="
+            <!-- Module Info -->
+            <div class="flex flex-col min-w-0 flex-1">
+              <span [class]="
                       'text-[13px] font-semibold tracking-tight leading-tight transition-colors duration-200 ' +
                       (isActive ? 'text-primary' : 'text-foreground group-hover:text-primary')
-                    "
-                  >
-                    {{ module.label }}
-                  </span>
-                  <span class="text-[10px] text-muted-foreground truncate leading-snug">
-                    {{ module.description }}
-                  </span>
-                </div>
+                    ">
+                {{ module.label }}
+              </span>
+              <span class="text-[10px] text-muted-foreground truncate leading-snug">
+                {{ module.description }}
+              </span>
+            </div>
 
-                <!-- Sub-menu Count Badge -->
-                <span
-                  [class]="
+            <!-- Sub-menu Count Badge -->
+            <span [class]="
                     'text-[11px] font-semibold tabular-nums shrink-0 min-w-6 text-center px-1.5 py-0.5 rounded-md transition-all duration-200 ' +
                     (isActive
                       ? 'bg-primary/15 text-primary'
                       : 'bg-muted/50 text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary')
-                  "
-                >
-                  {{ getModuleMenuCount(module.id) }}
-                </span>
-
-                <!-- Active Checkmark -->
-                @if (isActive) {
-                  <div class="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
-                    <lucide-icon
-                      [img]="CheckIcon"
-                      class="w-3 h-3 text-primary"
-                    ></lucide-icon>
-                  </div>
-                }
-              </button>
-            }
-
-            @if (filteredModules().length === 0) {
-              <div class="px-3 py-8 text-center">
-                <lucide-icon [img]="SearchIcon" class="w-6 h-6 text-muted-foreground/30 mx-auto mb-2"></lucide-icon>
-                <p class="text-xs text-muted-foreground">No modules found</p>
-                <p class="text-xs text-muted-foreground/60 mt-1">Try adjusting your search</p>
-              </div>
-            }
-          </div>
-
-          <!-- Dropdown Footer -->
-          <div class="px-2.5 py-1.5 border-t border-border flex items-center justify-between bg-muted/10">
-            <span class="text-[11px] text-muted-foreground font-medium">
-              {{ filteredModules().length }} of {{ registry.enabledModules().length }} modules
+                  ">
+              {{ getModuleMenuCount(module.id) }}
             </span>
-            <div class="flex items-center gap-1">
-              <button
-                class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all duration-200 cursor-pointer"
-                title="Sort modules"
-              >
-                <lucide-icon [img]="ArrowUpDownIcon" class="w-3.5 h-3.5"></lucide-icon>
-              </button>
-              <button
-                class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all duration-200 cursor-pointer"
-                title="Module settings"
-              >
-                <lucide-icon [img]="Settings2Icon" class="w-3.5 h-3.5"></lucide-icon>
-              </button>
+
+            <!-- Active Checkmark -->
+            @if (isActive) {
+            <div class="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center">
+              <lucide-icon [img]="CheckIcon" class="w-3 h-3 text-primary"></lucide-icon>
             </div>
+            }
+          </button>
+          }
+
+          @if (filteredModules().length === 0) {
+          <div class="px-3 py-8 text-center">
+            <lucide-icon [img]="SearchIcon" class="w-6 h-6 text-muted-foreground/30 mx-auto mb-2"></lucide-icon>
+            <p class="text-xs text-muted-foreground">No modules found</p>
+            <p class="text-xs text-muted-foreground/60 mt-1">Try adjusting your search</p>
+          </div>
+          }
+        </div>
+
+        <!-- Dropdown Footer -->
+        <div class="px-2.5 py-1.5 border-t border-border flex items-center justify-between bg-muted/10">
+          <span class="text-[11px] text-muted-foreground font-medium">
+            {{ filteredModules().length }} of {{ registry.enabledModules().length }} modules
+          </span>
+          <div class="flex items-center gap-1">
+            <button
+              class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all duration-200 cursor-pointer"
+              title="Sort modules">
+              <lucide-icon [img]="ArrowUpDownIcon" class="w-3.5 h-3.5"></lucide-icon>
+
+            </button>
+            <button
+              class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-all duration-200 cursor-pointer"
+              title="Module settings">
+              <lucide-icon [img]="Settings2Icon" class="w-3.5 h-3.5"></lucide-icon>
+            </button>
           </div>
         </div>
+      </div>
       }
     </div>
 
     <!-- ═══════════ Filter Menu Search ═══════════ -->
     @if (!isModuleMenuOpen() && activeModule) {
-      <div class="mx-2 mt-2 mb-1">
-        <div class="relative group">
-          <lucide-icon
-            [img]="SearchIcon"
-            class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/50 transition-colors group-focus-within:text-primary"
-          ></lucide-icon>
-          <input
-            type="text"
-            [ngModel]="menuFilterQuery()"
-            (ngModelChange)="menuFilterQuery.set($event)"
-            placeholder="Filter menu..."
-            class="w-full pl-8 pr-10 py-1.5 bg-muted/20 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/50 text-foreground"
-          />
-          <span
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0.5 rounded-md font-mono leading-none select-none"
-          >/</span>
-        </div>
+    <!-- mt-1.5: 6px — search sits close to the selector it filters, but visibly separate. -->
+    <div class="mx-3 mt-1.5">
+      <div class="relative group">
+        <lucide-icon [img]="SearchIcon"
+          class="absolute left-1 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/70 transition-colors group-focus-within:text-primary"></lucide-icon>
+        <!-- bg-background (token) replaces the hardcoded bg-white, which was invisible in dark mode.
+             Placeholder at /70 rather than /60 to hold AA contrast at this size. -->
+        <input type="text" [ngModel]="menuFilterQuery()" (ngModelChange)="menuFilterQuery.set($event)"
+          placeholder="Filter menu..."
+          class="w-full bg-background pl-8 pr-10 py-1.5 border border-border/60 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition-all duration-200 placeholder:text-muted-foreground/70 text-foreground" />
+        <span
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground/60 bg-muted/50 px-1.5 py-0.5 rounded-md font-mono leading-none select-none">/</span>
       </div>
+    </div>
     }
 
-    <!-- ═══════════ Navigation Tree (scrollable — header & footer stay fixed) ═══════════ -->
-    <app-scroll-area class="flex-1 min-h-0">
-      <div class="pt-1 pb-3">
+    <!-- Fade divider: closes the "chrome" half of the sidebar before the nav tree.
+         my-2 + the nav tree's own pt-1 gives the ~16px break the spec asks for. -->
+          @if (!isModuleMenuOpen() && activeModule) {
+    <div
+      class="mx-3 my-3 h-0.5 bg-linear-to-r from-border to-transparent dark:from-foreground/40 dark:via-foreground/20 dark:to-transparent"
+      aria-hidden="true"></div>
+          }
+    <!-- ═══════════ Navigation Tree ═══════════ -->
+    <app-scroll-area class="flex-1 pb-2">
+      <div class="pt-1 pb-1">
         @for (item of filteredCurrentNav; track item.id) {
-          <app-nav-item
-            [item]="item"
-            [level]="0"
-            [isDark]="isDark"
-            (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)"
-          >
-          </app-nav-item>
+        <app-nav-item [item]="item" [level]="0" [isDark]="isDark"
+          (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)">
+        </app-nav-item>
         }
 
         @if (filteredCurrentNav.length === 0 && menuFilterQuery()) {
-          <div class="px-3 py-8 text-center">
-            <lucide-icon [img]="SearchIcon" class="w-5 h-5 text-muted-foreground/20 mx-auto mb-1.5"></lucide-icon>
-            <p class="text-xs text-muted-foreground">No menu items match</p>
-            <p class="text-[11px] text-muted-foreground/60 mt-0.5">"{{ menuFilterQuery() }}"</p>
-          </div>
+        <div class="px-3 py-8 text-center">
+          <lucide-icon [img]="SearchIcon" class="w-5 h-5 text-muted-foreground/20 mx-auto mb-1.5"></lucide-icon>
+          <p class="text-xs text-muted-foreground">No menu items match</p>
+          <p class="text-[11px] text-muted-foreground/60 mt-0.5">"{{ menuFilterQuery() }}"</p>
+        </div>
         }
       </div>
     </app-scroll-area>
 
-    <!-- ═══════════ Sticky Footer ═══════════ -->
-    <div class="shrink-0 border-t border-border/60 px-3 py-2.5 text-center select-none bg-muted">
-      <p class="text-[11px] leading-tight text-muted-foreground">
-        <span class="font-semibold text-foreground/80">WeavoGo</span>
-        &copy; 2026 RAS Tech Co.
+    <!-- ═══════════ Branding Footer ═══════════ -->
+    <!-- mt-auto pins the footer even if the nav tree stops being flex-1; pt-3 = 12px above the border. -->
+    <div class="shrink-0 mt-auto border-t border-border px-3 pt-3 pb-2 text-center select-none">
+      <p class="text-[10px] font-semibold tracking-tight text-muted-foreground leading-snug">
+        WeavoGo &copy; 2026 RAS Tech Co.
       </p>
-      <p class="text-[10px] leading-tight text-muted-foreground/70 mt-0.5">All rights reserved.</p>
+      <!-- /80 not /50: 9px is the smallest text in the sidebar and needs the contrast most. -->
+      <p class="text-[9px] text-muted-foreground/80 leading-snug">All rights reserved.</p>
     </div>
   </div>
 </aside>

@@ -16,7 +16,7 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
 import { AuthService } from '../../../core/auth/services/auth.service';
 import { AskAIPanelComponent } from './ask-ai-panel.component';
 import { HeaderBrandComponent } from './header-brand.component';
-import { TabBarComponent } from "../tab-bar/tab-bar.component";
+import { MOCK_USER } from '../../mocks/user.mock';
 
 @Component({
   selector: 'app-header',
@@ -39,16 +39,16 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
     <header class="w-full bg-muted h-9 relative z-50">
       <div class="flex items-center h-full">
         <!-- ── LEFT: Brand (mobile: incl. hamburger toggle) ── -->
-        <app-header-brand
+        <!-- <app-header-brand
           [collapsed]="sidebarCollapsed()"
           [pinned]="sidebarPinned()"
           [isMobile]="isMobile()"
           (onToggle)="toggleSidebar.emit()"
-        />
+        /> -->
 
         <!-- ── CENTER: Search bar (md+ only) ── -->
         <div class="hidden md:flex flex-1 min-w-0 justify-center items-center px-3">
-          <div class="w-full max-w-xl lg:max-w-2xl">
+          <div class="w-full max-w-xl lg:max-w-3xl">
             <app-global-search
               [modules]="modules"
               [variant]="'bar'"
@@ -62,7 +62,7 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
         <div class="flex-1 md:hidden"></div>
 
         <!-- ── RIGHT: Actions (all visible on every viewport) ── -->
-        <div class="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 shrink-0">
+        <div class="flex items-center gap-2 md:gap-3 px-1.5 sm:px-2.5 shrink-0">
 
           <!-- Search icon trigger (mobile only) -->
           <div class="relative shrink-0 flex md:hidden items-center justify-center h-full">
@@ -130,15 +130,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               <lucide-icon [img]="MessageCircleMoreIcon" [size]="14"  [strokeWidth]="2"></lucide-icon>
               @if (unreadIssues() > 0) {
                 <span
-                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
-                  [style.top.px]="-4"
-                  [style.right.px]="-4"
-                  [style.minWidth.px]="13"
-                  [style.height.px]="13"
-                  [style.fontSize.px]="8"
-                  [style.fontWeight]="600"
-                  [style.letterSpacing]="'-0.02em'"
-                  [style.lineHeight]="1"
+                  class="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-1 text-[8px] font-bold leading-none tracking-tight text-destructive-foreground ring-2 ring-background pointer-events-none"
+                  aria-live="polite"
                 >
                   {{ unreadIssues() > 99 ? '99+' : unreadIssues() }}
                 </span>
@@ -162,15 +155,8 @@ import { TabBarComponent } from "../tab-bar/tab-bar.component";
               <lucide-icon [img]="BellIcon" [size]="14" [strokeWidth]="2"></lucide-icon>
               @if (notificationCount() > 0) {
                 <span
-                  class="absolute flex items-center justify-center bg-red-600 text-white rounded-full pointer-events-none"
-                  [style.top.px]="-4"
-                  [style.right.px]="-4"
-                  [style.minWidth.px]="13"
-                  [style.height.px]="13"
-                  [style.fontSize.px]="8"
-                  [style.fontWeight]="600"
-                  [style.letterSpacing]="'-0.02em'"
-                  [style.lineHeight]="1"
+                  class="absolute -top-1 -right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-1 text-[8px] font-bold leading-none tracking-tight text-destructive-foreground ring-2 ring-background pointer-events-none"
+                  aria-live="polite"
                 >
                   {{ notificationCount() > 99 ? '99+' : notificationCount() }}
                 </span>
@@ -315,20 +301,10 @@ export class HeaderComponent {
   MessageCircleMoreIcon = MessageCircleMoreIcon;
 
   /**
-   * Default user object for unauthenticated state
+   * Default user object for unauthenticated state (static mock data)
    */
   private getDefaultUser(): UserProfile {
-    return {
-      name: 'Guest',
-      email: '',
-      role: 'USER',
-      roles: [],
-      units: [],
-      directPermissions: [],
-      jobTitle: '',
-      image: 'assets/images/user.png',
-      employeeId: '',
-    };
+    return MOCK_USER;
   }
 
   // Inputs
@@ -412,7 +388,9 @@ export class HeaderComponent {
    * to preserve the dense h-9 header — tighter padding instead of stacking.
    */
   getActionButtonClass(isActive: boolean): string {
-    return `relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ease-out cursor-pointer ${isActive
+    // after:-inset-2 expands the hit area to 44px (28px visual + 8px each side)
+    // without breaking the dense h-9 header.
+    return `relative w-7 h-7 flex items-center justify-center rounded-full border transition-all duration-200 ease-out cursor-pointer after:content-[''] after:absolute after:-inset-2 after:rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${isActive
       ? 'bg-muted border-foreground/15 text-foreground shadow-inner'
       : 'bg-background border-border text-muted-foreground shadow-sm hover:text-foreground hover:bg-muted/60 hover:border-foreground/20 hover:scale-105 active:scale-95'
       }`;

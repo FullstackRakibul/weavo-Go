@@ -1,0 +1,1 @@
+- [Project Implementation Status](project_implementation_status.md) — which modules/pages are live vs placeholder as of July 2026

@@ -1,7 +1,7 @@
 import { inject, signal, computed } from '@angular/core';
 import { Observable, of, delay, tap, catchError, map } from 'rxjs';
 import { HttpService } from './http.service';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../environment';
 
 /**
  * Abstract Base API Service

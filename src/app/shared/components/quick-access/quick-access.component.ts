@@ -13,12 +13,15 @@ import { NavItem } from '../sidebar/sidebar.types';
   imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- px-2 + each button's px-2.5 puts icons on the same 18px axis as the nav items
+         (nav = ml-2 + px-2.5). Outer gap is owned by the parent's mt-*, not this component. -->
     <div class="shrink-0 px-2 pt-2">
       <!-- Header row -->
-      <div class="flex items-center justify-between h-7 px-2 mb-1">
+      <div class="flex items-center justify-between h-7 mb-1">
         <div class="flex items-center gap-1.5">
+          <!-- pl-2.5 replaces the old ml-2, landing the label on the shared 18px icon axis. -->
           <span
-            class="text-[10px] uppercase tracking-wider text-muted-foreground/70 select-none"
+            class="text-[10px] uppercase tracking-wider text-muted-foreground select-none pl-2.5"
             style="font-weight: 700; letter-spacing: 0.07em"
           >
             Quick Access
@@ -30,7 +33,7 @@ import { NavItem } from '../sidebar/sidebar.types';
             <div class="flex items-center">
               <button
                 (click)="onPrevPage.emit()"
-                class="w-5 h-5 flex items-center justify-center rounded-md text-muted-foreground/30 hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
+                class="w-5 h-5 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
                 [disabled]="currentPage === 0"
               >
                 <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
@@ -42,14 +45,14 @@ import { NavItem } from '../sidebar/sidebar.types';
                       'rounded-full transition-all duration-200 ' +
                       (idx === currentPage
                         ? 'w-3 h-1 bg-foreground'
-                        : 'w-1 h-1 bg-muted-foreground/30')
+                        : 'w-1 h-1 bg-muted-foreground/50')
                     "
                   ></div>
                 }
               </div>
               <button
                 (click)="onNextPage.emit()"
-                class="w-5 h-5 flex items-center justify-center rounded-md text-muted-foreground/30 hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
+                class="w-5 h-5 flex items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-muted/40 transition-colors cursor-pointer"
                 [disabled]="currentPage === totalPages - 1"
               >
                 <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
@@ -64,7 +67,7 @@ import { NavItem } from '../sidebar/sidebar.types';
               'w-5 h-5 flex items-center justify-center rounded-md transition-all duration-200 cursor-pointer ' +
               (isReorderMode
                 ? 'bg-foreground text-background shadow-sm'
-                : 'text-muted-foreground/30 hover:text-foreground hover:bg-muted/40')
+                : 'text-muted-foreground/70 hover:text-foreground hover:bg-muted/40')
             "
             [attr.title]="isReorderMode ? 'Done' : 'Customize'"
           >
@@ -83,7 +86,7 @@ import { NavItem } from '../sidebar/sidebar.types';
                 'w-5 h-5 flex items-center justify-center rounded-md transition-colors cursor-pointer ' +
                 (pinned
                   ? 'text-foreground'
-                  : 'text-muted-foreground/30 hover:text-foreground hover:bg-muted/40 ')
+                  : 'text-muted-foreground/70 hover:text-foreground hover:bg-muted/40 ')
               "
               [attr.title]="pinned ?  'Pin Sidebar':'Unpin' "
             >
@@ -113,8 +116,8 @@ import { NavItem } from '../sidebar/sidebar.types';
         <div
           [class]="
             quickAccessStyle === 'list'
-              ? 'flex flex-col gap-0.5 px-0.5'
-              : 'grid grid-cols-2 gap-1 px-0.5'
+              ? 'flex flex-col gap-0.5'
+              : 'grid grid-cols-2 gap-1'
           "
         >
           @for (action of visibleItems; track action.id; let idx = $index) {
@@ -122,11 +125,11 @@ import { NavItem } from '../sidebar/sidebar.types';
               <!-- Add Action button (only in reorder mode) -->
               <button
                 (click)="onAddActionOpen.emit()"
-                class="flex items-center gap-1.5 px-2 py-1 rounded-md border border-dashed border-muted-foreground hover:border-foreground/50 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
-                [class]="quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : ''"
+                [class]="'flex items-center px-2.5 rounded-md border border-dashed border-muted-foreground hover:border-foreground/50 text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer ' +
+                  (quickAccessStyle === 'list' ? 'gap-2 py-1.5' : 'gap-1.5 py-1')"
                 [style.minHeight]="isMobile ? '44px' : quickAccessStyle === 'list' ? '32px' : '28px'"
               >
-                <lucide-icon [img]="PlusIcon" [class]="quickAccessStyle === 'list' ? 'w-3.5 h-3.5' : 'w-3 h-3'"></lucide-icon>
+                <span class="w-4 h-4 flex items-center justify-center shrink-0"><lucide-icon [img]="PlusIcon" class="w-3.5 h-3.5"></lucide-icon></span>
                 <span [class]="quickAccessStyle === 'list' ? 'text-[12px]' : 'text-[11px]'" style="font-weight: 500">Add</span>
               </button>
             } @else if (action.id !== 'ADD_ACTION') {
@@ -138,13 +141,13 @@ import { NavItem } from '../sidebar/sidebar.types';
                 (dragover)="isReorderMode && onDragOver.emit({ event: $event, index: idx })"
                 (drop)="isReorderMode && onDrop.emit({ event: $event, targetIndex: idx })"
                 (click)="!isReorderMode && onQuickActionClick.emit(action)"
-                [class]=" 
+                [class]="
                   'flex items-center transition-all duration-200 cursor-pointer border border-dashed border-foreground/30 ' +
-                  (quickAccessStyle === 'list' ? 'gap-2.5 px-2.5 py-1.5' : 'gap-1.5 px-2 py-1') + ' ' +
+                  (quickAccessStyle === 'list' ? 'gap-2 px-2.5 py-1.5' : 'gap-1.5 px-2.5 py-1') + ' ' +
                   (isReorderMode
                     ? 'relative rounded-md cursor-grab active:cursor-grabbing border border-dashed border-foreground/40 bg-muted/30'
                     : quickAccessStyle === 'list'
-                      ? 'rounded-md hover:bg-muted/40 text-foreground/70 hover:text-foreground'
+                      ? 'rounded-md hover:bg-muted/40 text-foreground/80 hover:text-foreground'
                       : 'rounded-md border border-border/50 hover:border-foreground/20 hover:bg-muted/40 hover:shadow-sm text-foreground/80 hover:text-foreground')
                 "
                 [style.minHeight]="isMobile ? '44px' : quickAccessStyle === 'list' ? '32px' : '28px'"
@@ -164,14 +167,16 @@ import { NavItem } from '../sidebar/sidebar.types';
                   <lucide-icon [img]="GripIcon" class="w-2.5 h-2.5 text-muted-foreground/30 shrink-0"></lucide-icon>
                 }
 
-                <!-- Icon -->
-                <lucide-icon
-                  [img]="action.icon"
-                  [class]="
-                    (quickAccessStyle === 'list' ? 'w-3.5 h-3.5' : 'w-3 h-3') + ' shrink-0 ' +
-                    (isReorderMode ? 'text-muted-foreground' : 'text-foreground/90')
-                  "
-                ></lucide-icon>
+                <!-- Icon: fixed w-4 container so every glyph shares one left axis -->
+                <span class="w-4 h-4 flex items-center justify-center shrink-0">
+                  <lucide-icon
+                    [img]="action.icon"
+                    [class]="
+                      'w-3.5 h-3.5 shrink-0 ' +
+                      (isReorderMode ? 'text-muted-foreground' : 'text-foreground/90')
+                    "
+                  ></lucide-icon>
+                </span>
 
                 <!-- Label -->
                 <span

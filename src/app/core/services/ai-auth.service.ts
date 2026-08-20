@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { environment } from '../../../environment';
 import { AiUserStore } from './ai-user.store';
 import { AiLoginResponse } from '../models/ai-chat.models';
 

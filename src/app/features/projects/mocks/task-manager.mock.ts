@@ -1,0 +1,235 @@
+/**
+ * ══════════════════════════════════════════════════════════════════
+ * TASK MANAGER MOCK DATA
+ *
+ * Frontend-only fixtures for the Projects → Task Manager workspace.
+ * Replace with API-backed data once the Projects endpoints land.
+ * Due dates are generated relative to *today* so overdue metrics and
+ * agent suggestions stay meaningful over time.
+ * ══════════════════════════════════════════════════════════════════
+ */
+import { isoDateOffset } from '../models/date.util';
+import { Project, Task, TeamMember } from '../models/task.model';
+
+/** Local calendar day offset from today (negative = in the past) */
+function isoDate(offsetDays: number): string {
+  return isoDateOffset(offsetDays);
+}
+
+// ── Team ─────────────────────────────────────────────────────────
+export const MOCK_TEAM: TeamMember[] = [
+  {
+    id: 'tm-1',
+    name: 'Rahajul Amin',
+    initials: 'RA',
+    role: 'Project Lead',
+    expertise: ['Finance', 'Sales'],
+    capacity: 4,
+    accent: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
+  },
+  {
+    id: 'tm-2',
+    name: 'Sarah Connor',
+    initials: 'SC',
+    role: 'Compliance Officer',
+    expertise: ['Compliance', 'Maintenance'],
+    capacity: 3,
+    accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+  },
+  {
+    id: 'tm-3',
+    name: 'Mike Ross',
+    initials: 'MR',
+    role: 'Account Manager',
+    expertise: ['Sales', 'Finance'],
+    capacity: 3,
+    accent: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
+  },
+  {
+    id: 'tm-4',
+    name: 'Jane Doe',
+    initials: 'JD',
+    role: 'Design Lead',
+    expertise: ['Design', 'Inventory'],
+    capacity: 4,
+    accent: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20',
+  },
+  {
+    id: 'tm-5',
+    name: 'Imran Hossain',
+    initials: 'IH',
+    role: 'Store Officer',
+    expertise: ['Inventory', 'Maintenance'],
+    capacity: 5,
+    accent: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  },
+  {
+    id: 'tm-6',
+    name: 'Nusrat Jahan',
+    initials: 'NJ',
+    role: 'HR Executive',
+    expertise: ['HR'],
+    capacity: 4,
+    accent: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+  },
+];
+
+// ── Projects ─────────────────────────────────────────────────────
+export const MOCK_PROJECTS: Project[] = [
+  { id: 'proj-finance', name: 'Finance', color: 'bg-emerald-500', memberIds: ['tm-1', 'tm-3'] },
+  { id: 'proj-inventory', name: 'Inventory', color: 'bg-blue-500', memberIds: ['tm-5', 'tm-4'] },
+  { id: 'proj-compliance', name: 'Compliance', color: 'bg-amber-500', memberIds: ['tm-2'] },
+  { id: 'proj-hr', name: 'HR', color: 'bg-rose-500', memberIds: ['tm-6', 'tm-1'] },
+  {
+    id: 'proj-maintenance',
+    name: 'Maintenance',
+    color: 'bg-slate-500',
+    memberIds: ['tm-2', 'tm-5'],
+  },
+  { id: 'proj-sales', name: 'Sales', color: 'bg-violet-500', memberIds: ['tm-3', 'tm-1'] },
+  { id: 'proj-design', name: 'Design', color: 'bg-pink-500', memberIds: ['tm-4'] },
+];
+
+// ── Tasks ────────────────────────────────────────────────────────
+export const MOCK_TASKS: Task[] = [
+  {
+    id: 'T-101',
+    title: 'Finalize Q3 Budget Report',
+    description: 'Review departmental expenses and consolidate into the master sheet.',
+    status: 'in-progress',
+    priority: 'high',
+    dueDate: isoDate(1),
+    startTime: '09:00',
+    durationMinutes: 120,
+    projectId: 'proj-finance',
+    assigneeId: 'tm-1',
+    tags: ['Budget', 'Q3'],
+    attachments: 2,
+  },
+  {
+    id: 'T-102',
+    title: 'Update Fabric Inventory',
+    description: 'Reconcile physical stock with the store ledger for line 3 and 4.',
+    status: 'todo',
+    priority: 'medium',
+    dueDate: isoDate(4),
+    startTime: '13:00',
+    durationMinutes: 60,
+    projectId: 'proj-inventory',
+    assigneeId: null,
+    tags: ['Stock'],
+    attachments: 0,
+  },
+  {
+    id: 'T-103',
+    title: 'Safety Inspection — Line 4',
+    description: 'Quarterly floor safety audit ahead of the buyer visit.',
+    status: 'done',
+    priority: 'urgent',
+    dueDate: isoDate(-4),
+    startTime: '10:00',
+    durationMinutes: 90,
+    projectId: 'proj-compliance',
+    assigneeId: 'tm-2',
+    tags: ['Audit'],
+    attachments: 5,
+  },
+  {
+    id: 'T-104',
+    title: 'New Hire Onboarding: John Doe',
+    description: 'Prepare workstation, access cards and induction schedule.',
+    status: 'review',
+    priority: 'medium',
+    dueDate: isoDate(2),
+    startTime: '14:30',
+    durationMinutes: 45,
+    projectId: 'proj-hr',
+    assigneeId: null,
+    tags: ['Onboarding'],
+    attachments: 0,
+  },
+  {
+    id: 'T-105',
+    title: 'Fix Sewing Machine #42',
+    description: 'Feed dog replacement — machine is blocking the sample line.',
+    status: 'todo',
+    priority: 'high',
+    dueDate: isoDate(-1),
+    startTime: '11:00',
+    durationMinutes: 120,
+    projectId: 'proj-maintenance',
+    assigneeId: null,
+    tags: ['Breakdown'],
+    attachments: 0,
+  },
+  {
+    id: 'T-106',
+    title: 'Client Meeting Preparation',
+    description: 'Deck, costing sheet and sample pack for the buyer review call.',
+    status: 'in-progress',
+    priority: 'urgent',
+    dueDate: isoDate(0),
+    startTime: '16:00',
+    durationMinutes: 60,
+    projectId: 'proj-sales',
+    assigneeId: 'tm-3',
+    tags: ['Client'],
+    attachments: 1,
+  },
+  {
+    id: 'T-107',
+    title: 'Review Spring Collection Samples',
+    description: 'Fit and finish review with the design team.',
+    status: 'review',
+    priority: 'high',
+    dueDate: isoDate(3),
+    startTime: '09:30',
+    durationMinutes: 180,
+    projectId: 'proj-design',
+    assigneeId: 'tm-4',
+    tags: ['Sampling'],
+    attachments: 3,
+  },
+  {
+    id: 'T-108',
+    title: 'Vendor Payment Reconciliation',
+    description: 'Match trim invoices against the payment register.',
+    status: 'todo',
+    priority: 'urgent',
+    dueDate: isoDate(-2),
+    startTime: '11:30',
+    durationMinutes: 90,
+    projectId: 'proj-finance',
+    assigneeId: null,
+    tags: ['AP'],
+    attachments: 0,
+  },
+  {
+    id: 'T-109',
+    title: 'Trim Store Cycle Count',
+    description: 'Weekly cycle count for accessories bin A1–A9.',
+    status: 'in-progress',
+    priority: 'low',
+    dueDate: isoDate(6),
+    startTime: '15:00',
+    durationMinutes: 60,
+    projectId: 'proj-inventory',
+    assigneeId: 'tm-5',
+    tags: ['Stock', 'Weekly'],
+    attachments: 0,
+  },
+  {
+    id: 'T-110',
+    title: 'Publish Buyer Code of Conduct',
+    description: 'Circulate the updated code of conduct to all floor supervisors.',
+    status: 'todo',
+    priority: 'medium',
+    dueDate: isoDate(5),
+    startTime: '10:30',
+    durationMinutes: 45,
+    projectId: 'proj-compliance',
+    assigneeId: 'tm-2',
+    tags: ['Policy'],
+    attachments: 1,
+  },
+];

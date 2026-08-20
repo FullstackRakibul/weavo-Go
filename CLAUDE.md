@@ -2,7 +2,70 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **WeavoGo** is an Angular 21 ERP for the garment manufacturing industry (Ha-Meem Group).
+---
+
+## Project Summary
+
+### What is WeavoGo?
+
+WeavoGo is a purpose-built enterprise ERP and MES (Manufacturing Execution System) for **Ha-Meem Group**, one of Bangladesh's largest ready-made garment exporters. It replaces a patchwork of disconnected spreadsheets and legacy tools with a single, unified web platform covering every operational domain — from the factory floor to the boardroom.
+
+The frontend is built with **Angular 21**, **TypeScript 5.9**, **TailwindCSS v4**, **PrimeNG (Aura theme)**, and **Lucide Icons**. The backend is a **.NET API (Calcifer)** hosted at `https://api.hameemgroup.com:9090/api`.
+
+---
+
+### Mission
+
+Digitize and unify Ha-Meem Group's garment manufacturing operations into a single, real-time platform — eliminating manual reconciliation, reducing production delays, and giving management accurate data at every level of the supply chain.
+
+---
+
+### Vision
+
+Become the operational backbone of Ha-Meem Group: a fully integrated system where every department — HR, merchandising, the factory floor, finance, compliance, and the boardroom — works from a single source of truth. Long-term, WeavoGo aims to expose AI-assisted insights (already scaffolded via `ai-chat.service.ts` and `ai-auth.service.ts`) and support multi-factory, multi-entity operations across the group.
+
+---
+
+### Present Implementation (what is live and working)
+
+**Wired modules** — have route files, real pages, and service layers connected to the backend RBAC/HCM APIs:
+
+| Module | Route | Pages implemented |
+|--------|-------|-------------------|
+| **HCM** (Human Capital Management) | `/hcm` | Overview/demo, Employee Database, Attendance (with calendar + list views, stat cards), Leave Management, Payroll, Performance |
+| **Administration** | `/administration` | Overview/Stats, User Management, Roles & Permissions (RBAC), Audit Logs, Active Sessions, System Status, Company & Business Unit hierarchy |
+| **Merchandising** | `/merchandising` | Overview/demo shell; pages directory mirrors HCM structure (employees, attendance, leave, payroll, performance stubs) — nav tree defines Buyer Orders, Order Costing, T&A, and BOM but dedicated merchandising pages are not yet implemented |
+| **Projects** | `/projects` | Task Manager workspace (Board, List, Calendar, Planner) with the **Project Co-Worker Agent** — project health, summaries, applicable suggestions and a floating command chat. Client-side mock data (`features/projects/mocks`); see `features/projects/README.md`. Other project nav items still render the placeholder |
+
+**Core shell and infrastructure** — fully implemented:
+
+- **Layout shell**: `MainLayoutComponent` with `Sidebar`, `Header`, `TabBar`, `TabContent`, and `Footer`
+- **Chrome-like tab system**: `TabService` — persistent, multi-tab navigation per session
+- **Theme system**: `ThemeService` — light/dark/system, color tokens, font and radius controls
+- **Auth**: `AuthService` with JWT lifecycle, `AuthGuard`, `loggedInGuard`, login page
+- **Module registry**: `ModuleRegistryService` — signal-driven SSoT for all 15 modules, navigation trees, and active module state; auto-generates routes from the `MODULES` array
+- **Page header**: `PageHeaderService` — signal-based title/description/badge/buttons consumed by `TabContentComponent`
+- **Responsive**: `ResponsiveService` using CDK `BreakpointObserver`
+- **HTTP layer**: `HttpService` — typed wrapper with retry, timeout, and error mapping
+- **Shared components**: `DataTableComponent`, `FeatureCardComponent`, `ModuleCardComponent`, `QuickAccessComponent`, `LoadingSpinnerComponent`, `SystemStatusModalComponent`
+- **AI scaffolding**: `ai-chat.service.ts`, `ai-auth.service.ts`, `ai-user.store.ts` — services exist, not yet surfaced in any page
+
+**HCM services** (connected to API endpoints):
+`employee.service.ts`, `attendance.service.ts`, `payroll.service.ts`, `hcm.service.ts`
+
+**Administration services** (connected to RBAC API at `/rbac/administration/*`):
+`administration.service.ts`, `organization.service.ts`, `rbac-api.service.ts`
+
+**Production module** — folder exists (`features/production/`) with `production.models.ts` and `production.service.ts` scaffolded; no pages or routes registered yet.
+
+**11 remaining modules** render `ModulePlaceholderComponent` — navigation trees are fully defined in `module.models.NavigationItem.ts` but no pages or route files exist yet:
+
+`sample_development`, `inventory`, `supply_chain`, `quality`, `finance`, `ie`, `sales`, `compliance`, `mis`, `office_docs`
+
+(The `commercial`, `compliance`, `finance`, `ie`, `inventory`, `quality`, `sample-development`, and `supply-chain` feature folders exist on disk but contain no pages or wired routes.)
+
+---
+
 > For the complete reference, read `.claude/skill.md`. For architecture diagrams and API maps, see `.claude/architecture.md`. For design tokens, see `.claude/design-system.md`.
 
 ---
@@ -76,7 +139,7 @@ Routes are **auto-generated** at startup from the `MODULES` array in `sidebar.co
 
 **Route export convention:** feature route files must export `<MODULEID>_ROUTES` (uppercase, e.g. `HCM_ROUTES`, `ADMINISTRATION_ROUTES`).
 
-Currently wired: `hcm`, `merchandising`, `administration`. All others render `ModulePlaceholderComponent`.
+Currently wired: `hcm`, `merchandising`, `administration`, `projects`. All others render `ModulePlaceholderComponent`.
 
 ### Feature Module Structure
 

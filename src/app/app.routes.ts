@@ -24,6 +24,7 @@ const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
   hcm: () => import('./features/hcm/hcm.routes'),
   merchandising: () => import('./features/merchandising/merchandising.routes'),
   administration: () => import('./features/administration/administration.routes'),
+  projects: () => import('./features/projects/projects.routes'),
 };
 
 // ── Safe Module Loader ──────────────────────────────────────────
@@ -105,6 +106,16 @@ export const routes: Routes = [
       },
       // Feature routes generated from the module registry
       ...featureRoutes,
+      // Quick action "Task Manager" (sidebar quick actions open /todo,
+      // moduleId-less tabs) → same page as /projects/task-manager
+      {
+        path: 'todo',
+        loadComponent: () =>
+          import('./features/projects/pages/task-manager/task-manager.component').then(
+            m => m.TaskManagerComponent
+          ),
+        data: { title: 'Task Manager' },
+      },
       // Catch unknown module paths
       {
         path: ':moduleId',

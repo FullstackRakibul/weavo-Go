@@ -1,6 +1,7 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api.hameemgroup.com:9090/api',
+  // apiUrl: 'https://api.hameemgroup.com:9090/api',
+  apiUrl: 'http://192.168.61.41:5042/api',
   apiVersion: 'v1',
   timeout: 30000,
   retryAttempts: 2,
@@ -11,7 +12,7 @@ export const environment = {
   },
 
   // RabbitIC AI Backend
-  aiApiUrl: 'http://localhost:5274/api',
+  aiApiUrl: 'https://192.168.61.41:5274/api',
   aiUsername: 'weavo-secret',
   aiSecret: 'weavo-secret',
 };

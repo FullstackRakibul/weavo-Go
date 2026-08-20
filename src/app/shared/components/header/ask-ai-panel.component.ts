@@ -84,12 +84,12 @@ markdownRenderer.code = ({ text, lang }: { text: string; lang?: string }): strin
   const encoded = encodeURIComponent(text);
   return (
     `<div class="ai-code-block group/code relative my-2 rounded-lg border border-border/40 bg-zinc-900 dark:bg-zinc-950 overflow-hidden">` +
-      `<div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10">` +
-        `<span class="text-[10px] font-medium text-zinc-400 uppercase tracking-wide">${escapeHtml(label)}</span>` +
-        `<button type="button" class="ai-code-copy inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer" ` +
-          `data-code="${encoded}" aria-label="Copy code">Copy</button>` +
-      `</div>` +
-      `<pre class="overflow-x-auto px-3 py-2.5 text-[12px] leading-relaxed"><code class="font-mono text-zinc-100">${escaped}</code></pre>` +
+    `<div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10">` +
+    `<span class="text-[10px] font-medium text-zinc-400 uppercase tracking-wide">${escapeHtml(label)}</span>` +
+    `<button type="button" class="ai-code-copy inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer" ` +
+    `data-code="${encoded}" aria-label="Copy code">Copy</button>` +
+    `</div>` +
+    `<pre class="overflow-x-auto px-3 py-2.5 text-[12px] leading-relaxed"><code class="font-mono text-zinc-100">${escaped}</code></pre>` +
     `</div>`
   );
 };
@@ -205,7 +205,7 @@ function renderAssistantMarkdown(content: string): string {
                   <button (click)="filterStatus.set(s)"
                     [class]="'px-2.5 py-1.5 text-[11px] border-b-2 transition-colors capitalize cursor-pointer ' +
                       (filterStatus() === s ? 'border-foreground text-foreground font-semibold' : 'border-transparent text-muted-foreground hover:text-foreground')">
-                    {{ s === 'all' ? 'All' : statusConfig[s]?.label ?? s }}
+                    {{ s === 'all' ? 'All' : statusConfig[s]?.label  }}
                     <span class="ml-1 text-[10px] text-muted-foreground/60">{{ counts()[s] }}</span>
                   </button>
                 }
@@ -264,7 +264,7 @@ function renderAssistantMarkdown(content: string): string {
                               <span class="text-[10px] text-muted-foreground/50">{{ timeAgo(ticket.updatedAt) }}</span>
                             </div>
                             <p class="text-[11px] text-muted-foreground/70 truncate">
-                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content ?? '') }}
+                              {{ ticket.messages[ticket.messages.length - 1]?.role === 'ai' ? '✦ ' : '' }}{{ previewContent(ticket.messages[ticket.messages.length - 1]?.content) }}
                             </p>
                           </div>
                           <!-- Count -->
@@ -874,7 +874,7 @@ export class AskAIPanelComponent implements OnInit, OnDestroy, AfterViewChecked,
   // ─── Helpers ──────────────────────────────────────────────────
   onSearchChange(v: string) { this.searchQuery = v; }
 
-  previewContent(content: string): string {
+  previewContent(content: string | undefined): string {
     if (!content) return '';
     return content.split('\n')[0].replace(/\*\*/g, '').substring(0, 80);
   }

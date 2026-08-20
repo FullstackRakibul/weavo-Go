@@ -1,3 +1,14 @@
+/* ─── Sidebar alignment system ───────────────────────────────
+   Single icon axis: every icon glyph starts 20px from the sidebar's left edge.
+   Formula: 8px section inset (px-2 / mx-2)
+          + 10px button padding (px-2.5)   [module selector: 6px pad + 24px icon box]
+          +  1px border
+          + (16px icon container − 14px icon) / 2 = 1px
+          = 20px
+   Icon containers: w-4 h-4 (16px). Icons: w-3.5 h-3.5 (14px).
+   Section headers (QUICK ACCESS / nav group labels) sit at 12px.
+   Never add per-section extra padding (e.g. grid px-0.5) — it breaks the axis. */
+
 :host {
   display: block;
   height: 100%;

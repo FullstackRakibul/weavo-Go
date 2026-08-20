@@ -6,7 +6,7 @@ import {
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../environment';
 
 /**
  * Auth Interceptor (Functional)
