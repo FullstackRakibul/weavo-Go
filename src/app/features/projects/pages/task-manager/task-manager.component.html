@@ -1,9 +1,9 @@
-<div class="flex h-[calc(100dvh-12rem)] min-h-[30rem] w-full min-w-0 bg-background">
+<div class="task-manager-root">
   <!-- ══════════════════════════════════════════════════════════════
        WORKSPACE SIDEBAR (desktop rail / mobile drawer)
        ══════════════════════════════════════════════════════════ -->
   <aside
-    class="hidden w-60 shrink-0 border-r border-border bg-muted/5 md:block lg:w-64"
+    class="task-manager-sidebar"
     aria-label="Task manager workspace"
   >
     <app-workspace-sidebar
@@ -14,15 +14,15 @@
   </aside>
 
   @if (sidebarOpen()) {
-    <div class="fixed inset-0 z-[65] flex md:hidden" role="dialog" aria-label="Workspace menu">
+    <div class="task-manager-mobile-drawer" role="dialog" aria-label="Workspace menu">
       <button
         type="button"
-        class="absolute inset-0 cursor-pointer bg-background/80 backdrop-blur-sm"
+        class="task-manager-drawer-backdrop"
         (click)="sidebarOpen.set(false)"
         aria-label="Close workspace menu"
       ></button>
-      <div class="relative h-full w-64 border-r border-border bg-background shadow-card">
-        <div class="flex items-center justify-between border-b border-border px-3 py-2">
+      <div class="task-manager-drawer-panel">
+        <div class="task-manager-drawer-header">
           <span class="text-sm font-semibold text-foreground">Workspace</span>
           <button
             type="button"
@@ -33,7 +33,7 @@
             <lucide-icon [img]="XIcon" [size]="16" aria-hidden="true"></lucide-icon>
           </button>
         </div>
-        <div class="h-[calc(100%-2.75rem)]">
+        <div class="task-manager-drawer-body">
           <app-workspace-sidebar
             [(activeSection)]="activeSection"
             (openChat)="openChat(); sidebarOpen.set(false)"
@@ -47,15 +47,13 @@
   <!-- ══════════════════════════════════════════════════════════════
        MAIN COLUMN
        ══════════════════════════════════════════════════════════ -->
-  <div class="flex min-w-0 flex-1 flex-col">
+  <div class="task-manager-main">
     <!-- Toolbar -->
-    <div
-      class="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-2"
-    >
+    <div class="task-manager-toolbar">
       <button
         type="button"
         (click)="sidebarOpen.set(true)"
-        class="flex h-8 w-8 min-h-8 cursor-pointer items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+        class="task-manager-mobile-menu-btn"
         aria-label="Open workspace menu"
       >
         <lucide-icon [img]="LayersIcon" [size]="15" aria-hidden="true"></lucide-icon>
@@ -63,7 +61,7 @@
 
       <!-- View switcher -->
       <div
-        class="flex items-center gap-1 rounded-lg border border-border/60 bg-muted/40 p-1"
+        class="task-manager-view-switcher"
         role="tablist"
         aria-label="Task views"
       >
@@ -74,26 +72,22 @@
             role="tab"
             [attr.aria-selected]="isActive"
             (click)="setView(view.id)"
-            class="flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all"
-            [class]="
-              isActive
-                ? 'bg-background text-foreground shadow-sm ring-1 ring-border/60'
-                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
-            "
+            class="task-manager-view-tab"
+            [class.task-manager-view-tab-active]="isActive"
           >
             <lucide-icon [img]="view.icon" [size]="14" aria-hidden="true"></lucide-icon>
-            <span class="hidden sm:inline">{{ view.label }}</span>
+            <span class="task-manager-view-label">{{ view.label }}</span>
           </button>
         }
       </div>
 
-      <div class="ml-auto flex items-center gap-2">
+      <div class="task-manager-toolbar-right">
         <!-- Search -->
-        <div class="relative w-36 sm:w-52">
+        <div class="task-manager-search border rounded-md bg-transparent text-sm text-foreground/80 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
           <lucide-icon
             [img]="SearchIcon"
             [size]="13"
-            class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            class="task-manager-search-icon"
             aria-hidden="true"
           ></lucide-icon>
           <input
@@ -103,13 +97,13 @@
             name="taskSearch"
             placeholder="Search tasks…"
             aria-label="Search tasks"
-            class="h-8 w-full rounded-md border border-input bg-background pl-7 pr-7 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-ring"
+            class="task-manager-search-input"
           />
           @if (searchTerm.length > 0) {
             <button
               type="button"
               (click)="clearSearch()"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+              class="task-manager-search-clear"
               aria-label="Clear search"
             >
               <lucide-icon [img]="XIcon" [size]="12" aria-hidden="true"></lucide-icon>
@@ -118,10 +112,10 @@
         </div>
 
         <!-- Ask the agent -->
-        <button
+        <!-- <button
           type="button"
           (click)="openChat()"
-          class="flex h-8 min-h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          class="task-manager-agent-btn"
           aria-label="Open the co-worker agent"
         >
           <lucide-icon
@@ -130,20 +124,20 @@
             class="text-primary"
             aria-hidden="true"
           ></lucide-icon>
-          <span class="hidden sm:inline">Agent</span>
-        </button>
+          <span class="task-manager-agent-label">Agent</span>
+        </button> -->
       </div>
 
       <!-- Active filter chips -->
       @if (board.hasActiveFilter() || board.highlightedTaskIds().length > 0) {
-        <div class="flex w-full flex-wrap items-center gap-1.5 pt-1">
-          <span class="text-[10px] uppercase tracking-wider text-muted-foreground">Filters</span>
+        <div class="task-manager-filter-chips">
+          <span class="task-manager-filter-label">Filters</span>
 
           @if (activeProjectName(); as projectName) {
             <button
               type="button"
               (click)="clearProjectFilter()"
-              class="flex cursor-pointer items-center gap-1 rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-foreground transition-colors hover:border-primary/40"
+              class="task-manager-filter-chip"
               [attr.aria-label]="'Remove ' + projectName + ' filter'"
             >
               {{ projectName }}
@@ -155,7 +149,7 @@
             <button
               type="button"
               (click)="board.clearHighlights()"
-              class="flex cursor-pointer items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary transition-colors hover:border-primary/60"
+              class="task-manager-filter-chip task-manager-filter-chip-highlight"
             >
               {{ board.highlightedTaskIds().length }} highlighted by agent
               <lucide-icon [img]="XIcon" [size]="10" aria-hidden="true"></lucide-icon>
@@ -165,7 +159,7 @@
           <button
             type="button"
             (click)="clearAllFilters()"
-            class="cursor-pointer text-[10px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            class="task-manager-filter-clear"
           >
             Clear all
           </button>
@@ -176,7 +170,7 @@
     <!-- ══════════════════════════════════════════════════════════
          CONTENT
          ══════════════════════════════════════════════════════ -->
-    <div class="min-h-0 flex-1">
+    <div class="task-manager-content">
       @switch (activeSection()) {
         <!-- Team workload -->
         @case ('team') {
@@ -223,7 +217,7 @@
           <div class="h-full overflow-y-auto p-4">
             <h2 class="mb-3 text-sm font-semibold text-foreground">Project Health</h2>
             <div class="overflow-x-auto rounded-lg border border-border">
-              <table class="w-full min-w-[34rem] text-left">
+              <table class="w-full min-w-136 text-left">
                 <thead
                   class="border-b border-border bg-muted/40 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
                 >
@@ -308,133 +302,24 @@
       }
     </div>
   </div>
-
-  <!-- ══════════════════════════════════════════════════════════════
-       TASK DETAIL RAIL
-       ══════════════════════════════════════════════════════════ -->
-  @if (selectedTask(); as task) {
-    <aside
-      class="fixed inset-x-0 bottom-14 z-[59] max-h-[60dvh] overflow-y-auto border-t border-border bg-card p-4 shadow-card md:bottom-0 lg:static lg:inset-auto lg:max-h-none lg:w-72 lg:shrink-0 lg:border-l lg:border-t-0 lg:shadow-none"
-      aria-label="Task details"
-    >
-      <div class="mb-3 flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <span class="font-mono text-[10px] text-muted-foreground">{{ task.id }}</span>
-          <p class="text-xs text-muted-foreground">
-            {{ board.projectById(task.projectId)?.name }}
-          </p>
-        </div>
-        <button
-          type="button"
-          (click)="closeDetail()"
-          class="cursor-pointer rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="Close task details"
-        >
-          <lucide-icon [img]="XIcon" [size]="14" aria-hidden="true"></lucide-icon>
-        </button>
-      </div>
-
-      <label class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground" [attr.for]="'task-title-' + task.id">
-        Title
-      </label>
-      <input
-        [id]="'task-title-' + task.id"
-        type="text"
-        [ngModel]="task.title"
-        (ngModelChange)="updateTitle(task.id, $event)"
-        name="taskTitle"
-        class="mb-3 h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-ring"
-      />
-
-      @if (task.description) {
-        <p class="mb-3 text-[11px] leading-relaxed text-muted-foreground">{{ task.description }}</p>
-      }
-
-      <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Status
-      </p>
-      <div class="mb-3 grid grid-cols-2 gap-1.5">
-        @for (column of statuses; track column.id) {
-          <button
-            type="button"
-            (click)="setStatus(task.id, column.id)"
-            class="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors"
-            [class]="
-              task.status === column.id
-                ? 'border-primary bg-primary/10 text-foreground'
-                : 'border-border bg-background text-muted-foreground hover:bg-muted'
-            "
-            [attr.aria-pressed]="task.status === column.id"
-          >
-            <lucide-icon [img]="statusIcon(column.id)" [size]="12" aria-hidden="true"></lucide-icon>
-            {{ column.label }}
-          </button>
-        }
-      </div>
-
-      <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        Priority
-      </p>
-      <div class="mb-3 flex flex-wrap gap-1.5">
-        @for (priority of priorities; track priority) {
-          <button
-            type="button"
-            (click)="setPriority(task.id, priority)"
-            class="cursor-pointer rounded-sm border px-2 py-1 text-[10px] font-medium uppercase tracking-wider transition-opacity"
-            [class]="priorityClass(priority)"
-            [style.opacity]="task.priority === priority ? 1 : 0.45"
-            [attr.aria-pressed]="task.priority === priority"
-          >
-            {{ priority }}
-          </button>
-        }
-      </div>
-
-      <label
-        class="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
-        [attr.for]="'task-assignee-' + task.id"
-      >
-        Assignee
-      </label>
-      <select
-        [id]="'task-assignee-' + task.id"
-        [ngModel]="task.assigneeId ?? ''"
-        (ngModelChange)="setAssignee(task.id, $event)"
-        name="taskAssignee"
-        class="mb-4 h-9 w-full cursor-pointer rounded-md border border-input bg-background px-2 text-xs text-foreground focus:border-primary/40 focus:outline-none focus:ring-1 focus:ring-ring"
-      >
-        <option value="">Unassigned</option>
-        @for (member of board.members(); track member.id) {
-          <option [value]="member.id">{{ member.name }} — {{ member.role }}</option>
-        }
-      </select>
-
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          (click)="askAgent('Summarize ' + (board.projectById(task.projectId)?.name ?? ''))"
-          class="flex h-8 min-h-8 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-border bg-background text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
-        >
-          <lucide-icon
-            [img]="SparklesIcon"
-            [size]="12"
-            class="text-primary"
-            aria-hidden="true"
-          ></lucide-icon>
-          Ask agent
-        </button>
-        <button
-          type="button"
-          (click)="deleteTask(task.id)"
-          class="h-8 min-h-8 cursor-pointer rounded-md border border-border px-2.5 text-[11px] font-medium text-rose-600 transition-colors hover:bg-rose-500/10 dark:text-rose-400"
-        >
-          Delete
-        </button>
-      </div>
-    </aside>
-  }
 </div>
 
+<!-- ══════════════════════════════════════════════════════════════
+     TASK DETAIL MODAL
+     ══════════════════════════════════════════════════════════ -->
+<app-task-detail-modal
+  [(open)]="detailModalOpen"
+  [task]="selectedTask()"
+  (titleChange)="onModalTitleChange($event)"
+  (descriptionChange)="onModalDescriptionChange($event)"
+  (statusChange)="onModalStatusChange($event)"
+  (priorityChange)="onModalPriorityChange($event)"
+  (dueDateChange)="onModalDueDateChange($event)"
+  (assigneeChange)="onModalAssigneeChange($event)"
+  (deleteTask)="deleteTask($event)"
+  (closed)="closeDetail()"
+/>
+
 <!-- Floating agent surfaces — both portal themselves into <body> -->
-<app-agent-chat [(open)]="chatOpen" />
-<app-agent-toast />
+<!-- <app-agent-chat [(open)]="chatOpen" />
+<app-agent-toast /> -->

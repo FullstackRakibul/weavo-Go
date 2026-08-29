@@ -192,6 +192,14 @@ export class TaskBoardService {
     this.patchTask(taskId, task => ({ ...task, title }));
   }
 
+  updateDescription(taskId: string, description: string): void {
+    this.patchTask(taskId, task => ({ ...task, description }));
+  }
+
+  setDueDate(taskId: string, dueDate: string): void {
+    this.patchTask(taskId, task => ({ ...task, dueDate }));
+  }
+
   addTask(task: Task): void {
     this._tasks.update(tasks => [...tasks, task]);
   }

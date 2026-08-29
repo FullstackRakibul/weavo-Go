@@ -40,8 +40,6 @@ import {
 } from 'lucide-angular';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 import { LucideIconType } from '../../../../core/models/module.model';
-import { AgentChatComponent } from '../../components/agent/agent-chat.component';
-import { AgentToastComponent } from '../../components/agent/agent-toast.component';
 import { WorkspaceSidebarComponent } from '../../components/workspace-sidebar.component';
 import { PRIORITY_CLASS, STATUS_CLASS, STATUS_ICON } from '../../models/task-ui.const';
 import {
@@ -59,6 +57,8 @@ import { BoardViewComponent } from './views/board-view.component';
 import { CalendarViewComponent } from './views/calendar-view.component';
 import { ListViewComponent } from './views/list-view.component';
 import { PlannerViewComponent } from './views/planner-view.component';
+import { TaskDetailModalComponent } from './task-detail-modal.component';
+
 
 interface ViewOption {
   id: TaskViewMode;
@@ -75,12 +75,11 @@ const PRIORITIES: readonly TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
     FormsModule,
     LucideAngularModule,
     WorkspaceSidebarComponent,
-    AgentChatComponent,
-    AgentToastComponent,
     BoardViewComponent,
     ListViewComponent,
     CalendarViewComponent,
     PlannerViewComponent,
+    TaskDetailModalComponent,
   ],
   templateUrl: './task-manager.component.html',
   styleUrl: './task-manager.component.css',
@@ -97,6 +96,7 @@ export class TaskManagerComponent implements OnInit, OnDestroy {
   readonly sidebarOpen = signal<boolean>(false);
   readonly chatOpen = signal<boolean>(false);
   readonly selectedTaskId = signal<string | null>(null);
+  readonly detailModalOpen = signal<boolean>(false);
 
   searchTerm = '';
 
@@ -160,12 +160,6 @@ export class TaskManagerComponent implements OnInit, OnDestroy {
       badge: { label: 'Agent Ready', variant: 'info' },
       buttons: [
         {
-          label: 'Ask Agent',
-          icon: Sparkles,
-          variant: 'secondary',
-          action: () => this.chatOpen.set(true),
-        },
-        {
           label: 'New Task',
           icon: Plus,
           variant: 'primary',
@@ -218,15 +212,18 @@ export class TaskManagerComponent implements OnInit, OnDestroy {
     const draft = this.board.createDraftTask(projectId);
     if (status !== 'todo') this.board.moveTask(draft.id, status);
     this.selectedTaskId.set(draft.id);
+    this.detailModalOpen.set(true);
     this.agent.notify(`${draft.id} created in ${STATUS_LABELS[status]}.`, 'success');
   }
 
   selectTask(task: Task): void {
     this.selectedTaskId.set(task.id);
+    this.detailModalOpen.set(true);
   }
 
   closeDetail(): void {
     this.selectedTaskId.set(null);
+    this.detailModalOpen.set(false);
   }
 
   updateTitle(taskId: string, value: string): void {
@@ -249,8 +246,39 @@ export class TaskManagerComponent implements OnInit, OnDestroy {
 
   deleteTask(taskId: string): void {
     this.board.deleteTask(taskId);
-    if (this.selectedTaskId() === taskId) this.selectedTaskId.set(null);
+    if (this.selectedTaskId() === taskId) {
+      this.selectedTaskId.set(null);
+      this.detailModalOpen.set(false);
+    }
     this.agent.notify(`${taskId} deleted.`, 'warning');
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //  MODAL HANDLERS
+  // ══════════════════════════════════════════════════════════════
+
+  onModalTitleChange(event: { taskId: string; value: string }): void {
+    this.updateTitle(event.taskId, event.value);
+  }
+
+  onModalDescriptionChange(event: { taskId: string; value: string }): void {
+    this.board.updateDescription(event.taskId, event.value);
+  }
+
+  onModalStatusChange(event: { taskId: string; status: TaskStatus }): void {
+    this.setStatus(event.taskId, event.status);
+  }
+
+  onModalPriorityChange(event: { taskId: string; priority: TaskPriority }): void {
+    this.setPriority(event.taskId, event.priority);
+  }
+
+  onModalDueDateChange(event: { taskId: string; dueDate: string }): void {
+    this.board.setDueDate(event.taskId, event.dueDate);
+  }
+
+  onModalAssigneeChange(event: { taskId: string; memberId: string | null }): void {
+    this.board.assignTask(event.taskId, event.memberId);
   }
 
   // ══════════════════════════════════════════════════════════════
