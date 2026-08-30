@@ -138,9 +138,11 @@ const SWIPE_THRESHOLD = 80;
         <!-- Modal -->
         <div
           #modalContainer
-          class="task-modal relative z-[2] flex flex-col w-[94vw] max-w-[820px] max-h-[90dvh] rounded-xl border border-border bg-card shadow-2xl overflow-hidden will-change-transform"
-          [class.!max-w-[95vw]]="expanded()"
-          [class.!max-h-[95dvh]]="expanded()"
+          class="task-modal relative z-[2] flex flex-col w-[94vw] max-w-[820px] h-auto max-h-[90dvh] rounded-xl border border-border bg-card shadow-2xl overflow-hidden transition-all duration-300 will-change-transform"
+          [class.!max-w-[96vw]]="expanded()"
+          [class.!w-[96vw]]="expanded()"
+          [class.!h-[96dvh]]="expanded()"
+          [class.!max-h-[96dvh]]="expanded()"
           [style.transform]="swipeTransform()"
           [style.transition]="swiping() ? 'none' : ''"
           (touchstart)="onTouchStart($event)"
