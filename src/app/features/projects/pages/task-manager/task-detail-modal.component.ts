@@ -648,10 +648,10 @@ const SWIPE_THRESHOLD = 80;
       }
 
       .task-detail-right {
-        width: 15rem;
+        width: 17rem;
         flex-shrink: 0;
         overflow-y: auto;
-        padding: 1.5rem;
+        padding: 1.0rem;
         background: hsl(var(--background));
       }
 
@@ -705,14 +705,14 @@ const SWIPE_THRESHOLD = 80;
 
       /* ═══ CHECK BUTTON ═══ */
       .task-detail-check-btn {
-        width: 1.625rem;
-        height: 1.625rem;
-        min-width: 1.625rem;
-        min-height: 2.75rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        min-width: 1.25rem;
+        min-height: 1.25rem;
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 0.375rem;
+        border-radius: 0.25rem;
         border: 2px solid hsl(var(--border));
         background: hsl(var(--background));
         cursor: pointer;
