@@ -18,7 +18,15 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       theme: {
         preset: Aura,
+        options: {
+          darkModeSelector: '.dark',
+          cssLayer: {
+            name: 'primeng',
+            order: 'tailwind-base, tailwind-utilities'
+          }
+        }
       },
+     
     }),
   ],
 };

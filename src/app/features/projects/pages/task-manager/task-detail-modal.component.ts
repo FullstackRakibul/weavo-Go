@@ -392,7 +392,7 @@ const SWIPE_THRESHOLD = 80;
               </div>
 
               <!-- Due Date (PrimeNG DatePicker) -->
-              <!-- <div class="mb-3 max-sm:mb-0">
+              <div class="mb-3 max-sm:mb-0">
                 <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Due Date</label>
                 <p-datepicker
                   [ngModel]="dueDateAsDate()"
@@ -402,13 +402,13 @@ const SWIPE_THRESHOLD = 80;
                   [iconDisplay]="'input'"
                   [showButtonBar]="true"
                   appendTo="body"
-                  [styleClass]="'w-full z-10001'"
-                  [inputStyleClass]="'!text-[13px] z-10002 !min-h-9 !rounded-lg !border-border !bg-card !text-foreground'"
+                  [styleClass]="'w-full !p-0'"
+                  [inputStyleClass]="'!text-[13px] !min-h-9 !rounded-lg !border-border !bg-card !text-foreground !ring-0 !outline-0 !shadow-none'"
                   aria-label="Due date"
                 />
-              </div> -->
+              </div>
 
-              <div class="mb-3 max-sm:mb-0">
+              <!-- <div class="mb-3 max-sm:mb-0">
               <label class=" text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Due Date</label>
               <p-datepicker
                 [ngModel]="dueDateAsDate()"
@@ -422,7 +422,7 @@ const SWIPE_THRESHOLD = 80;
                 [inputStyleClass]="'!text-[13px] !min-h-9 !rounded-lg !border-border !bg-card !text-foreground'"
                 aria-label="Due date"
               ></p-datepicker>
-            </div>
+            </div> -->
 
               <!-- Assignee -->
               <div class="mb-3 max-sm:mb-0">
