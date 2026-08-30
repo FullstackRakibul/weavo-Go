@@ -1,14 +1,20 @@
 /**
  * ══════════════════════════════════════════════════════════════════
- * TASK DETAIL MODAL — Fully‑editable, solid-background, custom‑dropdown
+ * TASK DETAIL MODAL — Compact, Tailwind‑first, PrimeNG DatePicker
  *
  * Layout: left column (title, description, subtasks, attachments)
- * + right sidebar (status, priority, due date, assignee, owner).
+ * + right sidebar (status, priority, due date, assignee, creator).
  * Portal'd into <body> for z-index isolation.
  *
- * All backgrounds are SOLID (no transparency). Every field is inline‑
- * editable. Status / priority / assignee use custom dropdown panels
- * instead of native <select> elements.
+ * Key design decisions:
+ *  • All styling is Tailwind utility classes — no custom CSS classes
+ *    except essential keyframe animations
+ *  • PrimeNG DatePicker for due date selection
+ *  • Compact vertical spacing (p-3, gap-2, mb-3)
+ *  • Assignee = editable (searchable dropdown)
+ *  • Created by = read-only (first project member / creator)
+ *  • Subtask inputs with placeholder "Write a subtask…"
+ *  • Attachment preview lightbox
  * ══════════════════════════════════════════════════════════════════
  */
 import {
@@ -30,19 +36,16 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
+import { DatePicker } from 'primeng/datepicker';
 import {
   LucideAngularModule,
-  AlertCircle,
-  Calendar,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Circle,
-  Clock,
   Copy,
   Download,
   Expand,
+  Eye,
   MoreHorizontal,
   Paperclip,
   Plus,
@@ -50,9 +53,9 @@ import {
   Trash2,
   User,
   X,
+  Calendar,
 } from 'lucide-angular';
 import { LucideIconType } from '../../../../core/models/module.model';
-import { PRIORITY_CLASS, STATUS_ICON, formatDueDate } from '../../models/task-ui.const';
 import {
   STATUS_LABELS,
   Task,
@@ -84,17 +87,12 @@ const FILE_TYPE_COLORS: Record<string, string> = {
 };
 
 const FILE_TYPE_LABELS: Record<string, string> = {
-  pdf: 'PDF',
-  jpg: 'JPG',
-  png: 'PNG',
-  doc: 'DOC',
-  other: 'FILE',
+  pdf: 'PDF', jpg: 'JPG', png: 'PNG', doc: 'DOC', other: 'FILE',
 };
 
 const STATUSES: readonly TaskStatus[] = ['todo', 'in-progress', 'review', 'done'];
 const PRIORITIES: readonly TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
 
-/** Badge colours per status — solid backgrounds */
 const STATUS_BADGE: Record<TaskStatus, string> = {
   'todo':        'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
   'in-progress': 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
@@ -102,7 +100,6 @@ const STATUS_BADGE: Record<TaskStatus, string> = {
   'done':        'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/60 dark:text-emerald-300',
 };
 
-/** Badge colours per priority — solid backgrounds */
 const PRIORITY_BADGE: Record<TaskPriority, string> = {
   low:    'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
   medium: 'bg-blue-100 text-blue-600 dark:bg-blue-900/60 dark:text-blue-300',
@@ -110,49 +107,40 @@ const PRIORITY_BADGE: Record<TaskPriority, string> = {
   urgent: 'bg-rose-100 text-rose-600 dark:bg-rose-900/60 dark:text-rose-300',
 };
 
-/** Dot colours per priority */
 const PRIORITY_DOT: Record<TaskPriority, string> = {
-  low: 'bg-slate-400',
-  medium: 'bg-blue-500',
-  high: 'bg-amber-500',
-  urgent: 'bg-rose-500',
+  low: 'bg-slate-400', medium: 'bg-blue-500', high: 'bg-amber-500', urgent: 'bg-rose-500',
 };
 
-/** Dot colours per status */
 const STATUS_DOT: Record<TaskStatus, string> = {
-  'todo': 'bg-slate-400',
-  'in-progress': 'bg-blue-500',
-  'review': 'bg-violet-500',
-  'done': 'bg-emerald-500',
+  'todo': 'bg-slate-400', 'in-progress': 'bg-blue-500', 'review': 'bg-violet-500', 'done': 'bg-emerald-500',
 };
 
-/** Minimum swipe distance (px) to trigger close */
 const SWIPE_THRESHOLD = 80;
 
 @Component({
   selector: 'app-task-detail-modal',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, TitleCasePipe],
+  imports: [FormsModule, LucideAngularModule, TitleCasePipe, DatePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
-      <!-- Portal host — rendered into <body> via effect -->
       <div
         #portalHost
-        class="task-detail-portal"
+        class="fixed inset-0 z-[9999] flex items-center justify-center isolate"
         role="dialog"
         aria-modal="true"
         aria-label="Task details"
         (click)="onBackdropClick($event)"
       >
-        <!-- Backdrop — blocks all background interaction -->
-        <div class="task-detail-backdrop" aria-hidden="true"></div>
+        <!-- Backdrop -->
+        <div class="fixed inset-0 z-[1] bg-black/55 backdrop-blur-sm" aria-hidden="true"></div>
 
-        <!-- Modal container -->
+        <!-- Modal -->
         <div
           #modalContainer
-          class="task-detail-modal"
-          [class.task-detail-modal--expanded]="expanded()"
+          class="task-modal relative z-[2] flex flex-col w-[94vw] max-w-[820px] max-h-[90dvh] rounded-xl border border-border bg-card shadow-2xl overflow-hidden will-change-transform"
+          [class.!max-w-[95vw]]="expanded()"
+          [class.!max-h-[95dvh]]="expanded()"
           [style.transform]="swipeTransform()"
           [style.transition]="swiping() ? 'none' : ''"
           (touchstart)="onTouchStart($event)"
@@ -161,70 +149,72 @@ const SWIPE_THRESHOLD = 80;
           (click)="$event.stopPropagation()"
         >
           <!-- ═══ HEADER ═══ -->
-          <header class="task-detail-header">
-            <nav class="task-detail-breadcrumb" aria-label="Task breadcrumb">
-              <span class="task-detail-breadcrumb-full">
+          <header class="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card shrink-0">
+            <nav class="flex items-center gap-1.5 flex-wrap text-[13px]" aria-label="Task breadcrumb">
+              <span class="hidden sm:inline-flex items-center gap-1.5">
                 <span class="text-muted-foreground">Department</span>
-                <lucide-icon [img]="ChevronRightIcon" [size]="12" class="text-muted-foreground/50" aria-hidden="true"></lucide-icon>
+                <lucide-icon [img]="ChevronRightIcon" [size]="11" class="text-muted-foreground/50" aria-hidden="true"></lucide-icon>
                 <span class="text-muted-foreground">{{ projectName() }}</span>
-                <lucide-icon [img]="ChevronRightIcon" [size]="12" class="text-muted-foreground/50" aria-hidden="true"></lucide-icon>
+                <lucide-icon [img]="ChevronRightIcon" [size]="11" class="text-muted-foreground/50" aria-hidden="true"></lucide-icon>
               </span>
               <span class="font-semibold text-foreground">Task Info</span>
             </nav>
-
             <div class="flex items-center gap-0.5">
-              <button type="button" class="task-detail-header-btn" aria-label="More options" >
-                <lucide-icon [img]="MoreIcon" [size]="16" aria-hidden="true"></lucide-icon>
+              <button type="button" class="flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="More options">
+                <lucide-icon [img]="MoreIcon" [size]="15" aria-hidden="true"></lucide-icon>
               </button>
-              <button type="button" class="task-detail-header-btn" aria-label="Copy task link">
-                <lucide-icon [img]="CopyIcon" [size]="16" aria-hidden="true"></lucide-icon>
+              <button type="button" class="flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Copy link">
+                <lucide-icon [img]="CopyIcon" [size]="15" aria-hidden="true"></lucide-icon>
               </button>
-              <button type="button" (click)="expanded.set(!expanded())" class="task-detail-header-btn task-detail-expand-btn"
-                [attr.aria-label]="expanded() ? 'Collapse modal' : 'Expand modal'">
-                <lucide-icon [img]="ExpandIcon" [size]="16" aria-hidden="true"></lucide-icon>
+              <button type="button" (click)="expanded.set(!expanded())" class="hidden sm:flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                [attr.aria-label]="expanded() ? 'Collapse' : 'Expand'">
+                <lucide-icon [img]="ExpandIcon" [size]="15" aria-hidden="true"></lucide-icon>
               </button>
-              <button type="button" (click)="onClose()" class="task-detail-header-btn" aria-label="Close task details">
-                <lucide-icon [img]="XIcon" [size]="16" aria-hidden="true"></lucide-icon>
+              <button type="button" (click)="onClose()" class="flex items-center justify-center w-8 h-8 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" aria-label="Close">
+                <lucide-icon [img]="XIcon" [size]="15" aria-hidden="true"></lucide-icon>
               </button>
             </div>
           </header>
 
-          <!-- Swipe indicator (mobile only) -->
-          <div class="task-detail-swipe-handle" aria-hidden="true">
-            <div class="task-detail-swipe-bar"></div>
+          <!-- Swipe handle (mobile) -->
+          <div class="hidden max-sm:flex justify-center py-1.5 bg-card shrink-0" aria-hidden="true">
+            <div class="w-10 h-1 rounded-full bg-muted-foreground/30"></div>
           </div>
 
           <!-- ═══ BODY ═══ -->
-          <div class="task-detail-body">
+          <div class="flex flex-1 min-h-0 overflow-hidden max-sm:flex-col max-sm:overflow-y-auto">
+
             <!-- LEFT COLUMN -->
-            <div class="task-detail-left">
-              <!-- Title block -->
-              <div class="task-detail-title-block">
+            <div class="flex-1 min-w-0 overflow-y-auto p-4 border-r border-border bg-card max-sm:border-r-0 max-sm:border-b max-sm:p-3 max-sm:flex-none max-sm:overflow-y-visible">
+
+              <!-- Title + Description -->
+              <div class="flex gap-3 items-start p-3.5 rounded-lg bg-muted mb-4">
                 <button
                   type="button"
-                  class="task-detail-check-btn"
-                  [class]="task()?.status === 'done' ? 'task-detail-check-btn--done' : ''"
+                  class="w-5 h-5 min-w-5 mt-0.5 flex items-center justify-center rounded border-2 border-border bg-background cursor-pointer transition-colors hover:border-primary"
+                  [class.!bg-primary]="task()?.status === 'done'"
+                  [class.!border-primary]="task()?.status === 'done'"
+                  [class.!text-primary-foreground]="task()?.status === 'done'"
                   (click)="toggleDone()"
-                  [attr.aria-label]="task()?.status === 'done' ? 'Mark as incomplete' : 'Mark as complete'"
                   role="checkbox"
                   [attr.aria-checked]="task()?.status === 'done'"
+                  [attr.aria-label]="task()?.status === 'done' ? 'Mark incomplete' : 'Mark complete'"
                 >
                   @if (task()?.status === 'done') {
-                    <lucide-icon [img]="CheckIcon" [size]="14" aria-hidden="true"></lucide-icon>
+                    <lucide-icon [img]="CheckIcon" [size]="12" aria-hidden="true"></lucide-icon>
                   }
                 </button>
                 <div class="flex-1 min-w-0">
                   <input
                     type="text"
-                    class="task-detail-title-input"
+                    class="w-full text-base font-semibold text-foreground bg-transparent border-none outline-none p-0 placeholder:text-muted-foreground/50"
                     [ngModel]="task()?.title ?? ''"
                     (ngModelChange)="titleChange.emit({ taskId: task()!.id, value: $event })"
                     placeholder="Task title"
                     aria-label="Task title"
                   />
-                  <!-- Editable description textarea -->
                   <textarea
-                    class="task-detail-description"
+                    class="w-full mt-1.5 text-sm text-foreground bg-transparent border-none outline-none p-0 resize-y min-h-[2rem] font-[inherit] leading-relaxed placeholder:text-muted-foreground/50"
                     [ngModel]="task()?.description ?? ''"
                     (ngModelChange)="descriptionChange.emit({ taskId: task()!.id, value: $event })"
                     placeholder="Add a description for this task…"
@@ -235,61 +225,52 @@ const SWIPE_THRESHOLD = 80;
               </div>
 
               <!-- ── Subtasks ── -->
-              <section class="mb-5">
-                <button
-                  type="button"
-                  class="task-detail-section-toggle"
+              <section class="mb-3">
+                <button type="button"
+                  class="flex items-center justify-between w-full min-h-9 py-1 border-b border-border bg-transparent mb-2 text-left cursor-pointer"
                   (click)="subtasksOpen.set(!subtasksOpen())"
-                  [attr.aria-expanded]="subtasksOpen()"
-                  aria-controls="subtask-list"
-                >
-                  <span class="text-sm font-semibold text-foreground">Subtasks</span>
-                  <lucide-icon
-                    [img]="ChevronDownIcon" [size]="16"
-                    class="text-muted-foreground transition-transform"
-                    [class]="!subtasksOpen() ? 'rotate-[-90deg]' : ''"
-                    aria-hidden="true"
-                  ></lucide-icon>
+                  [attr.aria-expanded]="subtasksOpen()" aria-controls="subtask-list">
+                  <span class="text-[13px] font-semibold text-foreground">Subtasks</span>
+                  <lucide-icon [img]="ChevronDownIcon" [size]="15"
+                    class="text-muted-foreground transition-transform" [class.rotate-[-90deg]]="!subtasksOpen()" aria-hidden="true">
+                  </lucide-icon>
                 </button>
 
                 @if (subtasksOpen()) {
-                  <div id="subtask-list" class="flex flex-col gap-1">
+                  <div id="subtask-list" class="flex flex-col gap-0.5">
                     @for (sub of subtasks(); track sub.id) {
-                      <div class="task-detail-subtask-row">
-                        <button
-                          type="button"
-                          class="task-detail-subtask-check"
-                          [class]="sub.completed ? 'task-detail-subtask-check--done' : ''"
+                      <div class="group flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-muted transition-colors min-h-8">
+                        <button type="button"
+                          class="w-4 h-4 min-w-4 flex items-center justify-center rounded border-2 border-border bg-background cursor-pointer transition-colors hover:border-primary shrink-0"
+                          [class.!bg-primary]="sub.completed"
+                          [class.!border-primary]="sub.completed"
+                          [class.!text-primary-foreground]="sub.completed"
                           (click)="toggleSubtask(sub.id)"
-                          [attr.aria-label]="sub.completed ? 'Uncheck subtask' : 'Check subtask'"
-                          role="checkbox"
-                          [attr.aria-checked]="sub.completed"
-                        >
+                          role="checkbox" [attr.aria-checked]="sub.completed"
+                          [attr.aria-label]="sub.completed ? 'Uncheck' : 'Check'">
                           @if (sub.completed) {
-                            <lucide-icon [img]="CheckIcon" [size]="12" aria-hidden="true"></lucide-icon>
+                            <lucide-icon [img]="CheckIcon" [size]="10" aria-hidden="true"></lucide-icon>
                           }
                         </button>
-                        <!-- Editable subtask text -->
-                        <input
-                          type="text"
-                          class="task-detail-subtask-input"
-                          [class]="sub.completed ? 'line-through opacity-50' : ''"
+                        <input type="text"
+                          class="flex-1 min-w-0 text-[13px] text-foreground bg-transparent border-none outline-none py-0.5 placeholder:text-muted-foreground/50"
+                          [class.line-through]="sub.completed" [class.opacity-50]="sub.completed"
                           [ngModel]="sub.text"
                           (ngModelChange)="updateSubtaskText(sub.id, $event)"
-                          [attr.aria-label]="'Subtask: ' + sub.text"
+                          placeholder="Write a subtask…"
+                          [attr.aria-label]="'Subtask: ' + (sub.text || 'empty')"
                         />
-                        <button
-                          type="button"
-                          class="task-detail-subtask-delete"
+                        <button type="button"
+                          class="flex items-center justify-center w-6 h-6 rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-muted transition-all cursor-pointer"
                           (click)="removeSubtask(sub.id)"
-                          [attr.aria-label]="'Delete subtask: ' + sub.text"
-                        >
-                          <lucide-icon [img]="XIcon" [size]="13" aria-hidden="true"></lucide-icon>
+                          [attr.aria-label]="'Delete subtask'">
+                          <lucide-icon [img]="XIcon" [size]="12" aria-hidden="true"></lucide-icon>
                         </button>
                       </div>
                     }
-                    <button type="button" class="task-detail-add-btn" (click)="addSubtask()" aria-label="Add subtask">
-                      <lucide-icon [img]="PlusIcon" [size]="14" aria-hidden="true"></lucide-icon>
+                    <button type="button" class="flex items-center gap-1.5 min-h-8 py-1 text-[13px] text-muted-foreground hover:text-foreground bg-transparent border-none cursor-pointer transition-colors"
+                      (click)="addSubtask()" aria-label="Add subtask">
+                      <lucide-icon [img]="PlusIcon" [size]="13" aria-hidden="true"></lucide-icon>
                       Add Subtask
                     </button>
                   </div>
@@ -298,80 +279,79 @@ const SWIPE_THRESHOLD = 80;
 
               <!-- ── Attachments ── -->
               <section>
-                <button
-                  type="button"
-                  class="task-detail-section-toggle"
+                <button type="button"
+                  class="flex items-center justify-between w-full min-h-9 py-1 border-b border-border bg-transparent mb-2 text-left cursor-pointer"
                   (click)="attachmentsOpen.set(!attachmentsOpen())"
-                  [attr.aria-expanded]="attachmentsOpen()"
-                  aria-controls="attachment-list"
-                >
-                  <span class="text-sm font-semibold text-foreground">Attachments</span>
-                  <lucide-icon
-                    [img]="ChevronDownIcon" [size]="16"
-                    class="text-muted-foreground transition-transform"
-                    [class]="!attachmentsOpen() ? 'rotate-[-90deg]' : ''"
-                    aria-hidden="true"
-                  ></lucide-icon>
+                  [attr.aria-expanded]="attachmentsOpen()" aria-controls="attachment-list">
+                  <span class="text-[13px] font-semibold text-foreground">Attachments</span>
+                  <lucide-icon [img]="ChevronDownIcon" [size]="15"
+                    class="text-muted-foreground transition-transform" [class.rotate-[-90deg]]="!attachmentsOpen()" aria-hidden="true">
+                  </lucide-icon>
                 </button>
 
                 @if (attachmentsOpen()) {
-                  <div id="attachment-list" class="flex flex-col gap-2">
+                  <div id="attachment-list" class="flex flex-col gap-1.5">
                     @for (file of attachments(); track file.id) {
-                      <div class="task-detail-attachment-row">
-                        <div class="task-detail-file-badge" [class]="fileTypeColor(file.type)">
-                          <span class="text-[9px] font-bold uppercase tracking-wider">{{ fileTypeLabel(file.type) }}</span>
+                      <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg border border-border bg-background hover:border-primary transition-colors min-h-10">
+                        <div class="w-8 h-8 min-w-8 rounded-md flex items-center justify-center" [class]="fileTypeColor(file.type)">
+                          <span class="text-[8px] font-bold uppercase tracking-wider">{{ fileTypeLabel(file.type) }}</span>
                         </div>
                         <div class="flex-1 min-w-0">
-                          <p class="text-sm font-medium text-foreground truncate">{{ file.name }}</p>
-                          <p class="text-[11px] text-muted-foreground">{{ file.size }}</p>
+                          <p class="text-[13px] font-medium text-foreground truncate">{{ file.name }}</p>
+                          <p class="text-[10px] text-muted-foreground">{{ file.size }}</p>
                         </div>
                         <div class="flex gap-0.5">
-                          <button type="button" class="task-detail-icon-btn" aria-label="Download attachment">
-                            <lucide-icon [img]="DownloadIcon" [size]="15" aria-hidden="true"></lucide-icon>
+                          <button type="button" class="flex items-center justify-center w-7 h-7 rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                            (click)="previewAttachment(file)" aria-label="Preview attachment">
+                            <lucide-icon [img]="EyeIcon" [size]="14" aria-hidden="true"></lucide-icon>
                           </button>
-                          <button type="button" class="task-detail-icon-btn" (click)="removeAttachment(file.id)"
-                            [attr.aria-label]="'Remove ' + file.name">
-                            <lucide-icon [img]="XIcon" [size]="15" aria-hidden="true"></lucide-icon>
+                          <button type="button" class="flex items-center justify-center w-7 h-7 rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer" aria-label="Download">
+                            <lucide-icon [img]="DownloadIcon" [size]="14" aria-hidden="true"></lucide-icon>
+                          </button>
+                          <button type="button" class="flex items-center justify-center w-7 h-7 rounded text-muted-foreground hover:bg-muted hover:text-destructive transition-colors cursor-pointer"
+                            (click)="removeAttachment(file.id)" [attr.aria-label]="'Remove ' + file.name">
+                            <lucide-icon [img]="XIcon" [size]="14" aria-hidden="true"></lucide-icon>
                           </button>
                         </div>
                       </div>
                     }
-                    <button type="button" class="task-detail-add-btn" (click)="triggerFilePicker()" aria-label="Add attachment">
-                      <lucide-icon [img]="PlusIcon" [size]="14" aria-hidden="true"></lucide-icon>
+                    <button type="button" class="flex items-center gap-1.5 min-h-8 py-1 text-[13px] text-muted-foreground hover:text-foreground bg-transparent border-none cursor-pointer transition-colors"
+                      (click)="triggerFilePicker()" aria-label="Add attachment">
+                      <lucide-icon [img]="PlusIcon" [size]="13" aria-hidden="true"></lucide-icon>
                       Add attachment
                     </button>
-                    <!-- Hidden file input for attachment picker -->
                     <input #fileInput type="file" class="hidden" (change)="onFileSelected($event)" aria-hidden="true" />
                   </div>
                 }
               </section>
             </div>
 
-            <!-- ═══════════ RIGHT COLUMN (properties) ═══════════ -->
-            <aside class="task-detail-right">
+            <!-- ═══ RIGHT COLUMN ═══ -->
+            <aside class="w-64 shrink-0 overflow-y-auto p-3.5 bg-background max-sm:w-full max-sm:p-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2.5 max-sm:overflow-y-visible max-[400px]:grid-cols-1">
 
-              <!-- ── Status (custom dropdown) ── -->
-              <div class="task-detail-field">
-                <label class="task-detail-field-label">Status</label>
-                <div class="task-detail-dropdown-host">
-                  <button type="button" class="task-detail-dropdown-trigger" (click)="toggleDropdown('status')"
-                    [attr.aria-expanded]="activeDropdown() === 'status'" aria-haspopup="listbox" aria-label="Select status">
-                    <span class="task-detail-badge" [class]="statusBadgeClass()">
+              <!-- Status -->
+              <div class="mb-3 max-sm:mb-0">
+                <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status</label>
+                <div class="relative">
+                  <button type="button"
+                    class="flex items-center justify-between gap-1.5 w-full min-h-9 px-2.5 rounded-lg border border-border bg-card cursor-pointer hover:border-primary transition-colors"
+                    (click)="toggleDropdown('status')" [attr.aria-expanded]="activeDropdown() === 'status'" aria-haspopup="listbox">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold" [class]="statusBadgeClass()">
                       {{ statusLabel(task()?.status ?? 'todo') }}
                     </span>
-                    <lucide-icon [img]="ChevronDownIcon" [size]="14" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
+                    <lucide-icon [img]="ChevronDownIcon" [size]="13" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
                   </button>
                   @if (activeDropdown() === 'status') {
-                    <div class="task-detail-dropdown-panel" role="listbox" aria-label="Status options">
+                    <div class="dropdown-panel absolute top-[calc(100%+3px)] left-0 right-0 z-50 rounded-lg border border-border bg-card shadow-lg p-1 max-h-52 overflow-y-auto" role="listbox">
                       @for (s of statuses; track s) {
-                        <button type="button" class="task-detail-dropdown-item" role="option"
-                          [attr.aria-selected]="task()?.status === s"
-                          [class.task-detail-dropdown-item--active]="task()?.status === s"
-                          (click)="selectStatus(s)">
-                          <span class="task-detail-dot" [class]="statusDot(s)"></span>
-                          <span>{{ statusLabel(s) }}</span>
+                        <button type="button" role="option"
+                          class="flex items-center gap-2 w-full min-h-8 px-2 rounded text-[13px] text-foreground bg-transparent hover:bg-muted cursor-pointer transition-colors text-left"
+                          [class.bg-muted]="task()?.status === s" [class.font-medium]="task()?.status === s"
+                          [attr.aria-selected]="task()?.status === s" (click)="selectStatus(s)">
+                          <span class="w-2 h-2 rounded-full shrink-0" [class]="statusDot(s)"></span>
+                          {{ statusLabel(s) }}
                           @if (task()?.status === s) {
-                            <lucide-icon [img]="CheckIcon" [size]="14" class="ml-auto text-primary" aria-hidden="true"></lucide-icon>
+                            <lucide-icon [img]="CheckIcon" [size]="13" class="ml-auto text-primary" aria-hidden="true"></lucide-icon>
                           }
                         </button>
                       }
@@ -380,28 +360,29 @@ const SWIPE_THRESHOLD = 80;
                 </div>
               </div>
 
-              <!-- ── Priority (custom dropdown) ── -->
-              <div class="task-detail-field">
-                <label class="task-detail-field-label">Priority</label>
-                <div class="task-detail-dropdown-host">
-                  <button type="button" class="task-detail-dropdown-trigger" (click)="toggleDropdown('priority')"
-                    [attr.aria-expanded]="activeDropdown() === 'priority'" aria-haspopup="listbox" aria-label="Select priority">
-                    <span class="task-detail-badge" [class]="priorityBadgeClass()">
+              <!-- Priority -->
+              <div class="mb-3 max-sm:mb-0">
+                <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Priority</label>
+                <div class="relative">
+                  <button type="button"
+                    class="flex items-center justify-between gap-1.5 w-full min-h-9 px-2.5 rounded-lg border border-border bg-card cursor-pointer hover:border-primary transition-colors"
+                    (click)="toggleDropdown('priority')" [attr.aria-expanded]="activeDropdown() === 'priority'" aria-haspopup="listbox">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold" [class]="priorityBadgeClass()">
                       {{ (task()?.priority ?? 'medium') | titlecase }}
                     </span>
-                    <lucide-icon [img]="ChevronDownIcon" [size]="14" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
+                    <lucide-icon [img]="ChevronDownIcon" [size]="13" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
                   </button>
                   @if (activeDropdown() === 'priority') {
-                    <div class="task-detail-dropdown-panel" role="listbox" aria-label="Priority options">
+                    <div class="dropdown-panel absolute top-[calc(100%+3px)] left-0 right-0 z-50 rounded-lg border border-border bg-card shadow-lg p-1 max-h-52 overflow-y-auto" role="listbox">
                       @for (p of priorities; track p) {
-                        <button type="button" class="task-detail-dropdown-item" role="option"
-                          [attr.aria-selected]="task()?.priority === p"
-                          [class.task-detail-dropdown-item--active]="task()?.priority === p"
-                          (click)="selectPriority(p)">
-                          <span class="task-detail-dot" [class]="priorityDot(p)"></span>
-                          <span>{{ p | titlecase }}</span>
+                        <button type="button" role="option"
+                          class="flex items-center gap-2 w-full min-h-8 px-2 rounded text-[13px] text-foreground bg-transparent hover:bg-muted cursor-pointer transition-colors text-left"
+                          [class.bg-muted]="task()?.priority === p" [class.font-medium]="task()?.priority === p"
+                          [attr.aria-selected]="task()?.priority === p" (click)="selectPriority(p)">
+                          <span class="w-2 h-2 rounded-full shrink-0" [class]="priorityDot(p)"></span>
+                          {{ p | titlecase }}
                           @if (task()?.priority === p) {
-                            <lucide-icon [img]="CheckIcon" [size]="14" class="ml-auto text-primary" aria-hidden="true"></lucide-icon>
+                            <lucide-icon [img]="CheckIcon" [size]="13" class="ml-auto text-primary" aria-hidden="true"></lucide-icon>
                           }
                         </button>
                       }
@@ -410,756 +391,223 @@ const SWIPE_THRESHOLD = 80;
                 </div>
               </div>
 
-              <!-- ── Due Date (native date input) ── -->
-              <div class="task-detail-field">
-                <label class="task-detail-field-label">Due Date</label>
-                <div class="task-detail-date-wrap">
-                  <lucide-icon [img]="CalendarIcon" [size]="15" class="text-muted-foreground shrink-0" aria-hidden="true"></lucide-icon>
-                  <input
-                    type="date"
-                    class="task-detail-date-input"
-                    [ngModel]="task()?.dueDate ?? ''"
-                    (ngModelChange)="onDueDateChange($event)"
-                    aria-label="Due date"
-                  />
-                </div>
-              </div>
+              <!-- Due Date (PrimeNG DatePicker) -->
+              <!-- <div class="mb-3 max-sm:mb-0">
+                <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Due Date</label>
+                <p-datepicker
+                  [ngModel]="dueDateAsDate()"
+                  (ngModelChange)="onDatePickerChange($event)"
+                  dateFormat="dd M yy"
+                  [showIcon]="true"
+                  [iconDisplay]="'input'"
+                  [showButtonBar]="true"
+                  appendTo="body"
+                  [styleClass]="'w-full z-10001'"
+                  [inputStyleClass]="'!text-[13px] z-10002 !min-h-9 !rounded-lg !border-border !bg-card !text-foreground'"
+                  aria-label="Due date"
+                />
+              </div> -->
 
-              <!-- ── Assignee (searchable dropdown) ── -->
-              <div class="task-detail-field">
-                <label class="task-detail-field-label">Assignee</label>
-                <div class="task-detail-dropdown-host">
-                  <button type="button" class="task-detail-dropdown-trigger" (click)="toggleDropdown('assignee')"
-                    [attr.aria-expanded]="activeDropdown() === 'assignee'" aria-haspopup="listbox" aria-label="Select assignee">
+              <div class="mb-3 max-sm:mb-0">
+              <label class=" text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Due Date</label>
+              <p-datepicker
+                [ngModel]="dueDateAsDate()"
+                (ngModelChange)="onDatePickerChange($event)"
+                dateFormat="dd M yy"
+                [showIcon]="true"
+                [iconDisplay]="'input'"
+                [showButtonBar]="true"
+                appendTo="body"
+                panelStyleClass="!z-[99999]"
+                [styleClass]="'w-full'"
+                [inputStyleClass]="'!text-[13px] !min-h-9 !rounded-lg !border-border !bg-card !text-foreground'"
+                aria-label="Due date"
+              ></p-datepicker>
+            </div>
+
+              <!-- Assignee -->
+              <div class="mb-3 max-sm:mb-0">
+                <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Assignee</label>
+                <div class="relative">
+                  <button type="button"
+                    class="flex items-center justify-between gap-1.5 w-full min-h-9 px-2.5 rounded-lg border border-border bg-card cursor-pointer hover:border-primary transition-colors"
+                    (click)="toggleDropdown('assignee')" [attr.aria-expanded]="activeDropdown() === 'assignee'" aria-haspopup="listbox">
                     @if (assignee(); as member) {
-                      <span class="task-detail-assignee-chip">
-                        <span class="task-detail-avatar" [class]="member.accent">{{ member.initials }}</span>
-                        <span class="text-sm font-medium text-foreground">{{ member.name }}</span>
+                      <span class="flex items-center gap-1.5">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0" [class]="member.accent">{{ member.initials }}</span>
+                        <span class="text-[13px] font-medium text-foreground truncate">{{ member.name }}</span>
                       </span>
                     } @else {
-                      <span class="flex items-center gap-2">
-                        <lucide-icon [img]="UserIcon" [size]="15" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
-                        <span class="text-sm text-muted-foreground">Unassigned</span>
+                      <span class="flex items-center gap-1.5">
+                        <lucide-icon [img]="UserIcon" [size]="14" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
+                        <span class="text-[13px] text-muted-foreground">Unassigned</span>
                       </span>
                     }
-                    <lucide-icon [img]="ChevronDownIcon" [size]="14" class="text-muted-foreground ml-auto" aria-hidden="true"></lucide-icon>
+                    <lucide-icon [img]="ChevronDownIcon" [size]="13" class="text-muted-foreground ml-auto shrink-0" aria-hidden="true"></lucide-icon>
                   </button>
                   @if (activeDropdown() === 'assignee') {
-                    <div class="task-detail-dropdown-panel task-detail-dropdown-panel--wide" role="listbox" aria-label="Assignee options">
-                      <!-- Search bar -->
-                      <div class="task-detail-dropdown-search">
-                        <lucide-icon [img]="SearchIcon" [size]="14" class="text-muted-foreground shrink-0" aria-hidden="true"></lucide-icon>
-                        <input
-                          type="text"
-                          class="task-detail-dropdown-search-input"
-                          placeholder="Search members…"
-                          [ngModel]="memberSearch()"
-                          (ngModelChange)="memberSearch.set($event)"
-                          aria-label="Search team members"
-                        />
+                    <div class="dropdown-panel absolute top-[calc(100%+3px)] left-0 z-50 min-w-56 rounded-lg border border-border bg-card shadow-lg p-1 max-h-64 overflow-y-auto" role="listbox">
+                      <!-- Search -->
+                      <div class="flex items-center gap-1.5 px-2 py-1.5 border-b border-border mb-1">
+                        <lucide-icon [img]="SearchIcon" [size]="13" class="text-muted-foreground shrink-0" aria-hidden="true"></lucide-icon>
+                        <input type="text"
+                          class="flex-1 min-w-0 text-[13px] text-foreground bg-transparent border-none outline-none placeholder:text-muted-foreground/50"
+                          placeholder="Search members…" [ngModel]="memberSearch()" (ngModelChange)="memberSearch.set($event)" aria-label="Search members" />
                       </div>
-                      <!-- Clear option -->
                       @if (task()?.assigneeId) {
-                        <button type="button" class="task-detail-dropdown-item task-detail-dropdown-item--clear" (click)="clearAssignee()">
-                          <lucide-icon [img]="XIcon" [size]="14" class="text-muted-foreground" aria-hidden="true"></lucide-icon>
-                          <span class="text-muted-foreground">Unassign</span>
+                        <button type="button" class="flex items-center gap-2 w-full min-h-8 px-2 rounded text-[13px] text-muted-foreground hover:bg-muted cursor-pointer transition-colors border-b border-border mb-1"
+                          (click)="clearAssignee()">
+                          <lucide-icon [img]="XIcon" [size]="13" aria-hidden="true"></lucide-icon>
+                          Unassign
                         </button>
                       }
-                      <!-- Member list -->
                       @for (member of filteredMembers(); track member.id) {
-                        <button type="button" class="task-detail-dropdown-item" role="option"
+                        <button type="button" role="option"
+                          class="flex items-center gap-2 w-full min-h-8 px-2 rounded text-left bg-transparent hover:bg-muted cursor-pointer transition-colors"
+                          [class.bg-muted]="task()?.assigneeId === member.id"
                           [attr.aria-selected]="task()?.assigneeId === member.id"
-                          [class.task-detail-dropdown-item--active]="task()?.assigneeId === member.id"
                           (click)="selectAssignee(member.id)">
-                          <span class="task-detail-avatar task-detail-avatar--sm" [class]="member.accent">{{ member.initials }}</span>
+                          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0" [class]="member.accent">{{ member.initials }}</span>
                           <div class="flex flex-col min-w-0">
-                            <span class="text-sm font-medium text-foreground truncate">{{ member.name }}</span>
-                            <span class="text-[11px] text-muted-foreground truncate">{{ member.role }}</span>
+                            <span class="text-[13px] font-medium text-foreground truncate">{{ member.name }}</span>
+                            <span class="text-[10px] text-muted-foreground truncate">{{ member.role }}</span>
                           </div>
                           @if (task()?.assigneeId === member.id) {
-                            <lucide-icon [img]="CheckIcon" [size]="14" class="ml-auto text-primary shrink-0" aria-hidden="true"></lucide-icon>
+                            <lucide-icon [img]="CheckIcon" [size]="13" class="ml-auto text-primary shrink-0" aria-hidden="true"></lucide-icon>
                           }
                         </button>
                       }
                       @if (filteredMembers().length === 0) {
-                        <div class="task-detail-dropdown-empty">No members found</div>
+                        <div class="py-3 px-2 text-center text-[12px] text-muted-foreground">No members found</div>
                       }
                     </div>
                   }
                 </div>
               </div>
 
-              <!-- ── Owner ── -->
-              <div class="task-detail-field">
-                <label class="task-detail-field-label">Owner</label>
-                <div class="flex items-center min-h-11">
-                  @if (owner(); as ownerMember) {
-                    <span class="task-detail-assignee-chip">
-                      <span class="task-detail-avatar" [class]="ownerMember.accent">{{ ownerMember.initials }}</span>
-                      <span class="text-sm font-medium text-foreground">{{ ownerMember.name }}</span>
+              <!-- Created by (read-only) -->
+              <div class="mb-3 max-sm:mb-0">
+                <label class="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Created by</label>
+                <div class="flex items-center min-h-9 px-2.5 rounded-lg bg-muted/50">
+                  @if (creator(); as creatorMember) {
+                    <span class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold shrink-0" [class]="creatorMember.accent">{{ creatorMember.initials }}</span>
+                      <span class="text-[13px] font-medium text-foreground">{{ creatorMember.name }}</span>
                     </span>
                   } @else {
-                    <span class="text-sm text-muted-foreground">No owner</span>
+                    <span class="text-[13px] text-muted-foreground">Unknown</span>
                   }
                 </div>
               </div>
+
             </aside>
           </div>
 
           <!-- ═══ FOOTER ═══ -->
-          <footer class="task-detail-footer">
-            <button type="button" class="task-detail-cancel-btn" (click)="onClose()" aria-label="Cancel and close">
+          <footer class="flex items-center justify-end gap-2.5 px-4 py-2.5 border-t border-border bg-card shrink-0">
+            <button type="button"
+              class="px-4 min-h-9 rounded-md border border-border bg-background text-[13px] font-medium text-foreground cursor-pointer hover:bg-muted transition-colors"
+              (click)="onClose()">
               Cancel
             </button>
-            <button type="button" class="task-detail-save-btn" (click)="onSave()" [attr.aria-label]="isNewTask() ? 'Add task' : 'Save changes'">
+            <button type="button"
+              class="px-5 min-h-9 rounded-md bg-primary text-[13px] font-semibold text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity shadow-sm"
+              (click)="onSave()">
               {{ isNewTask() ? 'Add' : 'Save' }}
             </button>
           </footer>
         </div>
       </div>
+
+      <!-- ═══ ATTACHMENT PREVIEW LIGHTBOX ═══ -->
+      @if (previewFile()) {
+        <div class="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 backdrop-blur-sm" (click)="closePreview()">
+          <div class="relative bg-card rounded-xl border border-border shadow-2xl max-w-lg w-[90vw] max-h-[80vh] overflow-hidden flex flex-col" (click)="$event.stopPropagation()">
+            <header class="flex items-center justify-between px-4 py-2.5 border-b border-border">
+              <span class="text-sm font-semibold text-foreground truncate">{{ previewFile()!.name }}</span>
+              <button type="button" class="flex items-center justify-center w-7 h-7 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer" (click)="closePreview()" aria-label="Close preview">
+                <lucide-icon [img]="XIcon" [size]="15" aria-hidden="true"></lucide-icon>
+              </button>
+            </header>
+            <div class="flex-1 flex items-center justify-center p-6 overflow-auto">
+              @if (previewFile()!.type === 'jpg' || previewFile()!.type === 'png') {
+                <div class="flex flex-col items-center gap-3 text-center">
+                  <div class="w-24 h-24 rounded-xl flex items-center justify-center" [class]="fileTypeColor(previewFile()!.type)">
+                    <span class="text-2xl font-bold uppercase">{{ fileTypeLabel(previewFile()!.type) }}</span>
+                  </div>
+                  <p class="text-sm text-foreground font-medium">{{ previewFile()!.name }}</p>
+                  <p class="text-xs text-muted-foreground">Image preview · {{ previewFile()!.size }}</p>
+                </div>
+              } @else if (previewFile()!.type === 'pdf') {
+                <div class="flex flex-col items-center gap-3 text-center">
+                  <div class="w-24 h-24 rounded-xl flex items-center justify-center" [class]="fileTypeColor('pdf')">
+                    <span class="text-2xl font-bold uppercase">PDF</span>
+                  </div>
+                  <p class="text-sm text-foreground font-medium">{{ previewFile()!.name }}</p>
+                  <p class="text-xs text-muted-foreground">PDF document · {{ previewFile()!.size }}</p>
+                  <button class="mt-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity">Download PDF</button>
+                </div>
+              } @else {
+                <div class="flex flex-col items-center gap-3 text-center">
+                  <div class="w-24 h-24 rounded-xl flex items-center justify-center" [class]="fileTypeColor(previewFile()!.type)">
+                    <span class="text-2xl font-bold uppercase">{{ fileTypeLabel(previewFile()!.type) }}</span>
+                  </div>
+                  <p class="text-sm text-foreground font-medium">{{ previewFile()!.name }}</p>
+                  <p class="text-xs text-muted-foreground">{{ fileTypeLabel(previewFile()!.type) }} file · {{ previewFile()!.size }}</p>
+                  <button class="mt-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium cursor-pointer hover:opacity-90 transition-opacity">Download</button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
     }
   `,
   styles: [
     `
       :host { display: contents; }
 
-      /* ═══ PORTAL ═══ */
-      .task-detail-portal {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        isolation: isolate;
-      }
-
-      /* ═══ BACKDROP — solid dark ═══ */
-      .task-detail-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 1;
-        background: rgba(0, 0, 0, 0.55);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-      }
-
-      /* ═══ MODAL — solid card bg ═══ */
-      .task-detail-modal {
-        position: relative;
-        z-index: 2;
-        display: flex;
-        flex-direction: column;
-        width: 94vw;
-        max-width: 820px;
-        max-height: 90dvh;
-        border-radius: 1rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.03);
-        overflow: hidden;
+      /* Only essential keyframe animations — everything else is Tailwind */
+      .task-modal {
         animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        will-change: transform, opacity;
       }
 
-      .task-detail-modal--expanded {
-        max-width: 95vw;
-        width: 95vw;
-        max-height: 95dvh;
+      .dropdown-panel {
+        animation: dropdownFadeIn 0.12s ease;
       }
 
-      /* ═══ HEADER ═══ */
-      .task-detail-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.75rem 1.25rem;
-        border-bottom: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        flex-shrink: 0;
-      }
-
-      .task-detail-breadcrumb {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-        flex-wrap: wrap;
-        font-size: 0.875rem;
-      }
-
-      .task-detail-breadcrumb-full {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-
-      .task-detail-header-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-        padding: 0.375rem;
-        border-radius: 0.375rem;
-        border: none;
-        background: transparent;
-        color: hsl(var(--muted-foreground));
-        cursor: pointer;
-        transition: background 0.15s ease, color 0.15s ease;
-      }
-
-      .task-detail-header-btn:hover {
-        background: hsl(var(--muted));
-        color: hsl(var(--foreground));
-      }
-
-      /* ═══ SWIPE HANDLE (mobile) ═══ */
-      .task-detail-swipe-handle {
-        display: none;
-        justify-content: center;
-        padding: 0.5rem 0 0.25rem;
-        flex-shrink: 0;
-        background: hsl(var(--card));
-      }
-
-      .task-detail-swipe-bar {
-        width: 2.5rem;
-        height: 0.25rem;
-        border-radius: 9999px;
-        background: hsl(var(--muted-foreground));
-        opacity: 0.35;
-      }
-
-      /* ═══ BODY ═══ */
-      .task-detail-body {
-        display: flex;
-        flex: 1;
-        min-height: 0;
-        overflow: hidden;
-      }
-
-      .task-detail-left {
-        flex: 1;
-        min-width: 0;
-        overflow-y: auto;
-        padding: 1.5rem;
-        border-right: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-      }
-
-      .task-detail-right {
-        width: 17rem;
-        flex-shrink: 0;
-        overflow-y: auto;
-        padding: 1.0rem;
-        background: hsl(var(--background));
-      }
-
-      /* ═══ TITLE BLOCK — solid muted bg ═══ */
-      .task-detail-title-block {
-        display: flex;
-        gap: 0.875rem;
-        align-items: flex-start;
-        padding: 1.25rem;
-        border-radius: 0.75rem;
-        background: hsl(var(--muted));
-        margin-bottom: 1.5rem;
-      }
-
-      .task-detail-title-input {
-        width: 100%;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: hsl(var(--foreground));
-        background: transparent;
-        border: none;
-        outline: none;
-        padding: 0;
-      }
-
-      .task-detail-title-input::placeholder {
-        color: hsl(var(--muted-foreground));
-        opacity: 0.6;
-      }
-
-      /* ═══ EDITABLE DESCRIPTION ═══ */
-      .task-detail-description {
-        width: 100%;
-        margin-top: 0.5rem;
-        font-size: 0.875rem;
-        line-height: 1.5;
-        color: hsl(var(--foreground));
-        background: transparent;
-        border: none;
-        outline: none;
-        padding: 0;
-        resize: vertical;
-        min-height: 2.5rem;
-        font-family: inherit;
-      }
-
-      .task-detail-description::placeholder {
-        color: hsl(var(--muted-foreground));
-        opacity: 0.6;
-      }
-
-      /* ═══ CHECK BUTTON ═══ */
-      .task-detail-check-btn {
-        width: 1.25rem;
-        height: 1.25rem;
-        min-width: 1.25rem;
-        min-height: 1.25rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 0.25rem;
-        border: 2px solid hsl(var(--border));
-        background: hsl(var(--background));
-        cursor: pointer;
-        transition: border-color 0.15s ease, background 0.15s ease;
-      }
-
-      .task-detail-check-btn:hover { border-color: hsl(var(--primary)); }
-      .task-detail-check-btn--done {
-        background: hsl(var(--primary)) !important;
-        border-color: hsl(var(--primary)) !important;
-        color: hsl(var(--primary-foreground)) !important;
-      }
-
-      /* ═══ SECTION TOGGLE ═══ */
-      .task-detail-section-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        width: 100%;
-        min-height: 2.75rem;
-        padding: 0.5rem 0;
-        border: none;
-        border-bottom: 1px solid hsl(var(--border));
-        background: transparent;
-        margin-bottom: 0.75rem;
-        text-align: left;
-        cursor: pointer;
-      }
-
-      /* ═══ SUBTASK ROW ═══ */
-      .task-detail-subtask-row {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        padding: 0.25rem 0.5rem;
-        min-height: 2.75rem;
-        border-radius: 0.5rem;
-        transition: background 0.1s ease;
-      }
-
-      .task-detail-subtask-row:hover {
-        background: hsl(var(--muted));
-      }
-
-      .task-detail-subtask-check {
-        width: 1.25rem;
-        height: 1.25rem;
-        min-width: 1.25rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 0.25rem;
-        border: 2px solid hsl(var(--border));
-        background: hsl(var(--background));
-        cursor: pointer;
-        transition: border-color 0.15s ease, background 0.15s ease;
-        flex-shrink: 0;
-      }
-
-      .task-detail-subtask-check:hover { border-color: hsl(var(--primary)); }
-      .task-detail-subtask-check--done {
-        background: hsl(var(--primary)) !important;
-        border-color: hsl(var(--primary)) !important;
-        color: hsl(var(--primary-foreground)) !important;
-      }
-
-      .task-detail-subtask-input {
-        flex: 1;
-        min-width: 0;
-        font-size: 0.875rem;
-        color: hsl(var(--foreground));
-        background: transparent;
-        border: none;
-        outline: none;
-        padding: 0.25rem 0;
-      }
-
-      .task-detail-subtask-delete {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 2rem;
-        min-height: 2rem;
-        border-radius: 0.25rem;
-        border: none;
-        background: transparent;
-        color: hsl(var(--muted-foreground));
-        cursor: pointer;
-        opacity: 0;
-        transition: opacity 0.1s ease, color 0.1s ease, background 0.1s ease;
-      }
-
-      .task-detail-subtask-row:hover .task-detail-subtask-delete { opacity: 1; }
-      .task-detail-subtask-delete:hover { color: hsl(var(--destructive)); background: hsl(var(--muted)); }
-
-      /* ═══ ATTACHMENT ROW — solid bg ═══ */
-      .task-detail-attachment-row {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.625rem;
-        border-radius: 0.5rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--background));
-        min-height: 2.75rem;
-        transition: border-color 0.15s ease;
-      }
-
-      .task-detail-attachment-row:hover { border-color: hsl(var(--primary)); }
-
-      .task-detail-file-badge {
-        width: 2.25rem;
-        height: 2.25rem;
-        min-width: 2.25rem;
-        border-radius: 0.5rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .task-detail-icon-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 2.25rem;
-        min-height: 2.25rem;
-        padding: 0.25rem;
-        border-radius: 0.375rem;
-        border: none;
-        background: transparent;
-        color: hsl(var(--muted-foreground));
-        cursor: pointer;
-        transition: background 0.15s ease, color 0.15s ease;
-      }
-
-      .task-detail-icon-btn:hover {
-        background: hsl(var(--muted));
-        color: hsl(var(--foreground));
-      }
-
-      .task-detail-add-btn {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        min-height: 2.75rem;
-        padding: 0.25rem 0;
-        font-size: 0.875rem;
-        color: hsl(var(--muted-foreground));
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        transition: color 0.15s ease;
-      }
-
-      .task-detail-add-btn:hover { color: hsl(var(--foreground)); }
-
-      /* ═══ FIELD COMPONENTS ═══ */
-      .task-detail-field {
-        margin-bottom: 1.25rem;
-      }
-
-      .task-detail-field:last-child { margin-bottom: 0; }
-
-      .task-detail-field-label {
-        display: block;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: hsl(var(--muted-foreground));
-        margin-bottom: 0.375rem;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-
-      /* ═══ CUSTOM DROPDOWN ═══ */
-      .task-detail-dropdown-host {
-        position: relative;
-      }
-
-      .task-detail-dropdown-trigger {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        width: 100%;
-        min-height: 2.75rem;
-        padding: 0.375rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        cursor: pointer;
-        transition: border-color 0.15s ease;
-      }
-
-      .task-detail-dropdown-trigger:hover {
-        border-color: hsl(var(--primary));
-      }
-
-      .task-detail-dropdown-panel {
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        right: 0;
-        z-index: 50;
-        border-radius: 0.5rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        box-shadow: 0 8px 30px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
-        padding: 0.25rem;
-        animation: dropdownFadeIn 0.15s ease;
-        max-height: 16rem;
-        overflow-y: auto;
-      }
-
-      .task-detail-dropdown-panel--wide {
-        min-width: 14rem;
-        right: auto;
-      }
-
-      .task-detail-dropdown-item {
-        display: flex;
-        align-items: center;
-        gap: 0.625rem;
-        width: 100%;
-        min-height: 2.5rem;
-        padding: 0.375rem 0.625rem;
-        border-radius: 0.375rem;
-        border: none;
-        background: transparent;
-        font-size: 0.875rem;
-        color: hsl(var(--foreground));
-        cursor: pointer;
-        transition: background 0.1s ease;
-        text-align: left;
-      }
-
-      .task-detail-dropdown-item:hover {
-        background: hsl(var(--muted));
-      }
-
-      .task-detail-dropdown-item--active {
-        background: hsl(var(--muted));
-        font-weight: 500;
-      }
-
-      .task-detail-dropdown-item--clear {
-        border-bottom: 1px solid hsl(var(--border));
-        border-radius: 0.375rem 0.375rem 0 0;
-        margin-bottom: 0.25rem;
-      }
-
-      .task-detail-dropdown-empty {
-        padding: 1rem 0.75rem;
-        text-align: center;
-        font-size: 0.8125rem;
-        color: hsl(var(--muted-foreground));
-      }
-
-      /* Dropdown search bar */
-      .task-detail-dropdown-search {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.5rem 0.625rem;
-        border-bottom: 1px solid hsl(var(--border));
-        margin-bottom: 0.25rem;
-      }
-
-      .task-detail-dropdown-search-input {
-        flex: 1;
-        min-width: 0;
-        font-size: 0.875rem;
-        color: hsl(var(--foreground));
-        background: transparent;
-        border: none;
-        outline: none;
-        padding: 0;
-      }
-
-      .task-detail-dropdown-search-input::placeholder {
-        color: hsl(var(--muted-foreground));
-        opacity: 0.6;
-      }
-
-      /* Dot indicator */
-      .task-detail-dot {
-        width: 0.5rem;
-        height: 0.5rem;
-        border-radius: 9999px;
-        flex-shrink: 0;
-      }
-
-      /* Badge */
-      .task-detail-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.25rem 0.625rem;
-        border-radius: 0.375rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-      }
-
-      /* ═══ DATE INPUT ═══ */
-      .task-detail-date-wrap {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        min-height: 2.75rem;
-        padding: 0.375rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        transition: border-color 0.15s ease;
-      }
-
-      .task-detail-date-wrap:focus-within {
-        border-color: hsl(var(--primary));
-      }
-
-      .task-detail-date-input {
-        flex: 1;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: hsl(var(--foreground));
-        background: transparent;
-        border: none;
-        outline: none;
-        cursor: pointer;
-      }
-
-      .task-detail-date-input::-webkit-calendar-picker-indicator {
-        cursor: pointer;
-        opacity: 0.5;
-      }
-
-      /* ═══ ASSIGNEE CHIP ═══ */
-      .task-detail-assignee-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-
-      .task-detail-avatar {
-        width: 1.625rem;
-        height: 1.625rem;
-        border-radius: 9999px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.5625rem;
-        font-weight: 700;
-        border: 1px solid transparent;
-        flex-shrink: 0;
-      }
-
-      .task-detail-avatar--sm {
-        width: 1.5rem;
-        height: 1.5rem;
-        font-size: 0.5rem;
-      }
-
-      /* ═══ FOOTER — solid bg ═══ */
-      .task-detail-footer {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        padding: 1rem 1.25rem;
-        border-top: 1px solid hsl(var(--border));
-        background: hsl(var(--card));
-        flex-shrink: 0;
-      }
-
-      .task-detail-cancel-btn {
-        padding: 0.5rem 1.25rem;
-        min-height: 2.75rem;
-        border-radius: 0.375rem;
-        border: 1px solid hsl(var(--border));
-        background: hsl(var(--background));
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: hsl(var(--foreground));
-        cursor: pointer;
-        transition: background 0.15s ease;
-      }
-
-      .task-detail-cancel-btn:hover { background: hsl(var(--muted)); }
-
-      .task-detail-save-btn {
-        padding: 0.5rem 1.5rem;
-        min-height: 2.75rem;
-        border-radius: 0.375rem;
-        border: none;
-        background: hsl(var(--primary));
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: hsl(var(--primary-foreground));
-        cursor: pointer;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        transition: opacity 0.15s ease;
-      }
-
-      .task-detail-save-btn:hover { opacity: 0.9; }
-
-      /* ═══ ANIMATIONS ═══ */
       @keyframes modalFadeIn {
         from { opacity: 0; transform: translateY(16px) scale(0.98); }
         to   { opacity: 1; transform: translateY(0) scale(1); }
       }
 
       @keyframes dropdownFadeIn {
-        from { opacity: 0; transform: translateY(-4px); }
+        from { opacity: 0; transform: translateY(-3px); }
         to   { opacity: 1; transform: translateY(0); }
       }
 
-      /* ═══ MOBILE (≤ 700px) — full screen, stacked ═══ */
-      @media (max-width: 700px) {
-        .task-detail-portal { align-items: stretch; justify-content: stretch; }
-
-        .task-detail-modal {
-          width: 100vw; max-width: 100vw;
-          height: 100dvh; max-height: 100dvh;
-          border-radius: 0; border: none;
+      /* Mobile: full-screen modal */
+      @media (max-width: 640px) {
+        .task-modal {
+          width: 100vw !important;
+          max-width: 100vw !important;
+          height: 100dvh !important;
+          max-height: 100dvh !important;
+          border-radius: 0 !important;
+          border: none !important;
           animation: modalSlideUpMobile 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        .task-detail-modal--expanded { max-width: 100vw; width: 100vw; max-height: 100dvh; }
-        .task-detail-backdrop { background: rgba(0,0,0,0.6); }
-        .task-detail-swipe-handle { display: flex; }
-        .task-detail-expand-btn { display: none; }
-
-        .task-detail-body { flex-direction: column; overflow-y: auto; }
-        .task-detail-left { border-right: none; border-bottom: 1px solid hsl(var(--border)); padding: 1rem; flex: none; overflow-y: visible; }
-        .task-detail-right { width: 100%; padding: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; overflow-y: visible; }
-        .task-detail-field { margin-bottom: 0; }
-        .task-detail-header { padding: 0.625rem 1rem; }
-        .task-detail-footer { padding: 0.75rem 1rem; }
-
-        .task-detail-dropdown-panel { position: fixed; top: auto; bottom: 0; left: 0; right: 0; border-radius: 1rem 1rem 0 0; max-height: 50dvh; animation: sheetSlideUp 0.2s ease; }
-        .task-detail-dropdown-panel--wide { min-width: auto; }
-      }
-
-      @media (max-width: 400px) {
-        .task-detail-right { grid-template-columns: 1fr; }
-      }
-
-      @media (max-width: 480px) {
-        .task-detail-breadcrumb-full { display: none; }
+        .dropdown-panel {
+          position: fixed !important;
+          top: auto !important;
+          bottom: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          border-radius: 1rem 1rem 0 0 !important;
+          max-height: 50dvh !important;
+          animation: sheetSlideUp 0.2s ease;
+        }
       }
 
       @keyframes modalSlideUpMobile {
@@ -1205,6 +653,7 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
   readonly CopyIcon = Copy;
   readonly DownloadIcon = Download;
   readonly ExpandIcon = Expand;
+  readonly EyeIcon = Eye;
   readonly MoreIcon = MoreHorizontal;
   readonly PlusIcon = Plus;
   readonly SearchIcon = Search;
@@ -1216,17 +665,14 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
   readonly expanded = signal(false);
   readonly subtasksOpen = signal(true);
   readonly attachmentsOpen = signal(true);
-
-  /** Which dropdown is currently open: null = none */
   readonly activeDropdown = signal<'status' | 'priority' | 'assignee' | null>(null);
-
-  /** Assignee search term */
   readonly memberSearch = signal('');
+  readonly previewFile = signal<Attachment | null>(null);
 
   readonly statuses = STATUSES;
   readonly priorities = PRIORITIES;
 
-  // Swipe state
+  // Swipe
   readonly swiping = signal(false);
   private touchStartY = 0;
   private touchDeltaY = 0;
@@ -1236,7 +682,6 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
     return offset > 0 ? `translateY(${offset}px)` : '';
   });
 
-  // Cleanup
   private keydownUnlisten: (() => void) | null = null;
   private clickOutsideUnlisten: (() => void) | null = null;
   private portalMoved = false;
@@ -1248,7 +693,6 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
     { id: 'st-3', text: 'Write brief descriptions or microcopy for each onboarding screen that guides the user through the app\'s core functionalities.', completed: true },
   ]);
 
-  // ── Demo attachments ───────────────────────────────────────────
   readonly attachments = signal<Attachment[]>([
     { id: 'att-1', name: 'Microcopy_Content.docx', size: '2.89KB', type: 'doc' },
     { id: 'att-2', name: 'Onboarding_Wireframes.pdf', size: '2.89KB', type: 'pdf' },
@@ -1271,35 +715,27 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
     return this.board.memberById(t.assigneeId) ?? null;
   });
 
-  readonly owner = computed(() => {
+  /** Creator = first member of the project (distinct from assignee) */
+  readonly creator = computed(() => {
     const t = this.task();
     if (!t) return null;
-    if (t.assigneeId) return this.board.memberById(t.assigneeId) ?? null;
     const project = this.board.projectById(t.projectId);
     if (project?.memberIds.length) return this.board.memberById(project.memberIds[0]) ?? null;
     return null;
   });
 
-  readonly formattedDueDate = computed(() => {
-    const t = this.task();
-    if (!t) return 'No date';
-    const d = new Date(`${t.dueDate}T00:00:00`);
-    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-  });
-
   readonly isNewTask = computed(() => this.task()?.title === 'Untitled task');
 
-  readonly statusBadgeClass = computed((): string => {
-    const s = this.task()?.status ?? 'todo';
-    return STATUS_BADGE[s];
+  /** Convert ISO date string to Date object for PrimeNG DatePicker */
+  readonly dueDateAsDate = computed((): Date | null => {
+    const t = this.task();
+    if (!t?.dueDate) return null;
+    return new Date(`${t.dueDate}T00:00:00`);
   });
 
-  readonly priorityBadgeClass = computed((): string => {
-    const p = this.task()?.priority ?? 'medium';
-    return PRIORITY_BADGE[p];
-  });
+  readonly statusBadgeClass = computed((): string => STATUS_BADGE[this.task()?.status ?? 'todo']);
+  readonly priorityBadgeClass = computed((): string => PRIORITY_BADGE[this.task()?.priority ?? 'medium']);
 
-  /** Filtered members for the searchable assignee dropdown */
   readonly filteredMembers = computed((): TeamMember[] => {
     const q = this.memberSearch().trim().toLowerCase();
     const all = this.board.members();
@@ -1324,7 +760,9 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
       this.keydownUnlisten = this.renderer.listen(this.document, 'keydown', (e: KeyboardEvent) => {
         if (e.key === 'Escape') {
           e.preventDefault();
-          if (this.activeDropdown()) {
+          if (this.previewFile()) {
+            this.previewFile.set(null);
+          } else if (this.activeDropdown()) {
             this.activeDropdown.set(null);
           } else {
             this.onClose();
@@ -1341,30 +779,18 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
       });
     } else {
       this.renderer.removeStyle(this.document.body, 'overflow');
-
-      if (this.keydownUnlisten) {
-        this.keydownUnlisten();
-        this.keydownUnlisten = null;
-      }
-
+      if (this.keydownUnlisten) { this.keydownUnlisten(); this.keydownUnlisten = null; }
       if (this.portalMoved && this.portalHost?.nativeElement) {
-        try {
-          this.elRef.nativeElement.appendChild(this.portalHost.nativeElement);
-        } catch {
-          // Element may already be removed
-        }
+        try { this.elRef.nativeElement.appendChild(this.portalHost.nativeElement); } catch { /* noop */ }
         this.portalMoved = false;
       }
-
-      // Reset dropdown / search state
       this.activeDropdown.set(null);
       this.memberSearch.set('');
+      this.previewFile.set(null);
     }
   });
 
-  ngAfterViewInit(): void {
-    // Portal handled reactively via the effect
-  }
+  ngAfterViewInit(): void { /* portal handled via effect */ }
 
   ngOnDestroy(): void {
     this.renderer.removeStyle(this.document.body, 'overflow');
@@ -1382,154 +808,67 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
   private trapFocus(): void {
     const portal = this.portalHost?.nativeElement;
     if (!portal) return;
-
     const sel = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
     const els = portal.querySelectorAll<HTMLElement>(sel);
-    if (els.length === 0) return;
-
-    const first = els[0];
-    const last = els[els.length - 1];
+    if (!els.length) return;
+    const first = els[0]; const last = els[els.length - 1];
     first.focus();
-
     portal.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
-      if (e.shiftKey) {
-        if (this.document.activeElement === first) { e.preventDefault(); last.focus(); }
-      } else {
-        if (this.document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
+      if (e.shiftKey) { if (this.document.activeElement === first) { e.preventDefault(); last.focus(); } }
+      else { if (this.document.activeElement === last) { e.preventDefault(); first.focus(); } }
     });
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  BACKDROP / CLICK OUTSIDE
+  //  INTERACTIONS
   // ═══════════════════════════════════════════════════════════════
 
   onBackdropClick(event: MouseEvent): void {
-    // Only close if clicking directly on the portal (backdrop area)
-    if ((event.target as HTMLElement).classList.contains('task-detail-portal') ||
-        (event.target as HTMLElement).classList.contains('task-detail-backdrop')) {
+    const el = event.target as HTMLElement;
+    if (el === this.portalHost?.nativeElement || el.classList.contains('bg-black/55')) {
       this.onClose();
     }
   }
 
-  // ═══════════════════════════════════════════════════════════════
-  //  SWIPE TO CLOSE
-  // ═══════════════════════════════════════════════════════════════
-
-  onTouchStart(event: TouchEvent): void {
-    this.touchStartY = event.touches[0].clientY;
-    this.touchDeltaY = 0;
-    this.swiping.set(true);
-  }
-
-  onTouchMove(event: TouchEvent): void {
-    this.touchDeltaY = event.touches[0].clientY - this.touchStartY;
-    if (this.touchDeltaY > 0) {
-      this._swipeOffset.set(this.touchDeltaY);
-    }
-  }
-
-  onTouchEnd(): void {
-    this.swiping.set(false);
-    if (this.touchDeltaY > SWIPE_THRESHOLD) {
-      this.onClose();
-    }
-    this._swipeOffset.set(0);
-    this.touchDeltaY = 0;
-  }
+  onTouchStart(event: TouchEvent): void { this.touchStartY = event.touches[0].clientY; this.touchDeltaY = 0; this.swiping.set(true); }
+  onTouchMove(event: TouchEvent): void { this.touchDeltaY = event.touches[0].clientY - this.touchStartY; if (this.touchDeltaY > 0) this._swipeOffset.set(this.touchDeltaY); }
+  onTouchEnd(): void { this.swiping.set(false); if (this.touchDeltaY > SWIPE_THRESHOLD) this.onClose(); this._swipeOffset.set(0); this.touchDeltaY = 0; }
 
   // ═══════════════════════════════════════════════════════════════
-  //  DROPDOWN MANAGEMENT
+  //  DROPDOWNS
   // ═══════════════════════════════════════════════════════════════
 
   toggleDropdown(name: 'status' | 'priority' | 'assignee'): void {
-    if (this.activeDropdown() === name) {
-      this.activeDropdown.set(null);
-      this.memberSearch.set('');
-    } else {
-      this.activeDropdown.set(name);
-      this.memberSearch.set('');
-    }
-  }
-
-  selectStatus(status: TaskStatus): void {
-    const t = this.task();
-    if (!t) return;
-    this.statusChange.emit({ taskId: t.id, status });
-    this.activeDropdown.set(null);
-  }
-
-  selectPriority(priority: TaskPriority): void {
-    const t = this.task();
-    if (!t) return;
-    this.priorityChange.emit({ taskId: t.id, priority });
-    this.activeDropdown.set(null);
-  }
-
-  selectAssignee(memberId: string): void {
-    const t = this.task();
-    if (!t) return;
-    this.assigneeChange.emit({ taskId: t.id, memberId });
-    this.activeDropdown.set(null);
+    this.activeDropdown.set(this.activeDropdown() === name ? null : name);
     this.memberSearch.set('');
   }
 
-  clearAssignee(): void {
-    const t = this.task();
-    if (!t) return;
-    this.assigneeChange.emit({ taskId: t.id, memberId: null });
-    this.activeDropdown.set(null);
-    this.memberSearch.set('');
-  }
+  selectStatus(status: TaskStatus): void { const t = this.task(); if (t) { this.statusChange.emit({ taskId: t.id, status }); } this.activeDropdown.set(null); }
+  selectPriority(priority: TaskPriority): void { const t = this.task(); if (t) { this.priorityChange.emit({ taskId: t.id, priority }); } this.activeDropdown.set(null); }
+  selectAssignee(memberId: string): void { const t = this.task(); if (t) { this.assigneeChange.emit({ taskId: t.id, memberId }); } this.activeDropdown.set(null); this.memberSearch.set(''); }
+  clearAssignee(): void { const t = this.task(); if (t) { this.assigneeChange.emit({ taskId: t.id, memberId: null }); } this.activeDropdown.set(null); this.memberSearch.set(''); }
 
-  onDueDateChange(date: string): void {
+  /** PrimeNG DatePicker change — convert Date back to ISO string */
+  onDatePickerChange(date: Date | null): void {
     const t = this.task();
     if (!t || !date) return;
-    this.dueDateChange.emit({ taskId: t.id, dueDate: date });
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    this.dueDateChange.emit({ taskId: t.id, dueDate: iso });
   }
 
   // ═══════════════════════════════════════════════════════════════
   //  HELPERS
   // ═══════════════════════════════════════════════════════════════
 
-  statusLabel(status: TaskStatus): string {
-    return STATUS_LABELS[status];
-  }
+  statusLabel(status: TaskStatus): string { return STATUS_LABELS[status]; }
+  statusDot(status: TaskStatus): string { return STATUS_DOT[status]; }
+  priorityDot(priority: TaskPriority): string { return PRIORITY_DOT[priority]; }
+  fileTypeColor(type: string): string { return FILE_TYPE_COLORS[type] ?? FILE_TYPE_COLORS['other']; }
+  fileTypeLabel(type: string): string { return FILE_TYPE_LABELS[type] ?? FILE_TYPE_LABELS['other']; }
 
-  statusDot(status: TaskStatus): string {
-    return STATUS_DOT[status];
-  }
-
-  priorityDot(priority: TaskPriority): string {
-    return PRIORITY_DOT[priority];
-  }
-
-  fileTypeColor(type: string): string {
-    return FILE_TYPE_COLORS[type] ?? FILE_TYPE_COLORS['other'];
-  }
-
-  fileTypeLabel(type: string): string {
-    return FILE_TYPE_LABELS[type] ?? FILE_TYPE_LABELS['other'];
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  MODAL LIFECYCLE
-  // ═══════════════════════════════════════════════════════════════
-
-  onClose(): void {
-    this.open.set(false);
-    this.closed.emit();
-  }
-
-  onSave(): void {
-    this.open.set(false);
-    this.closed.emit();
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  TASK MUTATIONS
-  // ═══════════════════════════════════════════════════════════════
+  onClose(): void { this.open.set(false); this.closed.emit(); }
+  onSave(): void { this.open.set(false); this.closed.emit(); }
 
   toggleDone(): void {
     const t = this.task();
@@ -1539,57 +878,33 @@ export class TaskDetailModalComponent implements AfterViewInit, OnDestroy {
 
   // ── Subtasks ───────────────────────────────────────────────────
 
-  toggleSubtask(id: string): void {
-    this.subtasks.update(list =>
-      list.map(s => (s.id === id ? { ...s, completed: !s.completed } : s))
-    );
-  }
-
-  updateSubtaskText(id: string, text: string): void {
-    this.subtasks.update(list =>
-      list.map(s => (s.id === id ? { ...s, text } : s))
-    );
-  }
-
-  addSubtask(): void {
-    this.subtasks.update(list => [
-      ...list,
-      { id: `st-${Date.now()}`, text: '', completed: false },
-    ]);
-  }
-
-  removeSubtask(id: string): void {
-    this.subtasks.update(list => list.filter(s => s.id !== id));
-  }
+  toggleSubtask(id: string): void { this.subtasks.update(l => l.map(s => s.id === id ? { ...s, completed: !s.completed } : s)); }
+  updateSubtaskText(id: string, text: string): void { this.subtasks.update(l => l.map(s => s.id === id ? { ...s, text } : s)); }
+  addSubtask(): void { this.subtasks.update(l => [...l, { id: `st-${Date.now()}`, text: '', completed: false }]); }
+  removeSubtask(id: string): void { this.subtasks.update(l => l.filter(s => s.id !== id)); }
 
   // ── Attachments ────────────────────────────────────────────────
 
-  removeAttachment(id: string): void {
-    this.attachments.update(list => list.filter(a => a.id !== id));
-  }
+  removeAttachment(id: string): void { this.attachments.update(l => l.filter(a => a.id !== id)); }
 
-  triggerFilePicker(): void {
-    this.fileInput?.nativeElement?.click();
-  }
+  triggerFilePicker(): void { this.fileInput?.nativeElement?.click(); }
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const files = input.files;
     if (!files?.length) return;
-
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       const ext = file.name.split('.').pop()?.toLowerCase() ?? 'other';
       const type = (['pdf', 'jpg', 'png', 'doc'].includes(ext) ? ext : 'other') as Attachment['type'];
       const sizeKb = (file.size / 1024).toFixed(2);
-
-      this.attachments.update(list => [
-        ...list,
-        { id: `att-${Date.now()}-${i}`, name: file.name, size: `${sizeKb}KB`, type },
-      ]);
+      this.attachments.update(l => [...l, { id: `att-${Date.now()}-${i}`, name: file.name, size: `${sizeKb}KB`, type }]);
     }
-
-    // Reset input so the same file can be picked again
     input.value = '';
   }
+
+  // ── Preview ────────────────────────────────────────────────────
+
+  previewAttachment(file: Attachment): void { this.previewFile.set(file); }
+  closePreview(): void { this.previewFile.set(null); }
 }
