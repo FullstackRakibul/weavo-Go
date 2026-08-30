@@ -200,12 +200,3 @@ body {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--border)) transparent;
 }
-
-/* ═══════════════════════════════════════════════════════
-   PrimeNG Overlay — force above modal portal (z-9999)
-   ═══════════════════════════════════════════════════════ */
-/* Target the body-appended PrimeNG datepicker overlay directly */
-body>.p-datepicker,
-body>.p-datepicker-panel {
-  z-index: 99999 !important;
-}

@@ -126,7 +126,7 @@ const SWIPE_THRESHOLD = 80;
     @if (open()) {
       <div
         #portalHost
-        class="fixed inset-0 z-[9999] flex items-center justify-center isolate"
+        class="fixed inset-0 z-[99] flex items-center justify-center isolate"
         role="dialog"
         aria-modal="true"
         aria-label="Task details"
@@ -418,7 +418,6 @@ const SWIPE_THRESHOLD = 80;
                 [iconDisplay]="'input'"
                 [showButtonBar]="true"
                 appendTo="body"
-                panelStyleClass="!z-[99999]"
                 [styleClass]="'w-full'"
                 [inputStyleClass]="'!text-[13px] !min-h-9 !rounded-lg !border-border !bg-card !text-foreground'"
                 aria-label="Due date"
