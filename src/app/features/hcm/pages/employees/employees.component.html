@@ -1,45 +1,47 @@
-<div class="employees-page p-6 bg-white rounded-lg shadow-sm">
-  <div class="header mb-6 flex justify-between items-center">
-    <h1 class="text-2xl font-bold text-gray-800">Employee Database</h1>
-    <button class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
-      Add Employee
-    </button>
+<div class="flex flex-col gap-4 p-4 sm:p-5 h-full">
+  <!-- ── KPI cards ───────────────────────────────────────────── -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 shrink-0">
+    @for (kpi of kpis(); track kpi.label) {
+      <div
+        class="bg-card border border-border rounded-lg px-4 py-3 shadow-sm hover:border-primary/50 transition-colors"
+      >
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <p class="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            {{ kpi.label }}
+          </p>
+          <lucide-icon
+            [img]="kpi.icon"
+            [size]="15"
+            class="text-muted-foreground shrink-0"
+          ></lucide-icon>
+        </div>
+        <p class="text-2xl font-bold text-foreground tracking-tight leading-none mb-1.5">
+          {{ kpi.value }}
+        </p>
+        <p
+          class="flex items-center gap-1 text-[11px] font-medium leading-none"
+          [class]="kpi.trend === 'up' ? 'text-emerald-600' : 'text-rose-600'"
+        >
+          <lucide-icon
+            [img]="kpi.trend === 'up' ? ArrowUpRightIcon : ArrowDownRightIcon"
+            [size]="12"
+          ></lucide-icon>
+          {{ kpi.change }} vs last month
+        </p>
+      </div>
+    }
   </div>
 
-  <div class="overflow-x-auto">
-    <table class="min-w-full divide-y divide-gray-200">
-      <thead class="bg-gray-50">
-        <tr>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Designation</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-          <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joining Date</th>
-        </tr>
-      </thead>
-      <tbody class="bg-white divide-y divide-gray-200">
-        <tr *ngFor="let emp of employees$ | async">
-          <td class="px-6 py-4 whitespace-nowrap">
-            <div class="flex items-center">
-              <div class="h-10 w-10 flex-shrink-0 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 font-bold border">
-                {{ emp.name.charAt(0) }}
-              </div>
-              <div class="ml-4">
-                <div class="text-sm font-medium text-gray-900">{{ emp.name }}</div>
-                <div class="text-sm text-gray-500">{{ emp.id }}</div>
-              </div>
-            </div>
-          </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ emp.designation }}</td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ emp.department }}</td>
-          <td class="px-6 py-4 whitespace-nowrap">
-            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-              {{ emp.status }}
-            </span>
-          </td>
-          <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ emp.joiningDate | date:'mediumDate' }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <!-- ── Directory grid ──────────────────────────────────────── -->
+  <app-data-grid
+    class="flex-1 min-h-0"
+    [rows]="employees()"
+    [columns]="columns"
+    [actions]="rowActions"
+    [pageSize]="12"
+    rowKey="id"
+    searchPlaceholder="Search records..."
+    (selectionChange)="onSelectionChange($event)"
+    (exportRequested)="onExport($event)"
+  ></app-data-grid>
 </div>
