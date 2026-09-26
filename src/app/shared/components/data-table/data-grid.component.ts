@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideAngularModule,
@@ -16,6 +24,7 @@ import {
   ChevronRight,
   ArrowUp,
   ArrowDown,
+  Copy,
 } from 'lucide-angular';
 import { ColumnFilterComponent } from './column-filter.component';
 import { BADGE_TONE, DOT_TONE, PILL_TONE, avatarTint, initials } from './data-grid.tokens';
@@ -24,6 +33,7 @@ import type {
   DataGridActionEvent,
   DataGridActionStyle,
   DataGridColumn,
+  DataGridDensity,
   DataGridRow,
   DataGridSort,
   DataGridSortDirection,
@@ -47,7 +57,7 @@ import type {
     class: 'block',
   },
 })
-export class DataGridComponent<T extends DataGridRow = DataGridRow> {
+export class DataGridComponent<T extends DataGridRow = DataGridRow> implements OnDestroy {
   // ── Inputs ──────────────────────────────────────────────────────
   readonly rows = input.required<readonly T[]>();
   readonly columns = input.required<readonly DataGridColumn<T>[]>();
@@ -57,11 +67,30 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   readonly pageSize = input<number>(12);
   readonly searchPlaceholder = input<string>('Search records...');
   readonly selectable = input<boolean>(true);
+  /**
+   * Server-side paging. When set, `rows` is treated as one already-paged slice:
+   * the grid stops slicing locally and emits `pageChange` instead. Leave unset
+   * for the default client-side behaviour.
+   */
+  readonly serverTotal = input<number | null>(null);
+  readonly serverPage = input<number>(1);
+  readonly loading = input<boolean>(false);
+  /** Optional hint shown under the toolbar, e.g. the scope of a search. */
+  readonly searchNote = input<string | null>(null);
+  /**
+   * Whether the search box filters the loaded rows. Set false when the host
+   * answers `searchChange` by refetching, so results are not filtered twice.
+   */
+  readonly localSearch = input<boolean>(true);
 
   // ── Outputs ─────────────────────────────────────────────────────
   readonly actionInvoked = output<DataGridActionEvent<T>>();
   readonly selectionChange = output<readonly T[]>();
   readonly exportRequested = output<readonly T[]>();
+  /** Emitted instead of local paging when `serverTotal` is set. */
+  readonly pageChange = output<number>();
+  /** Emitted on every search keystroke so a host can query the server. */
+  readonly searchChange = output<string>();
 
   // ── Local state ─────────────────────────────────────────────────
   readonly search = signal('');
@@ -74,6 +103,9 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   readonly isFullscreen = signal(false);
   readonly actionStyle = signal<DataGridActionStyle>('dropdown');
   readonly showActionsColumn = signal(true);
+  readonly density = signal<DataGridDensity>('normal');
+  /** Display value most recently copied, for the transient check-mark. */
+  readonly copiedValue = signal<string | null>(null);
 
   /** Which overlay is open — only one at a time. */
   readonly openFilterKey = signal<string | null>(null);
@@ -89,7 +121,7 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   /** Global search across every column's display text. */
   private readonly searched = computed(() => {
     const query = this.search().trim().toLowerCase();
-    if (!query) return this.rows();
+    if (!query || !this.localSearch()) return this.rows();
     const columns = this.columns();
     return this.rows().filter((row) =>
       columns.some((column) => {
@@ -125,13 +157,20 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
     return [...this.filtered()].sort((a, b) => compareValues(a[sort.key], b[sort.key]) * direction);
   });
 
-  readonly total = computed(() => this.sorted().length);
+  /** True when the host drives paging and `rows` is a single server page. */
+  readonly isServerPaged = computed(() => this.serverTotal() !== null);
+
+  readonly total = computed(() => this.serverTotal() ?? this.sorted().length);
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
 
   /** Page clamped to the available range, so filtering never strands the view. */
-  readonly currentPage = computed(() => Math.min(this.page(), this.pageCount()));
+  readonly currentPage = computed(() =>
+    this.isServerPaged() ? this.serverPage() : Math.min(this.page(), this.pageCount()),
+  );
 
   readonly pagedRows = computed(() => {
+    // In server mode the rows handed in are already the page to show.
+    if (this.isServerPaged()) return this.sorted();
     const start = (this.currentPage() - 1) * this.pageSize();
     return this.sorted().slice(start, start + this.pageSize());
   });
@@ -139,7 +178,11 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   readonly rangeStart = computed(() =>
     this.total() === 0 ? 0 : (this.currentPage() - 1) * this.pageSize() + 1,
   );
-  readonly rangeEnd = computed(() => Math.min(this.currentPage() * this.pageSize(), this.total()));
+  readonly rangeEnd = computed(() =>
+    this.isServerPaged()
+      ? Math.min(this.rangeStart() + this.pagedRows().length - 1, this.total())
+      : Math.min(this.currentPage() * this.pageSize(), this.total()),
+  );
 
   /** Windowed page numbers, max five, centred on the current page. */
   readonly pageNumbers = computed(() => {
@@ -150,6 +193,18 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
     start = Math.min(start, count - window + 1);
     return Array.from({ length: window }, (_, i) => start + i);
   });
+
+  /** Toggle options for the settings menu, typed so no `$any` cast is needed. */
+  readonly densityModes: readonly DataGridDensity[] = ['normal', 'compact'];
+  readonly actionStyles: readonly DataGridActionStyle[] = ['dropdown', 'inline'];
+
+  /** Header cell padding for the active density. */
+  readonly headPadding = computed(() =>
+    this.density() === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5',
+  );
+
+  /** Body cell padding for the active density. */
+  readonly cellPadding = computed(() => (this.density() === 'compact' ? 'px-2 py-1' : 'px-3 py-2'));
 
   readonly allOnPageSelected = computed(() => {
     const page = this.pagedRows();
@@ -173,6 +228,7 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   readonly ChevronRightIcon = ChevronRight;
   readonly ArrowUpIcon = ArrowUp;
   readonly ArrowDownIcon = ArrowDown;
+  readonly CopyIcon = Copy;
 
   // ── Cell rendering helpers ──────────────────────────────────────
   keyOf(row: T): string {
@@ -222,6 +278,28 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   dateValue(row: T, column: DataGridColumn<T>): Date | string {
     const raw = row[column.key];
     return raw instanceof Date ? raw : String(raw ?? '');
+  }
+
+  /** Copies a cell's display text, flashing a check-mark for two seconds. */
+  async copyText(text: string, event: Event): Promise<void> {
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Clipboard is unavailable without a secure context or permission.
+      return;
+    }
+    this.copiedValue.set(text);
+    clearTimeout(this.copyResetTimer);
+    this.copyResetTimer = setTimeout(() => {
+      if (this.copiedValue() === text) this.copiedValue.set(null);
+    }, COPY_FEEDBACK_MS);
+  }
+
+  private copyResetTimer?: ReturnType<typeof setTimeout>;
+
+  ngOnDestroy(): void {
+    clearTimeout(this.copyResetTimer);
   }
 
   // ── Column filter plumbing ──────────────────────────────────────
@@ -325,6 +403,7 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
   // ── Toolbar ─────────────────────────────────────────────────────
   onSearch(value: string): void {
     this.search.set(value);
+    this.searchChange.emit(value);
     this.page.set(1);
   }
 
@@ -360,7 +439,12 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> {
 
   // ── Pagination ──────────────────────────────────────────────────
   goToPage(page: number): void {
-    this.page.set(Math.min(Math.max(1, page), this.pageCount()));
+    const target = Math.min(Math.max(1, page), this.pageCount());
+    if (this.isServerPaged()) {
+      if (target !== this.currentPage()) this.pageChange.emit(target);
+      return;
+    }
+    this.page.set(target);
   }
 
   closeOverlays(): void {
@@ -379,6 +463,9 @@ function compareValues(a: unknown, b: unknown): number {
   if (typeof a === 'number' && typeof b === 'number') return a - b;
   return String(a).localeCompare(String(b), undefined, { numeric: true });
 }
+
+/** How long the copied check-mark stays visible. */
+const COPY_FEEDBACK_MS = 2000;
 
 const MONTHS = [
   'Jan',

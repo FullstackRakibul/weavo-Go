@@ -11,6 +11,8 @@ export const API_ENDPOINTS = {
 
   // HCM Module
   HCM: {
+    /** Employee Directory (paged) — Calcifer `Employee View Directory`. */
+    EMPLOYEE_DIRECTORY: '/employees/view-directory',
     EMPLOYEES: '/hcm/employees',
     EMPLOYEE_BY_ID: (id: string) => `/hcm/employees/${id}`,
     ATTENDANCE: '/hcm/attendance',
@@ -53,13 +55,16 @@ export const API_ENDPOINTS = {
     REVOKE_UNIT_ROLE: (userId: string) => `/rbac/administration/users/${userId}/unit-roles/revoke`,
 
     // User → Direct Permissions
-    USER_DIRECT_PERMISSIONS: (userId: string) => `/rbac/administration/users/${userId}/direct-permissions`,
-    SET_DIRECT_PERMISSION: (userId: string) => `/rbac/administration/users/${userId}/direct-permissions`,
+    USER_DIRECT_PERMISSIONS: (userId: string) =>
+      `/rbac/administration/users/${userId}/direct-permissions`,
+    SET_DIRECT_PERMISSION: (userId: string) =>
+      `/rbac/administration/users/${userId}/direct-permissions`,
     REMOVE_DIRECT_PERMISSION: (userId: string, permissionId: number) =>
       `/rbac/administration/users/${userId}/direct-permissions/${permissionId}`,
 
     // User → Effective Permissions (combined roles + direct)
-    USER_PERMISSIONS_SUMMARY: (userId: string) => `/rbac/administration/users/${userId}/permissions`,
+    USER_PERMISSIONS_SUMMARY: (userId: string) =>
+      `/rbac/administration/users/${userId}/permissions`,
 
     // Org Units
     ORG_UNITS: '/rbac/administration/org-units',
@@ -99,8 +104,7 @@ export const API_ENDPOINTS = {
     STOCK: '/inventory/stock',
     STOCK_BY_ID: (id: string) => `/inventory/stock/${id}`,
     MATERIAL_REQUESTS: '/inventory/material-requests',
-    MATERIAL_REQUEST_BY_ID: (id: string) =>
-      `/inventory/material-requests/${id}`,
+    MATERIAL_REQUEST_BY_ID: (id: string) => `/inventory/material-requests/${id}`,
     RECEIVING: '/inventory/receiving',
     TRANSFERS: '/inventory/transfers',
     ADJUSTMENTS: '/inventory/adjustments',

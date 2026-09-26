@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataGridComponent } from './data-grid.component';
 import type { DataGridColumn, DataGridRow } from './data-grid.model';
 
@@ -130,6 +130,91 @@ describe('DataGridComponent', () => {
 
     grid.toggleColumn('dept', event);
     expect(grid.visibleColumns().map((c) => c.key)).toContain('dept');
+  });
+
+  it('switches cell padding with the density setting', () => {
+    expect(grid.headPadding()).toBe('px-3 py-2.5');
+    expect(grid.cellPadding()).toBe('px-3 py-2');
+
+    grid.density.set('compact');
+    expect(grid.headPadding()).toBe('px-2 py-1.5');
+    expect(grid.cellPadding()).toBe('px-2 py-1');
+  });
+
+  it('copies a cell value and flashes confirmation', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    await grid.copyText('EMP-1000', new MouseEvent('click'));
+
+    expect(writeText).toHaveBeenCalledWith('EMP-1000');
+    expect(grid.copiedValue()).toBe('EMP-1000');
+
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves the copied marker unset when the clipboard rejects', async () => {
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    });
+
+    await grid.copyText('EMP-1000', new MouseEvent('click'));
+
+    expect(grid.copiedValue()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  describe('server-side paging', () => {
+    beforeEach(() => {
+      // One 12-row slice standing in for a much larger server-side set.
+      fixture.componentRef.setInput('rows', makeRows(12));
+      fixture.componentRef.setInput('serverTotal', 172523);
+      fixture.componentRef.setInput('serverPage', 4);
+      fixture.detectChanges();
+    });
+
+    it('reports the server total rather than the loaded row count', () => {
+      expect(grid.total()).toBe(172523);
+      expect(grid.pageCount()).toBe(14377);
+    });
+
+    it('renders the supplied rows without slicing them again', () => {
+      expect(grid.pagedRows().length).toBe(12);
+    });
+
+    it('computes the range from the server page offset', () => {
+      expect(grid.rangeStart()).toBe(37);
+      expect(grid.rangeEnd()).toBe(48);
+    });
+
+    it('emits pageChange instead of paging locally', () => {
+      const emitted: number[] = [];
+      grid.pageChange.subscribe((page) => emitted.push(page));
+
+      grid.goToPage(5);
+
+      expect(emitted).toEqual([5]);
+      // Local page state stays untouched; the host owns it.
+      expect(grid.currentPage()).toBe(4);
+    });
+
+    it('does not emit when asked for the page already shown', () => {
+      const emitted: number[] = [];
+      grid.pageChange.subscribe((page) => emitted.push(page));
+
+      grid.goToPage(4);
+
+      expect(emitted).toEqual([]);
+    });
+
+    it('clamps an out-of-range page before emitting', () => {
+      const emitted: number[] = [];
+      grid.pageChange.subscribe((page) => emitted.push(page));
+
+      grid.goToPage(999999);
+
+      expect(emitted).toEqual([14377]);
+    });
   });
 
   it('keeps the page in range after filtering strands it', () => {

@@ -42,6 +42,8 @@ export interface DataGridColumn<T extends DataGridRow = DataGridRow> {
   readonly toneMap?: Readonly<Record<string, DataGridTone>>;
   /** Formats the raw value for display. Sorting still uses the raw value. */
   readonly format?: (value: unknown, row: T) => string;
+  /** Enables a click-to-copy button on hover for the cell's display value. */
+  readonly copyable?: boolean;
 }
 
 export type DataGridSortDirection = 'asc' | 'desc';
@@ -68,3 +70,6 @@ export interface DataGridActionEvent<T extends DataGridRow = DataGridRow> {
 
 /** Style of the ACTIONS column, toggled from the settings menu. */
 export type DataGridActionStyle = 'dropdown' | 'inline';
+
+/** Cell padding scale, toggled from the settings menu. */
+export type DataGridDensity = 'normal' | 'compact';

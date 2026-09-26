@@ -16,4 +16,8 @@ export const environment = {
   aiApiUrl: 'https://192.168.61.41:5274/api',
   aiUsername: 'weavo-secret',
   aiSecret: 'weavo-secret',
+
+  CoreApiUrl: 'https://api.hameemgroup.com:9090/api',
+
+
 };

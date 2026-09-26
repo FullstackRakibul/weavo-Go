@@ -18,29 +18,46 @@
         <p class="text-2xl font-bold text-foreground tracking-tight leading-none mb-1.5">
           {{ kpi.value }}
         </p>
-        <p
-          class="flex items-center gap-1 text-[11px] font-medium leading-none"
-          [class]="kpi.trend === 'up' ? 'text-emerald-600' : 'text-rose-600'"
-        >
-          <lucide-icon
-            [img]="kpi.trend === 'up' ? ArrowUpRightIcon : ArrowDownRightIcon"
-            [size]="12"
-          ></lucide-icon>
-          {{ kpi.change }} vs last month
-        </p>
+        <p class="text-[11px] font-medium leading-none text-muted-foreground">{{ kpi.hint }}</p>
       </div>
     }
   </div>
 
+  <!-- ── Error banner ────────────────────────────────────────── -->
+  @if (error(); as message) {
+    <div
+      class="flex items-center gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 shrink-0"
+      role="alert"
+    >
+      <lucide-icon [img]="AlertIcon" [size]="16" class="text-destructive shrink-0"></lucide-icon>
+      <p class="text-sm text-foreground flex-1 min-w-0">{{ message }}</p>
+      <button
+        type="button"
+        (click)="retry()"
+        class="flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+      >
+        <lucide-icon [img]="RefreshIcon" [size]="13"></lucide-icon>
+        Retry
+      </button>
+    </div>
+  }
+
   <!-- ── Directory grid ──────────────────────────────────────── -->
   <app-data-grid
     class="flex-1 min-h-0"
-    [rows]="employees()"
+    [rows]="rows()"
     [columns]="columns"
     [actions]="rowActions"
-    [pageSize]="12"
-    rowKey="id"
-    searchPlaceholder="Search records..."
+    [pageSize]="pageSize()"
+    [serverTotal]="totalCount()"
+    [serverPage]="page()"
+    [loading]="loading()"
+    [searchNote]="searchNote()"
+    [localSearch]="gridSearchIsLocal()"
+    rowKey="empId"
+    searchPlaceholder="Search by ID, email, phone or PABX..."
+    (searchChange)="onSearchChange($event)"
+    (pageChange)="onPageChange($event)"
     (selectionChange)="onSelectionChange($event)"
     (exportRequested)="onExport($event)"
   ></app-data-grid>

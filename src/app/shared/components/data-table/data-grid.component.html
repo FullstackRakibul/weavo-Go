@@ -41,7 +41,7 @@
         <lucide-icon [img]="DownloadIcon" [size]="15"></lucide-icon>
       </button>
 
-      <!-- Settings: actions style + column visibility -->
+      <!-- Settings: density, actions style + column visibility -->
       <div class="relative">
         <button
           type="button"
@@ -60,19 +60,40 @@
         @if (showSettings()) {
           <div
             (click)="$event.stopPropagation()"
-            class="absolute right-0 top-full mt-1.5 z-30 w-60 rounded-lg border border-border bg-popover shadow-card overflow-hidden"
+            class="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-lg border border-border bg-popover shadow-card overflow-hidden"
           >
-            <div class="p-2.5 border-b border-border space-y-2.5">
+            <div class="p-3 border-b border-border space-y-3">
               <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Actions Column
+                Display
               </p>
+
               <div class="flex items-center justify-between gap-2">
-                <span class="text-sm">Style</span>
+                <span class="text-sm">Density</span>
                 <div class="flex rounded-md border border-border overflow-hidden">
-                  @for (style of ['dropdown', 'inline']; track style) {
+                  @for (mode of densityModes; track mode) {
                     <button
                       type="button"
-                      (click)="actionStyle.set($any(style))"
+                      (click)="density.set(mode)"
+                      class="px-3 py-1 text-xs capitalize transition-colors"
+                      [class]="
+                        density() === mode
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-background text-muted-foreground hover:bg-muted'
+                      "
+                    >
+                      {{ mode }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm">Actions Layout</span>
+                <div class="flex rounded-md border border-border overflow-hidden">
+                  @for (style of actionStyles; track style) {
+                    <button
+                      type="button"
+                      (click)="actionStyle.set(style)"
                       class="px-2.5 py-1 text-xs capitalize transition-colors"
                       [class]="
                         actionStyle() === style
@@ -85,23 +106,26 @@
                   }
                 </div>
               </div>
+
               <button
                 type="button"
                 (click)="showActionsColumn.set(!showActionsColumn())"
-                class="w-full flex items-center justify-between gap-2 text-sm hover:text-primary transition-colors"
+                class="w-full flex items-center justify-between gap-2 text-sm hover:text-primary transition-colors pt-1"
               >
                 <span class="flex items-center gap-2">
                   <lucide-icon
                     [img]="showActionsColumn() ? EyeIcon : EyeOffIcon"
                     [size]="14"
                   ></lucide-icon>
-                  Action
+                  Show Actions Column
                 </span>
               </button>
             </div>
 
             <div class="p-2.5 space-y-1">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p
+                class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground pb-1"
+              >
                 Data Columns
               </p>
               <ul class="max-h-52 overflow-y-auto space-y-0.5">
@@ -129,18 +153,30 @@
     </div>
   </div>
 
+  @if (searchNote(); as note) {
+    <p
+      class="px-3 py-2 border-b border-border text-xs text-muted-foreground bg-muted/20 shrink-0"
+      aria-live="polite"
+    >
+      {{ note }}
+    </p>
+  }
+
   <!-- ── Table ───────────────────────────────────────────────── -->
-  <div class="flex-1 overflow-auto">
+  <div
+    class="flex-1 overflow-auto relative transition-opacity"
+    [class.opacity-60]="loading() && pagedRows().length > 0"
+  >
     <table class="w-full border-collapse text-sm">
       <thead class="sticky top-0 z-20 bg-muted/40 backdrop-blur-sm">
         <tr>
           @if (selectable()) {
-            <th class="w-10 px-3 py-2.5 border-b border-border">
+            <th class="w-10 border-b border-r border-border" [class]="headPadding()">
               <button
                 type="button"
                 (click)="togglePageSelection()"
                 aria-label="Select all rows on this page"
-                class="w-4 h-4 rounded border flex items-center justify-center transition-colors"
+                class="w-4 h-4 rounded border flex items-center justify-center transition-colors mx-auto"
                 [class]="
                   allOnPageSelected()
                     ? 'bg-primary border-primary text-primary-foreground'
@@ -154,10 +190,10 @@
             </th>
           }
 
-          @for (column of visibleColumns(); track column.key) {
+          @for (column of visibleColumns(); track column.key; let i = $index) {
             <th
-              class="px-3 py-2.5 border-b border-border text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap"
-              [class]="column.width ?? ''"
+              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap"
+              [class]="headPadding() + ' ' + (column.width ?? '')"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="flex items-center gap-1">
@@ -188,7 +224,12 @@
                     </button>
 
                     @if (openFilterKey() === column.key) {
-                      <div class="absolute right-0 top-full mt-1.5 z-30">
+                      <!-- Leading columns anchor left so the panel cannot clip off-screen. -->
+                      <div
+                        class="absolute top-full mt-1.5 z-30"
+                        [class.left-0]="i < 3"
+                        [class.right-0]="i >= 3"
+                      >
                         <app-column-filter
                           [header]="column.header"
                           [options]="optionsFor(column)"
@@ -207,7 +248,8 @@
 
           @if (showActionsColumn() && actions().length > 0) {
             <th
-              class="px-3 py-2.5 border-b border-border text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground w-20"
+              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground w-20"
+              [class]="headPadding()"
             >
               Actions
             </th>
@@ -222,12 +264,12 @@
             [class]="isRowSelected(row) ? 'bg-muted/40' : 'hover:bg-muted/25'"
           >
             @if (selectable()) {
-              <td class="px-3 py-2">
+              <td class="border-r border-border align-middle text-center" [class]="cellPadding()">
                 <button
                   type="button"
                   (click)="toggleRow(row, $event)"
                   [attr.aria-label]="'Select row ' + keyOf(row)"
-                  class="w-4 h-4 rounded border flex items-center justify-center transition-colors"
+                  class="w-4 h-4 rounded border flex items-center justify-center transition-colors mx-auto"
                   [class]="
                     isRowSelected(row)
                       ? 'bg-primary border-primary text-primary-foreground'
@@ -242,124 +284,150 @@
             }
 
             @for (column of visibleColumns(); track column.key) {
-              <td class="px-3 py-2 align-middle whitespace-nowrap">
-                @switch (column.kind ?? 'text') {
-                  @case ('avatar') {
-                    <div class="flex items-center gap-2.5">
-                      <span
-                        class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                        [class]="avatarClass(row, column)"
-                      >
-                        {{ avatarInitials(row, column) }}
-                      </span>
-                      <span class="min-w-0">
-                        <span class="block font-semibold text-foreground truncate">
+              <td
+                class="border-r border-border last:border-r-0 align-middle whitespace-nowrap group/cell"
+                [class]="cellPadding()"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    @switch (column.kind ?? 'text') {
+                      @case ('avatar') {
+                        <div class="flex items-center gap-2.5">
+                          <span
+                            class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                            [class]="avatarClass(row, column)"
+                          >
+                            {{ avatarInitials(row, column) }}
+                          </span>
+                          <span class="min-w-0">
+                            <span class="block font-semibold text-foreground truncate">
+                              {{ display(row, column) }}
+                            </span>
+                            @if (secondary(row, column); as sub) {
+                              <span class="block text-xs text-muted-foreground truncate">{{
+                                sub
+                              }}</span>
+                            }
+                          </span>
+                        </div>
+                      }
+
+                      @case ('stack') {
+                        <div class="space-y-0.5">
+                          <span class="flex items-center gap-1.5 text-foreground">
+                            @if (column.icon) {
+                              <lucide-icon
+                                [img]="column.icon"
+                                [size]="12"
+                                class="text-muted-foreground shrink-0"
+                              ></lucide-icon>
+                            }
+                            {{ display(row, column) }}
+                          </span>
+                          @if (secondary(row, column); as sub) {
+                            <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              @if (column.secondaryIcon) {
+                                <lucide-icon
+                                  [img]="column.secondaryIcon"
+                                  [size]="12"
+                                  class="shrink-0"
+                                ></lucide-icon>
+                              }
+                              {{ sub }}
+                            </span>
+                          }
+                        </div>
+                      }
+
+                      @case ('badge') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold uppercase tracking-wide"
+                          [class]="badgeClass(row, column)"
+                        >
+                          @if (cellIcon(row, column); as icon) {
+                            <lucide-icon [img]="icon" [size]="12"></lucide-icon>
+                          }
                           {{ display(row, column) }}
                         </span>
-                        @if (secondary(row, column); as sub) {
-                          <span class="block text-xs text-muted-foreground truncate">{{
-                            sub
-                          }}</span>
-                        }
-                      </span>
-                    </div>
-                  }
+                      }
 
-                  @case ('stack') {
-                    <div class="space-y-0.5">
-                      <span class="flex items-center gap-1.5 text-foreground">
-                        @if (column.icon) {
-                          <lucide-icon
-                            [img]="column.icon"
-                            [size]="12"
-                            class="text-muted-foreground shrink-0"
-                          ></lucide-icon>
-                        }
-                        {{ display(row, column) }}
-                      </span>
-                      @if (secondary(row, column); as sub) {
-                        <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          @if (column.secondaryIcon) {
-                            <lucide-icon
-                              [img]="column.secondaryIcon"
-                              [size]="12"
-                              class="shrink-0"
-                            ></lucide-icon>
-                          }
-                          {{ sub }}
+                      @case ('pill') {
+                        <span
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide"
+                          [class]="pillClass(row, column)"
+                        >
+                          {{ display(row, column) }}
                         </span>
                       }
-                    </div>
-                  }
 
-                  @case ('badge') {
-                    <span
-                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold uppercase tracking-wide"
-                      [class]="badgeClass(row, column)"
-                    >
-                      @if (cellIcon(row, column); as icon) {
-                        <lucide-icon [img]="icon" [size]="12"></lucide-icon>
+                      @case ('dot') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-background text-xs"
+                        >
+                          <span
+                            class="w-1.5 h-1.5 rounded-full shrink-0"
+                            [class]="dotClass(row, column)"
+                          ></span>
+                          {{ display(row, column) }}
+                        </span>
                       }
-                      {{ display(row, column) }}
-                    </span>
-                  }
 
-                  @case ('pill') {
-                    <span
-                      class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide"
-                      [class]="pillClass(row, column)"
-                    >
-                      {{ display(row, column) }}
-                    </span>
-                  }
-
-                  @case ('dot') {
-                    <span
-                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-background text-xs"
-                    >
-                      <span
-                        class="w-1.5 h-1.5 rounded-full shrink-0"
-                        [class]="dotClass(row, column)"
-                      ></span>
-                      {{ display(row, column) }}
-                    </span>
-                  }
-
-                  @case ('date') {
-                    <span class="flex items-center gap-1.5 text-foreground">
-                      @if (column.icon) {
-                        <lucide-icon
-                          [img]="column.icon"
-                          [size]="12"
-                          class="text-muted-foreground shrink-0"
-                        ></lucide-icon>
+                      @case ('date') {
+                        <span class="flex items-center gap-1.5 text-foreground">
+                          @if (column.icon) {
+                            <lucide-icon
+                              [img]="column.icon"
+                              [size]="12"
+                              class="text-muted-foreground shrink-0"
+                            ></lucide-icon>
+                          }
+                          {{ display(row, column) }}
+                        </span>
                       }
-                      {{ display(row, column) }}
-                    </span>
-                  }
 
-                  @case ('icon-text') {
-                    <span class="flex items-center gap-1.5 text-foreground">
-                      @if (cellIcon(row, column); as icon) {
-                        <lucide-icon
-                          [img]="icon"
-                          [size]="12"
-                          class="text-muted-foreground shrink-0"
-                        ></lucide-icon>
+                      @case ('icon-text') {
+                        <span class="flex items-center gap-1.5 text-foreground">
+                          @if (cellIcon(row, column); as icon) {
+                            <lucide-icon
+                              [img]="icon"
+                              [size]="12"
+                              class="text-muted-foreground shrink-0"
+                            ></lucide-icon>
+                          }
+                          {{ display(row, column) }}
+                        </span>
                       }
-                      {{ display(row, column) }}
-                    </span>
-                  }
 
-                  @default {
-                    <span class="text-foreground">{{ display(row, column) }}</span>
+                      @default {
+                        <span class="text-foreground">{{ display(row, column) }}</span>
+                      }
+                    }
+                  </div>
+
+                  @if (column.copyable) {
+                    <button
+                      type="button"
+                      (click)="copyText(display(row, column), $event)"
+                      class="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted opacity-0 group-hover/cell:opacity-100 focus:opacity-100 transition-all shrink-0"
+                      title="Copy to clipboard"
+                      [attr.aria-label]="'Copy ' + column.header"
+                    >
+                      <lucide-icon
+                        [img]="copiedValue() === display(row, column) ? CheckIcon : CopyIcon"
+                        [size]="13"
+                        [class]="copiedValue() === display(row, column) ? 'text-emerald-500' : ''"
+                      ></lucide-icon>
+                    </button>
                   }
-                }
+                </div>
               </td>
             }
 
             @if (showActionsColumn() && actions().length > 0) {
-              <td class="px-3 py-2">
+              <td
+                class="border-r border-border last:border-r-0 align-middle"
+                [class]="cellPadding()"
+              >
                 @if (actionStyle() === 'inline') {
                   <div class="flex items-center gap-0.5">
                     @for (action of actions(); track action.id) {
@@ -426,7 +494,11 @@
               "
               class="px-3 py-12 text-center text-sm text-muted-foreground"
             >
-              No records match your filters.
+              @if (loading()) {
+                Loading records…
+              } @else {
+                No records match your filters.
+              }
             </td>
           </tr>
         }

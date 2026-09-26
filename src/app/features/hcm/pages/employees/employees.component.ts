@@ -11,28 +11,24 @@ import {
   LucideAngularModule,
   Users,
   UserCheck,
-  UserX,
-  Clock,
-  ArrowUpRight,
-  ArrowDownRight,
-  Plus,
+  Building2,
+  MapPin,
+  RefreshCw,
+  TriangleAlert,
   FileText,
-  Pencil,
   Copy,
-  Trash2,
 } from 'lucide-angular';
 import { DataGridComponent } from '../../../../shared/components/data-table/data-grid.component';
 import type { DataGridAction } from '../../../../shared/components/data-table/data-grid.model';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
-import { EmployeeService } from '../../services/employee.service';
-import type { Employee } from '../../models/employee.model';
+import { EmployeeDirectoryService } from '../../services/employee-directory.service';
+import type { DirectoryEmployee } from '../../models/employee-directory.model';
 import { EMPLOYEE_COLUMNS } from './employees.config';
 
 interface KpiCard {
   readonly label: string;
   readonly value: string;
-  readonly change: string;
-  readonly trend: 'up' | 'down';
+  readonly hint: string;
   readonly icon: typeof Users;
 }
 
@@ -45,78 +41,100 @@ interface KpiCard {
   host: { class: 'block h-full' },
 })
 export class EmployeesComponent implements OnInit, OnDestroy {
-  private readonly employeeService = inject(EmployeeService);
+  private readonly directory = inject(EmployeeDirectoryService);
   private readonly pageHeader = inject(PageHeaderService);
 
-  readonly employees = this.employeeService.employees;
   readonly columns = EMPLOYEE_COLUMNS;
-  readonly selected = signal<readonly Employee[]>([]);
+  readonly rows = this.directory.rows;
+  readonly loading = this.directory.loading;
+  readonly error = this.directory.error;
+  readonly totalCount = this.directory.totalCount;
+  readonly page = this.directory.page;
+  readonly pageSize = this.directory.pageSize;
+  readonly searchNote = this.directory.searchNote;
 
+  /**
+   * Server-side searches narrow the result set itself, so the grid must not
+   * also filter locally. Only a name search stays client-side.
+   */
+  readonly gridSearchIsLocal = computed(() => this.directory.localFilter() !== '');
+
+  readonly selected = signal<readonly DirectoryEmployee[]>([]);
+
+  /**
+   * KPI cards describe the page currently loaded plus the directory total.
+   * Status/department breakdowns cover the loaded page only — the API returns
+   * no aggregate counts, so anything else would be a guess.
+   */
   readonly kpis = computed<readonly KpiCard[]>(() => {
-    const stats = this.employeeService.stats();
+    const rows = this.rows();
+    const active = rows.filter((r) => r.status.toLowerCase() === 'active').length;
+    const departments = new Set(rows.map((r) => r.department).filter(Boolean)).size;
+    const locations = new Set(rows.map((r) => r.location).filter(Boolean)).size;
     return [
       {
         label: 'Total Employees',
-        value: stats.total.toLocaleString(),
-        change: '+12%',
-        trend: 'up',
+        value: this.totalCount().toLocaleString(),
+        hint: 'across the directory',
         icon: Users,
       },
       {
-        label: 'Active Now',
-        value: stats.active.toLocaleString(),
-        change: '+8%',
-        trend: 'up',
+        label: 'Active (this page)',
+        value: active.toLocaleString(),
+        hint: `of ${rows.length} loaded`,
         icon: UserCheck,
       },
       {
-        label: 'On Leave',
-        value: stats.onLeave.toLocaleString(),
-        change: '-2%',
-        trend: 'down',
-        icon: Clock,
+        label: 'Departments',
+        value: departments.toLocaleString(),
+        hint: 'on this page',
+        icon: Building2,
       },
       {
-        label: 'Inactive',
-        value: stats.inactive.toLocaleString(),
-        change: '+1%',
-        trend: 'up',
-        icon: UserX,
+        label: 'Locations',
+        value: locations.toLocaleString(),
+        hint: 'on this page',
+        icon: MapPin,
       },
     ];
   });
 
-  readonly rowActions: readonly DataGridAction<Employee>[] = [
+  readonly rowActions: readonly DataGridAction<DirectoryEmployee>[] = [
     { id: 'view', label: 'View', icon: FileText, run: (row) => this.view(row) },
-    { id: 'edit', label: 'Edit', icon: Pencil, run: (row) => this.edit(row) },
     {
-      id: 'duplicate',
-      label: 'Duplicate',
+      id: 'copy-code',
+      label: 'Copy ID',
       icon: Copy,
-      run: (row) => this.employeeService.duplicate(row.id),
-    },
-    {
-      id: 'delete',
-      label: 'Delete',
-      icon: Trash2,
-      destructive: true,
-      run: (row) => this.employeeService.remove(row.id),
+      run: (row) => void navigator.clipboard?.writeText(row.empCode).catch(() => undefined),
     },
   ];
 
-  readonly ArrowUpRightIcon = ArrowUpRight;
-  readonly ArrowDownRightIcon = ArrowDownRight;
+  readonly RefreshIcon = RefreshCw;
+  readonly AlertIcon = TriangleAlert;
 
-  onSelectionChange(rows: readonly Employee[]): void {
+  onPageChange(page: number): void {
+    this.directory.goToPage(page);
+  }
+
+  /** Routes the grid's search box to the API, or to local name filtering. */
+  onSearchChange(term: string): void {
+    this.directory.search(term);
+  }
+
+  onSelectionChange(rows: readonly DirectoryEmployee[]): void {
     this.selected.set(rows);
   }
 
-  /** Exports the currently filtered/sorted rows as CSV. */
-  onExport(rows: readonly Employee[]): void {
+  retry(): void {
+    this.directory.reload();
+  }
+
+  /** Exports the rows currently loaded (one server page) as CSV. */
+  onExport(rows: readonly DirectoryEmployee[]): void {
     const header = this.columns.map((c) => c.header);
     const body = rows.map((row) =>
       this.columns.map((column) => {
-        const raw = row[column.key as keyof Employee];
+        const raw = row[column.key];
         const text = column.format ? column.format(raw, row) : String(raw ?? '');
         return `"${text.replace(/"/g, '""')}"`;
       }),
@@ -125,18 +143,14 @@ export class EmployeesComponent implements OnInit, OnDestroy {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'employee-directory.csv';
+    link.download = `employee-directory-page-${this.page()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
 
-  private view(row: Employee): void {
-    // Detail drawer is not built yet; surfaced here as the integration point.
-    console.info('View employee', row.id);
-  }
-
-  private edit(row: Employee): void {
-    console.info('Edit employee', row.id);
+  private view(row: DirectoryEmployee): void {
+    // Detail drawer is not built yet; this is the integration point.
+    console.info('View employee', row.empCode);
   }
 
   ngOnInit(): void {
@@ -145,13 +159,14 @@ export class EmployeesComponent implements OnInit, OnDestroy {
       description: 'Centralized employee records and history',
       buttons: [
         {
-          label: 'Add Employee',
-          icon: Plus,
-          variant: 'primary',
-          action: () => console.info('Add employee'),
+          label: 'Refresh',
+          icon: this.RefreshIcon,
+          variant: 'secondary',
+          action: () => this.retry(),
         },
       ],
     });
+    this.directory.load();
   }
 
   ngOnDestroy(): void {
