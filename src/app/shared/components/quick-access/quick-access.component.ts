@@ -192,7 +192,7 @@ import { NavItem } from '../sidebar/sidebar.types';
                 <!-- Badge -->
                 @if (!isReorderMode && action.badge) {
                   <span
-                    class="flex h-[14px] min-w-[14px] px-0.5 items-center justify-center rounded-full bg-foreground text-background text-[8px] shrink-0 ml-auto"
+                    class="flex h-3.5 min-w-3.5 px-0.5 items-center justify-center rounded-full bg-foreground text-background text-[8px] shrink-0 ml-auto"
                     style="font-weight: 700"
                   >
                     {{ action.badge }}

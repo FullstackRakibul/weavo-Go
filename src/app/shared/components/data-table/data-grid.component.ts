@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   computed,
+  inject,
   input,
   output,
   signal,
@@ -53,11 +55,17 @@ import type {
   templateUrl: './data-grid.component.html',
   host: {
     '(document:click)': 'closeOverlays()',
-    '(document:keydown.escape)': 'closeOverlays()',
+    '(document:keydown.escape)': 'onEscape()',
     class: 'block',
   },
 })
 export class DataGridComponent<T extends DataGridRow = DataGridRow> implements OnDestroy {
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+  /** Marks where the grid sat before it was portalled to the body. */
+  private placeholder: Comment | null = null;
+  /** The node currently living on `document.body`, if any. */
+  private portalled: HTMLElement | null = null;
+
   // ── Inputs ──────────────────────────────────────────────────────
   readonly rows = input.required<readonly T[]>();
   readonly columns = input.required<readonly DataGridColumn<T>[]>();
@@ -103,7 +111,7 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> implements O
   readonly isFullscreen = signal(false);
   readonly actionStyle = signal<DataGridActionStyle>('dropdown');
   readonly showActionsColumn = signal(true);
-  readonly density = signal<DataGridDensity>('normal');
+  readonly density = signal<DataGridDensity>('compact');
   /** Display value most recently copied, for the transient check-mark. */
   readonly copiedValue = signal<string | null>(null);
 
@@ -198,13 +206,23 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> implements O
   readonly densityModes: readonly DataGridDensity[] = ['normal', 'compact'];
   readonly actionStyles: readonly DataGridActionStyle[] = ['dropdown', 'inline'];
 
-  /** Header cell padding for the active density. */
+  /**
+   * Header cell padding for the active density. Compact trims the horizontal
+   * gutter but keeps enough vertical room for the text to stay readable.
+   */
   readonly headPadding = computed(() =>
-    this.density() === 'compact' ? 'px-2 py-1.5' : 'px-3 py-2.5',
+    this.density() === 'compact' ? 'px-2.5 py-2' : 'px-3.5 py-3',
   );
 
   /** Body cell padding for the active density. */
-  readonly cellPadding = computed(() => (this.density() === 'compact' ? 'px-2 py-1' : 'px-3 py-2'));
+  readonly cellPadding = computed(() =>
+    this.density() === 'compact' ? 'px-2.5 py-1.5' : 'px-3.5 py-2.5',
+  );
+
+  /** Avatar size, scaled down so compact rows stay tight. */
+  readonly avatarSize = computed(() =>
+    this.density() === 'compact' ? 'w-7 h-7 text-[10px]' : 'w-8 h-8 text-[11px]',
+  );
 
   readonly allOnPageSelected = computed(() => {
     const page = this.pagedRows();
@@ -300,6 +318,12 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> implements O
 
   ngOnDestroy(): void {
     clearTimeout(this.copyResetTimer);
+    // Destroying while portalled would strand the node on <body>.
+    this.portalled?.remove();
+    this.placeholder?.remove();
+    this.portalled = null;
+    this.placeholder = null;
+    document.body.classList.remove('overflow-hidden');
   }
 
   // ── Column filter plumbing ──────────────────────────────────────
@@ -429,8 +453,46 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> implements O
     return this.hiddenColumns().has(key);
   }
 
+  /**
+   * Fullscreen moves the grid's root to `document.body`.
+   *
+   * The app shell has fixed, higher-stacked siblings (the sidebar and footer
+   * sit above the routed page), so a `position:fixed` panel rendered inside the
+   * page still paints beneath them. Escaping to the body is the only reliable
+   * fix — raising z-index inside the page cannot win against a sibling
+   * stacking context.
+   */
   toggleFullscreen(): void {
-    this.isFullscreen.update((on) => !on);
+    const next = !this.isFullscreen();
+    this.isFullscreen.set(next);
+    if (next) {
+      this.enterFullscreen();
+    } else {
+      this.exitFullscreen();
+    }
+  }
+
+  private enterFullscreen(): void {
+    const root = this.hostRef.nativeElement.firstElementChild as HTMLElement | null;
+    if (!root || this.placeholder) return;
+    // Leave a marker so the grid can be put back exactly where it was. The
+    // node is cached because once portalled it is no longer a host child.
+    this.portalled = root;
+    this.placeholder = document.createComment('data-grid-fullscreen');
+    root.parentNode?.insertBefore(this.placeholder, root);
+    document.body.appendChild(root);
+    document.body.classList.add('overflow-hidden');
+  }
+
+  private exitFullscreen(): void {
+    const root = this.portalled;
+    const marker = this.placeholder;
+    document.body.classList.remove('overflow-hidden');
+    if (!root || !marker) return;
+    marker.parentNode?.insertBefore(root, marker);
+    marker.remove();
+    this.placeholder = null;
+    this.portalled = null;
   }
 
   onExport(): void {
@@ -451,6 +513,14 @@ export class DataGridComponent<T extends DataGridRow = DataGridRow> implements O
     this.openFilterKey.set(null);
     this.openActionRow.set(null);
     this.showSettings.set(false);
+  }
+
+  /** Escape closes any open popover first, then leaves fullscreen. */
+  onEscape(): void {
+    const hadOverlay =
+      this.openFilterKey() !== null || this.openActionRow() !== null || this.showSettings();
+    this.closeOverlays();
+    if (!hadOverlay && this.isFullscreen()) this.toggleFullscreen();
   }
 }
 

@@ -32,10 +32,10 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     badge: '4',
   },
   {
-    id: 'performance',
-    label: 'Performance',
-    description: 'Track KPIs and employee efficiency metrics',
-    icon: TrendingUp,
+    id: 'hcm/employees',
+    label: 'Employee Directory',
+    description: 'Employee directory and contact information',
+    icon: UserCircle,
   },
   {
     id: 'todo',
@@ -43,6 +43,12 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     description: 'Manage your tasks and priorities',
     icon: CheckSquare,
     badge: '12',
+  },
+  {
+    id: 'performance',
+    label: 'Performance',
+    description: 'Track KPIs and employee efficiency metrics',
+    icon: TrendingUp,
   },
 ];
 

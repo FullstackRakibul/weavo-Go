@@ -64,11 +64,6 @@ export class EmployeeDirectoryService {
   /** How the current search term was routed, for the UI's scope note. */
   readonly searchPlan = this._searchPlan.asReadonly();
   readonly searchNote = computed(() => this._searchPlan()?.note ?? null);
-  /** Term to filter locally — only set for name searches the API cannot do. */
-  readonly localFilter = computed(() => {
-    const plan = this._searchPlan();
-    return plan && plan.query === null ? plan.term : '';
-  });
 
   /** Rows for the page currently loaded. */
   readonly rows = this._rows.asReadonly();
@@ -94,15 +89,8 @@ export class EmployeeDirectoryService {
         debounceTime(SEARCH_DEBOUNCE_MS),
         switchMap((term) => {
           const plan = planDirectorySearch(term);
-          const previous = this._searchPlan();
           this._searchPlan.set(plan.term ? plan : null);
-
-          // A name search has no API equivalent — filter what is already loaded.
-          if (plan.query === null) return of(null);
-
-          // Skip the refetch when clearing a search that was only local.
-          if (!plan.term && previous?.query === null) return of(null);
-
+          // Every field is server-side, so a search always refetches page 1.
           return this.request({ ...plan.query, page: 1, pageSize: this._pageSize() });
         }),
       )
@@ -138,6 +126,7 @@ export class EmployeeDirectoryService {
       .get<PaginatedResponse<EmployeeDirectoryDto>>(API_ENDPOINTS.HCM.EMPLOYEE_DIRECTORY, {
         // The endpoint expects PascalCase query keys.
         EmpCode: query.empCode,
+        Name: query.name,
         Phone: query.phone,
         Pabx: query.pabx,
         Email: query.email,

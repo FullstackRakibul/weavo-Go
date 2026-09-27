@@ -132,13 +132,71 @@ describe('DataGridComponent', () => {
     expect(grid.visibleColumns().map((c) => c.key)).toContain('dept');
   });
 
+  it('defaults to compact density', () => {
+    expect(grid.density()).toBe('compact');
+    expect(grid.headPadding()).toBe('px-2.5 py-2');
+    expect(grid.cellPadding()).toBe('px-2.5 py-1.5');
+  });
+
   it('switches cell padding with the density setting', () => {
-    expect(grid.headPadding()).toBe('px-3 py-2.5');
-    expect(grid.cellPadding()).toBe('px-3 py-2');
+    grid.density.set('normal');
+    expect(grid.headPadding()).toBe('px-3.5 py-3');
+    expect(grid.cellPadding()).toBe('px-3.5 py-2.5');
 
     grid.density.set('compact');
-    expect(grid.headPadding()).toBe('px-2 py-1.5');
-    expect(grid.cellPadding()).toBe('px-2 py-1');
+    expect(grid.headPadding()).toBe('px-2.5 py-2');
+    expect(grid.cellPadding()).toBe('px-2.5 py-1.5');
+  });
+
+  describe('fullscreen', () => {
+    it('portals the grid to the body and restores it on exit', () => {
+      const root = fixture.nativeElement.firstElementChild as HTMLElement;
+      const originalParent = root.parentElement;
+
+      grid.toggleFullscreen();
+      expect(grid.isFullscreen()).toBe(true);
+      // Escaping the page's stacking context is the whole point of the portal.
+      expect(root.parentElement).toBe(document.body);
+
+      grid.toggleFullscreen();
+      expect(grid.isFullscreen()).toBe(false);
+      expect(root.parentElement).toBe(originalParent);
+    });
+
+    it('locks body scroll only while fullscreen', () => {
+      grid.toggleFullscreen();
+      expect(document.body.classList.contains('overflow-hidden')).toBe(true);
+
+      grid.toggleFullscreen();
+      expect(document.body.classList.contains('overflow-hidden')).toBe(false);
+    });
+
+    it('leaves fullscreen on escape', () => {
+      grid.toggleFullscreen();
+      grid.onEscape();
+      expect(grid.isFullscreen()).toBe(false);
+    });
+
+    it('closes an open popover before leaving fullscreen', () => {
+      grid.toggleFullscreen();
+      grid.showSettings.set(true);
+
+      grid.onEscape();
+      // First escape dismisses the popover, not the fullscreen view.
+      expect(grid.showSettings()).toBe(false);
+      expect(grid.isFullscreen()).toBe(true);
+
+      grid.onEscape();
+      expect(grid.isFullscreen()).toBe(false);
+    });
+
+    it('does not strand the portalled node when destroyed', () => {
+      grid.toggleFullscreen();
+      fixture.destroy();
+
+      expect(document.body.querySelector('table')).toBeNull();
+      expect(document.body.classList.contains('overflow-hidden')).toBe(false);
+    });
   });
 
   it('copies a cell value and flashes confirmation', async () => {

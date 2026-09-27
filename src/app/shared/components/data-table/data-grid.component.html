@@ -1,6 +1,6 @@
 <div
   class="flex flex-col bg-card border border-border rounded-xl shadow-sm overflow-hidden"
-  [class]="isFullscreen() ? 'fixed inset-0 z-50 rounded-none' : ''"
+  [class]="isFullscreen() ? 'fixed inset-0 z-100 rounded-none border-0 h-screen w-screen' : ''"
 >
   <!-- ── Toolbar ─────────────────────────────────────────────── -->
   <div class="flex items-center gap-3 p-3 border-b border-border shrink-0">
@@ -8,7 +8,7 @@
       <lucide-icon
         [img]="SearchIcon"
         [size]="15"
-        class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+        class="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
       ></lucide-icon>
       <input
         type="text"
@@ -192,7 +192,7 @@
 
           @for (column of visibleColumns(); track column.key; let i = $index) {
             <th
-              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground whitespace-nowrap"
+              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-xs uppercase tracking-wide text-foreground/80 whitespace-nowrap"
               [class]="headPadding() + ' ' + (column.width ?? '')"
             >
               <div class="flex items-center justify-between gap-2">
@@ -248,7 +248,7 @@
 
           @if (showActionsColumn() && actions().length > 0) {
             <th
-              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-[11px] uppercase tracking-wider text-muted-foreground w-20"
+              class="border-b border-r border-border last:border-r-0 text-left font-semibold text-xs uppercase tracking-wide text-foreground/80 w-20"
               [class]="headPadding()"
             >
               Actions
@@ -294,8 +294,8 @@
                       @case ('avatar') {
                         <div class="flex items-center gap-2.5">
                           <span
-                            class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                            [class]="avatarClass(row, column)"
+                            class="rounded-full flex items-center justify-center font-bold shrink-0"
+                            [class]="avatarSize() + ' ' + avatarClass(row, column)"
                           >
                             {{ avatarInitials(row, column) }}
                           </span>
@@ -304,7 +304,7 @@
                               {{ display(row, column) }}
                             </span>
                             @if (secondary(row, column); as sub) {
-                              <span class="block text-xs text-muted-foreground truncate">{{
+                              <span class="block text-xs text-foreground/65 truncate">{{
                                 sub
                               }}</span>
                             }
@@ -325,7 +325,7 @@
                             {{ display(row, column) }}
                           </span>
                           @if (secondary(row, column); as sub) {
-                            <span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span class="flex items-center gap-1.5 text-xs text-foreground/65">
                               @if (column.secondaryIcon) {
                                 <lucide-icon
                                   [img]="column.secondaryIcon"
@@ -341,7 +341,7 @@
 
                       @case ('badge') {
                         <span
-                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-semibold uppercase tracking-wide"
+                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-xs font-semibold uppercase tracking-wide"
                           [class]="badgeClass(row, column)"
                         >
                           @if (cellIcon(row, column); as icon) {
@@ -353,7 +353,7 @@
 
                       @case ('pill') {
                         <span
-                          class="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide"
+                          class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide"
                           [class]="pillClass(row, column)"
                         >
                           {{ display(row, column) }}
@@ -510,7 +510,7 @@
   <div
     class="flex items-center justify-between gap-3 px-3 py-2.5 border-t border-border shrink-0 flex-wrap"
   >
-    <p class="text-xs text-muted-foreground">
+    <p class="text-xs text-foreground/70">
       Showing
       <span class="font-semibold text-foreground">{{ rangeStart() }}-{{ rangeEnd() }}</span> of
       <span class="font-semibold text-foreground">{{ total() }}</span>

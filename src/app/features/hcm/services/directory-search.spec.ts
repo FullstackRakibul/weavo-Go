@@ -49,11 +49,17 @@ describe('planDirectorySearch', () => {
     expect(planDirectorySearch('10015').field).toBe('pabx'); // 5 or fewer
   });
 
-  it('falls back to a local name search for plain text', () => {
+  it('routes plain text to the Name filter', () => {
     const plan = planDirectorySearch('Delwar');
     expect(plan.field).toBe('name');
-    expect(plan.query).toBeNull();
-    expect(plan.note).toContain('loaded page only');
+    expect(plan.query).toEqual({ name: 'Delwar' });
+    expect(plan.note).toContain('all employees');
+  });
+
+  it('routes a multi-word name to the Name filter', () => {
+    expect(planDirectorySearch('Md Delwar Hossain').query).toEqual({
+      name: 'Md Delwar Hossain',
+    });
   });
 
   it('treats an empty term as a cleared search', () => {
@@ -63,9 +69,15 @@ describe('planDirectorySearch', () => {
     expect(plan.note).toBeNull();
   });
 
-  it('explains the scope for every server-side field', () => {
-    for (const term of ['000001', 'a@b.com', '1001']) {
+  it('explains the scope for every searchable field', () => {
+    for (const term of ['000001', 'a@b.com', '1001', '01712345678', 'Delwar']) {
       expect(planDirectorySearch(term).note).toContain('all employees');
+    }
+  });
+
+  it('never returns a null query, since every field is server-side', () => {
+    for (const term of ['000001', 'a@b.com', '1001', '01712345678', 'Delwar']) {
+      expect(planDirectorySearch(term).query).not.toBeNull();
     }
   });
 });

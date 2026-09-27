@@ -209,33 +209,41 @@ describe('EmployeeDirectoryService', () => {
       req.flush(SAMPLE);
     });
 
-    it('does not call the API for a name search', async () => {
+    it('sends a name search to the Name parameter', async () => {
       service.search('Delwar');
       await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
 
-      httpMock.expectNone((r) => r.url === URL);
-      expect(service.localFilter()).toBe('Delwar');
-      expect(service.searchNote()).toContain('loaded page only');
+      const req = httpMock.expectOne((r) => r.url === URL);
+      expect(req.request.params.get('Name')).toBe('Delwar');
+      expect(service.searchNote()).toContain('all employees');
+      req.flush(SAMPLE);
     });
 
-    it('exposes no local filter for a server-side search', async () => {
-      service.search('000001');
+    it('sends only the matched field, leaving the others unset', async () => {
+      service.search('Delwar');
+      await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
+
+      const req = httpMock.expectOne((r) => r.url === URL);
+      expect(req.request.params.has('EmpCode')).toBe(false);
+      expect(req.request.params.has('Email')).toBe(false);
+      req.flush(SAMPLE);
+    });
+
+    it('clears the note and refetches when the search box is emptied', async () => {
+      service.search('Delwar');
       await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
       httpMock.expectOne((r) => r.url === URL).flush(SAMPLE);
-
-      expect(service.localFilter()).toBe('');
-    });
-
-    it('clears the note when the search box is emptied', async () => {
-      service.search('Delwar');
-      await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
       expect(service.searchNote()).toBeTruthy();
 
       service.search('');
       await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 50));
 
+      // Clearing reloads the unfiltered first page.
+      const req = httpMock.expectOne((r) => r.url === URL);
+      expect(req.request.params.has('Name')).toBe(false);
+      req.flush(SAMPLE);
+
       expect(service.searchNote()).toBeNull();
-      expect(service.localFilter()).toBe('');
     });
   });
 

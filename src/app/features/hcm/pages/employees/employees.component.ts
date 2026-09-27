@@ -53,12 +53,6 @@ export class EmployeesComponent implements OnInit, OnDestroy {
   readonly pageSize = this.directory.pageSize;
   readonly searchNote = this.directory.searchNote;
 
-  /**
-   * Server-side searches narrow the result set itself, so the grid must not
-   * also filter locally. Only a name search stays client-side.
-   */
-  readonly gridSearchIsLocal = computed(() => this.directory.localFilter() !== '');
-
   readonly selected = signal<readonly DirectoryEmployee[]>([]);
 
   /**

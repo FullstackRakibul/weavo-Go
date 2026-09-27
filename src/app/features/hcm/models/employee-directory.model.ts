@@ -31,6 +31,8 @@ export interface PaginatedResponse<T> {
 /** Query parameters accepted by the directory endpoint. */
 export interface EmployeeDirectoryQuery {
   empCode?: string;
+  /** Contains-match on the employee name. */
+  name?: string;
   phone?: string;
   pabx?: string;
   email?: string;
