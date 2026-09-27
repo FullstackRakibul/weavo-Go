@@ -1,5 +1,5 @@
 export const environment = {
-  production: false,
+  production: true,
   apiUrl: 'https://api.hameemgroup.com:9090/api',
   // apiUrl: 'http://localhost:5042/api',
   apiVersion: 'v1',
