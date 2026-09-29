@@ -164,8 +164,9 @@
 
   <!-- ── Table ───────────────────────────────────────────────── -->
   <div
-    class="flex-1 overflow-auto relative transition-opacity"
-    [class.opacity-60]="loading() && pagedRows().length > 0"
+    class="flex-1 overflow-auto relative transition-opacity duration-150"
+    [class.opacity-85]="loading() && pagedRows().length > 0"
+    [attr.aria-busy]="loading() ? 'true' : null"
   >
     <table class="w-full border-collapse text-sm">
       <thead class="sticky top-0 z-20 bg-muted/40 backdrop-blur-sm">
@@ -341,11 +342,11 @@
 
                       @case ('badge') {
                         <span
-                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-xs font-semibold uppercase tracking-wide"
+                          class="inline-flex items-center gap-1 rounded-md px-1.5 py-0.75 text-[11px] font-bold uppercase tracking-[0.03em] leading-none ring-1 ring-inset whitespace-nowrap"
                           [class]="badgeClass(row, column)"
                         >
                           @if (cellIcon(row, column); as icon) {
-                            <lucide-icon [img]="icon" [size]="12"></lucide-icon>
+                            <lucide-icon [img]="icon" [size]="11" class="shrink-0"></lucide-icon>
                           }
                           {{ display(row, column) }}
                         </span>
@@ -353,7 +354,7 @@
 
                       @case ('pill') {
                         <span
-                          class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide"
+                          class="inline-flex items-center rounded-full px-2 py-0.75 text-[11px] font-bold uppercase tracking-[0.03em] leading-none ring-1 ring-inset whitespace-nowrap"
                           [class]="pillClass(row, column)"
                         >
                           {{ display(row, column) }}
@@ -362,7 +363,7 @@
 
                       @case ('dot') {
                         <span
-                          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-background text-xs"
+                          class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-[1.35] text-foreground/85 ring-1 ring-inset ring-border bg-background whitespace-nowrap"
                         >
                           <span
                             class="w-1.5 h-1.5 rounded-full shrink-0"

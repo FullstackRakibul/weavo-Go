@@ -1,5 +1,13 @@
 @import "tailwindcss" important;
 
+/*
+ * Bind `dark:` to the `.dark` class that ThemeService puts on <html>, rather
+ * than Tailwind v4's default `prefers-color-scheme`. Without this the OS
+ * setting drives every `dark:` utility, so a user on a dark-mode OS sees
+ * dark-theme colours bleeding into the app's light theme.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ═══════════════════════════════════════════════════════
    WeavoGo — Vercel-Style Design System (Zinc Palette)
    ═══════════════════════════════════════════════════════ */
