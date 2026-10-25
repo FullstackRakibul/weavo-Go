@@ -255,9 +255,14 @@ export class HttpService {
     if (error.error instanceof ErrorEvent) {
       // Client-side error
       errorMessage = `Client Error: ${error.error.message}`;
+    } else if (error.status === 0) {
+      // Request never reached the server (offline, CORS, server down)
+      errorMessage = 'Unable to reach the server. Please check your connection and try again.';
     } else {
-      // Server-side error
-      errorMessage = `Server Error: ${error.status} - ${error.message}`;
+      // Server-side error — prefer the backend's ApiResponseDto message
+      errorMessage =
+        HttpService.extractBackendMessage(error.error) ??
+        `Server Error: ${error.status} - ${error.message}`;
 
       // Log error for debugging (only in development)
       if (!environment.production && environment.features.logging) {
@@ -280,5 +285,20 @@ export class HttpService {
         path: error.url || '',
       } as ApiError)
     );
+  }
+
+  /**
+   * Pull a user-facing message out of a JSON error body — handles ApiResponseDto
+   * (`message` / `Message`) and ASP.NET ProblemDetails (`title`).
+   */
+  private static extractBackendMessage(body: unknown): string | null {
+    if (body && typeof body === 'object') {
+      const b = body as Record<string, unknown>;
+      const message = b['message'] ?? b['Message'] ?? b['title'];
+      if (typeof message === 'string' && message.trim()) {
+        return message.trim();
+      }
+    }
+    return null;
   }
 }
