@@ -25,6 +25,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.url.startsWith(environment.aiApiUrl)) {
     return next(req);
   }
+  // The FTP file server is a separate service — never send it the WeavoGo
+  // JWT, and never let its 401s log the user out of WeavoGo.
+  if (req.url.startsWith(environment.ftpApiBaseUrl)) {
+    return next(req);
+  }
 
   const authService = inject(AuthService);
   const router = inject(Router);

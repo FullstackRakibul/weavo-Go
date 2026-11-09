@@ -1,4 +1,9 @@
 {
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true
+  },
   "project": {
     "name": "WeavoGo",
     "type": "angular-spa",
@@ -46,10 +51,24 @@
     "guidelines": "guidelines/Guidelines.md",
     "designGovernance": "guidelines/demo.md"
   },
-  "implementedModules": ["hcm", "merchandising", "administration"],
+  "implementedModules": [
+    "hcm",
+    "merchandising",
+    "administration"
+  ],
   "placeholderModules": [
-    "sample_development", "production", "inventory", "supply_chain",
-    "quality", "finance", "ie", "sales", "compliance", "mis", "projects", "office_docs"
+    "sample_development",
+    "production",
+    "inventory",
+    "supply_chain",
+    "quality",
+    "finance",
+    "ie",
+    "sales",
+    "compliance",
+    "mis",
+    "projects",
+    "office_docs"
   ],
   "rules": [
     "No any types (except LucideIconType alias)",

@@ -116,6 +116,15 @@ export const routes: Routes = [
           ),
         data: { title: 'Task Manager' },
       },
+      // Quick Access "FTP Clients" — file server browser/uploader (not a sidebar module)
+      {
+        path: 'ftp-clients',
+        loadComponent: () =>
+          import('./features/ftp-clients/pages/ftp-clients-page.component').then(
+            m => m.FtpClientsPageComponent
+          ),
+        data: { title: 'FTP Clients' },
+      },
       // Catch unknown module paths
       {
         path: ':moduleId',

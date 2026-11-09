@@ -14,6 +14,7 @@ import {
   UserPlus,
   ShoppingCart,
   BookOpen,
+  Server,
 } from 'lucide-angular';
 import { NavItem } from '../../core/models/module.model';
 
@@ -23,6 +24,12 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     label: 'Dashboard',
     description: 'Monitor daily attendance logs and shift timings',
     icon: Calendar,
+  },
+    {
+    id: 'ftp-clients',
+    label: 'FTP Clients',
+    description: 'Upload files to the file server and share their links',
+    icon: Server,
   },
   {
     id: 'approvals',
@@ -44,6 +51,7 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     icon: CheckSquare,
     badge: '12',
   },
+
   {
     id: 'performance',
     label: 'Performance',

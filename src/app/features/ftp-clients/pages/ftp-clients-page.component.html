@@ -1,0 +1,361 @@
+<div class="mx-auto w-full max-w-[1400px] px-4 pb-16 pt-4 sm:px-6">
+  <!-- Breadcrumb + overflow -->
+  <div class="flex items-center gap-2">
+    <nav aria-label="Breadcrumb" class="min-w-0 flex-1">
+      <ol class="flex min-w-0 items-center gap-1 text-[14px]">
+        <li class="shrink-0">
+          <button type="button" (click)="setKind(kind()); backToFolders()" class="rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
+            FTP Clients
+          </button>
+        </li>
+        <li aria-hidden="true"><lucide-icon [img]="Icons.chevron" class="h-3.5 w-3.5 text-muted-foreground" /></li>
+        <li class="shrink-0">
+          @if (folder()) {
+            <button type="button" (click)="backToFolders()" class="rounded px-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
+              {{ kindLabel[kind()] }}
+            </button>
+          } @else {
+            <span class="px-1 font-semibold text-foreground" aria-current="page">{{ kindLabel[kind()] }}</span>
+          }
+        </li>
+        @if (folder()) {
+          <li aria-hidden="true"><lucide-icon [img]="Icons.chevron" class="h-3.5 w-3.5 text-muted-foreground" /></li>
+          <li class="min-w-0">
+            <span class="block truncate px-1 font-semibold text-foreground" aria-current="page" [title]="folder()">{{ folder() }}</span>
+          </li>
+        }
+      </ol>
+    </nav>
+    @if (overflowMenu().length) {
+      <ftp-menu [items]="overflowMenu()" label="More options" (picked)="onOverflow($event)" />
+    }
+  </div>
+
+  <!-- Section tabs -->
+  <div class="-mx-4 mt-3 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="File type">
+    <div class="flex w-max gap-6">
+      @for (k of kinds; track k) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="kind() === k"
+          (click)="setKind(k)"
+          [class]="
+            '-mb-px flex items-center gap-2 border-b-2 pb-2.5 pt-1 text-[14px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t ' +
+            (kind() === k ? 'border-foreground font-semibold text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')
+          "
+        >
+          <lucide-icon [img]="icon(k)" class="h-4 w-4" />
+          {{ kindLabel[k] }}
+          <span class="rounded-full bg-muted px-1.5 py-px text-[11px] font-medium tabular-nums text-muted-foreground">{{ store.counts()[k] }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Offline -->
+  @if (offline()) {
+    <div role="status" class="mt-4 flex items-center gap-2 rounded-lg border border-amber-600/30 bg-amber-100 px-3 py-2 text-[13px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+      <lucide-icon [img]="Icons.offline" class="h-4 w-4 shrink-0" />
+      You're offline. Browsing still works for what's loaded; uploading is off until you reconnect.
+    </div>
+  }
+
+  <!-- Inline "open / new folder" prompt -->
+  @if (folderPrompt()) {
+    <form (ngSubmit)="submitFolder()" class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border px-3 py-2.5">
+      <label for="ftp-folder-input" class="text-[13px] font-medium">Folder name</label>
+      <input
+        id="ftp-folder-input"
+        [ngModel]="folderDraft()"
+        (ngModelChange)="folderDraft.set($event)"
+        name="folder"
+        (keydown.escape)="folderPrompt.set(false)"
+        placeholder="e.g. style-photos"
+        class="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      <button type="submit" [disabled]="!folderDraft().trim()" class="h-8 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer">Open</button>
+      <button type="button" (click)="folderPrompt.set(false)" class="h-8 rounded-md px-2.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer">Cancel</button>
+      <p class="basis-full text-[12px] text-muted-foreground">Opens an existing folder on the server. If it doesn't exist yet, it's created when you upload into it.</p>
+    </form>
+  }
+
+  <!-- Recently used -->
+  @if (!loadingFolder() && store.recent().length && !store.query()) {
+    <section class="mt-6" aria-labelledby="ftp-recent">
+      <h2 id="ftp-recent" class="mb-3 text-[14px] font-semibold">Recently used</h2>
+      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        @for (f of store.recent(); track f.id) {
+          <li class="group relative">
+            <button type="button" (click)="openDetails(f)" class="block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer">
+              <ftp-file-thumb [kind]="f.kind" [src]="f.publicUrl" [alt]="f.name" class="aspect-[176/120] w-full rounded-lg border border-border" />
+              <span class="mt-2 block truncate text-[13px] font-medium" [title]="f.name">{{ f.name }}</span>
+              <span class="block text-[12px] text-muted-foreground">{{ meta(f) }}</span>
+            </button>
+            <div class="absolute right-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+              <ftp-copy-button [value]="f.publicUrl" [label]="'Copy link to ' + f.name" class="rounded-md bg-background/90 shadow-soft" />
+              <ftp-menu [items]="cardMenu" [label]="'More actions for ' + f.name" triggerClass="bg-background/90 shadow-soft" (picked)="onRowAction(f, $event)" />
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else if (loadingFolder()) {
+    <section class="mt-6" aria-hidden="true">
+      <div class="mb-3 h-4 w-28 animate-pulse rounded bg-muted"></div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div>
+            <div class="aspect-[176/120] animate-pulse rounded-lg bg-muted"></div>
+            <div class="mt-2 h-3 w-3/4 animate-pulse rounded bg-muted"></div>
+            <div class="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-muted"></div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Folder summary (Images › folder) -->
+  @if (folder(); as name) {
+    @if (store.folderState() === 'ready' || store.folderState() === 'loading') {
+      <section class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border px-4 py-3" aria-label="Folder details">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <lucide-icon [img]="folderIcon" class="h-5 w-5 shrink-0 fill-orange-400/25 text-orange-600 dark:text-orange-400" />
+          <span class="truncate text-[14px] font-semibold" [title]="name">{{ name }}</span>
+        </div>
+        @if (store.activeFolderSummary(); as s) {
+          <dl class="flex flex-wrap gap-x-6 gap-y-1 text-[13px]">
+            <div class="flex gap-1.5"><dt class="text-muted-foreground">Files</dt><dd class="tabular-nums">{{ s.count ?? '—' }}</dd></div>
+            <div class="flex gap-1.5"><dt class="text-muted-foreground">Total</dt><dd class="tabular-nums" [title]="s.totalSize | exactBytes">{{ s.totalSize | fileSize }}</dd></div>
+            <div class="flex gap-1.5"><dt class="text-muted-foreground">Last modified</dt><dd [title]="s.lastModified ? (s.lastModified | dhakaDate: 'datetime') : ''">{{ s.lastModified | relativeDate }}</dd></div>
+          </dl>
+        }
+        <div class="flex min-w-0 items-center gap-1 sm:ml-auto">
+          <code class="truncate rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">{{ folderPath() }}</code>
+          <ftp-copy-button [value]="folderPath()" icon="copy" label="Copy folder path" toastMessage="Folder path copied" />
+        </div>
+      </section>
+    }
+  }
+
+  <!-- Main list -->
+  <section class="mt-8" [attr.aria-labelledby]="showFolders() ? 'ftp-folders' : 'ftp-all'">
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+      <h2 [id]="showFolders() ? 'ftp-folders' : 'ftp-all'" class="mr-auto text-[14px] font-semibold">
+        {{ showFolders() ? 'Folders' : 'All files' }}
+      </h2>
+
+      <!-- Search -->
+      <div class="relative order-last w-full sm:order-none sm:w-64">
+        <lucide-icon [img]="Icons.search" class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="search"
+          [ngModel]="searchDraft()"
+          (ngModelChange)="onSearch($event)"
+          [attr.aria-label]="showFolders() ? 'Search folders' : 'Search files'"
+          [placeholder]="showFolders() ? 'Search folders' : 'Search by name or description'"
+          class="h-9 w-full rounded-md border border-input bg-background pl-8 pr-8 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        @if (searchDraft()) {
+          <button type="button" aria-label="Clear search" title="Clear search" (click)="clearSearch()" class="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground cursor-pointer">
+            <lucide-icon [img]="Icons.x" class="h-3.5 w-3.5" />
+          </button>
+        }
+      </div>
+
+      @if (!showFolders()) {
+        <!-- Sort -->
+        <div class="flex items-center rounded-md border border-border p-0.5" role="group" aria-label="Sort files">
+          @for (k of sortKeys; track k) {
+            <button
+              type="button"
+              (click)="setSort(k)"
+              [attr.aria-pressed]="store.sort().key === k"
+              [attr.aria-label]="'Sort by ' + sortLabel[k] + (store.sort().key === k ? (store.sort().dir === 'asc' ? ', ascending' : ', descending') : '')"
+              [class]="
+                'inline-flex h-7 items-center gap-1 rounded px-2 text-[12px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' +
+                (store.sort().key === k ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')
+              "
+            >
+              {{ k === 'date' ? 'Date' : sortLabel[k] }}
+              @if (store.sort().key === k) {
+                <lucide-icon [img]="store.sort().dir === 'asc' ? Icons.asc : Icons.desc" class="h-3.5 w-3.5" />
+              }
+            </button>
+          }
+        </div>
+        @if (kind() === 'image' && folder()) {
+          <div class="flex items-center rounded-md border border-border p-0.5" role="group" aria-label="Layout">
+            <button type="button" aria-label="Grid view" title="Grid view" [attr.aria-pressed]="imageView() === 'grid'" (click)="setImageView('grid')" [class]="'inline-flex h-7 w-7 items-center justify-center rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (imageView() === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')">
+              <lucide-icon [img]="Icons.grid" class="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Table view" title="Table view" [attr.aria-pressed]="imageView() === 'table'" (click)="setImageView('table')" [class]="'inline-flex h-7 w-7 items-center justify-center rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ' + (imageView() === 'table' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground')">
+              <lucide-icon [img]="Icons.list" class="h-4 w-4" />
+            </button>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Bulk bar -->
+    @if (selected().size && !showFolders()) {
+      <div class="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-foreground px-3 py-2 text-background" role="region" aria-label="Selection actions">
+        <span class="mr-auto text-[13px] font-medium tabular-nums">{{ selected().size }} selected</span>
+        <button type="button" (click)="copySelected()" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium hover:bg-background/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background cursor-pointer">
+          <lucide-icon [img]="Icons.link" class="h-4 w-4" /> Copy links
+        </button>
+        <button type="button" (click)="downloadSelected()" class="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium hover:bg-background/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background cursor-pointer">
+          <lucide-icon [img]="Icons.download" class="h-4 w-4" /> Download
+        </button>
+        <button type="button" (click)="clearSelection()" class="inline-flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium hover:bg-background/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background cursor-pointer">
+          Clear selection
+        </button>
+      </div>
+    }
+
+    @if (showFolders()) {
+      <!-- ── Folder overview ── -->
+      @if (filteredFolders().length) {
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          @for (f of filteredFolders(); track f.name) {
+            <li>
+              <button
+                type="button"
+                (click)="openFolder(f.name)"
+                class="group flex w-full items-start gap-3 rounded-lg border border-border px-3.5 py-3 text-left transition-colors hover:border-foreground/25 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <lucide-icon [img]="folderIcon" class="mt-0.5 h-6 w-6 shrink-0 fill-orange-400/25 text-orange-600 dark:text-orange-400" [strokeWidth]="1.75" />
+                <span class="min-w-0">
+                  <span class="block truncate text-[14px] font-medium" [title]="f.name">{{ f.name }}</span>
+                  <span class="block text-[12px] text-muted-foreground">{{ folderMeta(f) }}</span>
+                  @if (f.lastModified) {
+                    <span class="block text-[12px] text-muted-foreground">Updated {{ f.lastModified | relativeDate }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (store.query()) {
+        <div class="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+          <p class="text-[14px] font-medium">No folder matches "{{ store.query() }}"</p>
+          <p class="mt-1 text-[13px] text-muted-foreground">Only folders you've opened or uploaded to are listed.</p>
+          <button type="button" (click)="folderDraft.set(store.query()); submitFolder()" class="mt-4 h-9 rounded-md border border-border px-3 text-[13px] font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">
+            Open "{{ store.query() }}" on the server
+          </button>
+        </div>
+      } @else {
+        <div class="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+          <lucide-icon [img]="folderIcon" class="mx-auto h-8 w-8 fill-orange-400/25 text-orange-600 dark:text-orange-400" [strokeWidth]="1.5" />
+          <p class="mt-3 text-[14px] font-medium">No image folders yet</p>
+          <p class="mx-auto mt-1 max-w-md text-[13px] text-muted-foreground">
+            The server can't list folders, so open one by name, or upload images into a new folder.
+          </p>
+          <div class="mt-4 flex justify-center gap-2">
+            <button type="button" (click)="promptFolder()" class="h-9 rounded-md border border-border px-3 text-[13px] font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer">Open folder</button>
+            <button type="button" [disabled]="offline()" (click)="openUpload()" class="h-9 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer">Upload images</button>
+          </div>
+        </div>
+      }
+    } @else if (loadingFolder()) {
+      <!-- ── Skeleton rows ── -->
+      <div class="divide-y divide-border border-y border-border" aria-busy="true" aria-label="Loading files">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="flex items-center gap-3 px-3 py-3">
+            <div class="h-4 w-4 animate-pulse rounded bg-muted"></div>
+            <div class="h-3.5 flex-1 animate-pulse rounded bg-muted" [style.max-width.%]="35 + i * 7"></div>
+            <div class="hidden h-3.5 w-16 animate-pulse rounded bg-muted sm:block"></div>
+          </div>
+        }
+      </div>
+    } @else if (store.folderState() === 'not-found') {
+      <div class="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+        <p class="text-[14px] font-medium">There's no folder called "{{ folder() }}" on the server yet</p>
+        <p class="mt-1 text-[13px] text-muted-foreground">Upload images here to create it, or check the spelling.</p>
+        <div class="mt-4 flex justify-center gap-2">
+          <button type="button" (click)="backToFolders()" class="h-9 rounded-md border border-border px-3 text-[13px] font-medium hover:bg-muted cursor-pointer">Back to folders</button>
+          <button type="button" [disabled]="offline()" (click)="openUpload()" class="h-9 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground disabled:opacity-50 cursor-pointer">Upload to {{ folder() }}</button>
+        </div>
+      </div>
+    } @else if (store.folderState() === 'error') {
+      <div role="alert" class="rounded-lg border border-rose-600/30 bg-rose-100 px-4 py-4 text-[13px] text-rose-900 dark:bg-rose-500/15 dark:text-rose-200">
+        <p class="font-medium">Couldn't load "{{ folder() }}"</p>
+        <p class="mt-1">{{ store.folderError() }}</p>
+        <button type="button" (click)="store.loadFolder(folder()!)" class="mt-3 h-8 rounded-md border border-rose-700/30 bg-background px-3 font-medium text-foreground hover:bg-muted cursor-pointer">Try again</button>
+      </div>
+    } @else if (store.filtered().length) {
+      @if (kind() === 'image' && imageView() === 'grid') {
+        <!-- ── Image grid ── -->
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+          @for (f of store.filtered(); track f.id) {
+            <li class="group relative">
+              <label class="absolute left-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded bg-background/90 opacity-0 shadow-soft transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100" [class.!opacity-100]="selected().has(f.id)">
+                <input type="checkbox" class="h-[15px] w-[15px] cursor-pointer accent-foreground" [attr.aria-label]="'Select ' + f.name" [checked]="selected().has(f.id)" (change)="toggle(f.id)" />
+              </label>
+              <button type="button" (click)="openDetails(f)" class="block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer">
+                <ftp-file-thumb kind="image" [src]="f.publicUrl" [alt]="f.name" [class]="'aspect-square w-full rounded-lg border ' + (selected().has(f.id) ? 'border-foreground' : 'border-border')" />
+                <span class="mt-2 block truncate text-[13px] font-medium" [title]="f.name">{{ f.name }}</span>
+                <span class="block text-[12px] text-muted-foreground">{{ meta(f) }}</span>
+              </button>
+              <div class="absolute right-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+                <ftp-copy-button [value]="f.publicUrl" [label]="'Copy link to ' + f.name" class="rounded-md bg-background/90 shadow-soft" />
+                <ftp-menu [items]="cardMenu" [label]="'More actions for ' + f.name" triggerClass="bg-background/90 shadow-soft" (picked)="onRowAction(f, $event)" />
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ftp-file-table
+          [items]="store.filtered()"
+          [selected]="selected()"
+          [showFolder]="kind() === 'image'"
+          (opened)="openDetails($event)"
+          (toggle)="toggle($event)"
+          (toggleAll)="toggleAll()"
+          (action)="onRowAction($event.item, $event.action)"
+        />
+      }
+    } @else if (store.query()) {
+      <div class="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+        <p class="text-[14px] font-medium">Nothing matches "{{ store.query() }}"</p>
+        <button type="button" (click)="clearSearch()" class="mt-3 text-[13px] font-medium underline underline-offset-2 cursor-pointer">Clear search</button>
+      </div>
+    } @else {
+      <!-- ── Empty tab / empty folder ── -->
+      <div class="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+        <lucide-icon [img]="icon(kind())" class="mx-auto h-8 w-8 text-slate-500 dark:text-slate-400" [strokeWidth]="1.5" />
+        <p class="mt-3 text-[14px] font-medium">
+          @if (folder()) { "{{ folder() }}" is empty } @else { No {{ kindLabel[kind()] }} yet }
+        </p>
+        @if (kind() !== 'image' && store.isLocalOnly) {
+          <p class="mx-auto mt-1 max-w-md text-[13px] text-muted-foreground">Showing files uploaded from this browser. The server doesn't list {{ kindLabel[kind()] }} yet.</p>
+        }
+        <button type="button" [disabled]="offline()" (click)="openUpload()" class="mt-4 inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer">
+          <lucide-icon [img]="Icons.upload" class="h-4 w-4" />
+          Upload {{ folder() ? 'to ' + folder() : kindLabel[kind()] }}
+        </button>
+      </div>
+    }
+
+    @if (!showFolders() && kind() !== 'image' && store.isLocalOnly && store.filtered().length) {
+      <p class="mt-3 text-[12px] text-muted-foreground">Showing files uploaded from this browser.</p>
+    }
+  </section>
+</div>
+
+@if (uploadOpen()) {
+  <ftp-upload-dialog
+    [kind]="kind()"
+    [knownFolders]="knownFolderNames()"
+    [initialFolder]="folder()"
+    [defaultAuthor]="defaultAuthor()"
+    [offline]="offline()"
+    (closed)="uploadOpen.set(false)"
+  />
+}
+
+@if (detailsItem(); as item) {
+  <ftp-details-drawer [item]="item" (closed)="detailsItem.set(null)" />
+}
+
+<ftp-toast-outlet />

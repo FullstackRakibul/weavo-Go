@@ -12,6 +12,11 @@ export const environment = {
     logging: true,
   },
 
+  // FTP Clients — file server (images / PDFs / videos)
+  ftpApiBaseUrl: 'https://api.hameemgroup.com:9012',
+  /** Files above this size get a warning in the upload dialog (bytes). */
+  ftpUploadWarnBytes: 200 * 1024 * 1024,
+
   // RabbitIC AI Backend
   aiApiUrl: 'http://localhost:5274/api',
   aiUsername: 'weavo-secret',
