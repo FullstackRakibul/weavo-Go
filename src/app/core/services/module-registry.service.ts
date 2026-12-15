@@ -33,6 +33,7 @@ const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
   merchandising: () => import('../../features/merchandising/merchandising.routes'),
   administration: () => import('../../features/administration/administration.routes'),
   projects: () => import('../../features/projects/projects.routes'),
+  mail_console: () => import('../../features/mail-console/mail-console.routes'),
   // Add new module route entries here as they are implemented:
   // production:  () => import('../../features/production/production.routes'),
 };

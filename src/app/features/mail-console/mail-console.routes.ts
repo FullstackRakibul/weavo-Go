@@ -3,7 +3,7 @@ import { mailConsoleGuard } from './mail-console.guard';
 import { templatesLeaveGuard } from './pages/templates/templates-leave.guard';
 
 /**
- * /mail-console. The shell provides MailConsoleStore, so the store (and any
+ * /mail_console (the `mail_console` module). The shell provides MailConsoleStore, so the store (and any
  * credentials in it) lives exactly as long as the user stays in here.
  */
 export const MAIL_CONSOLE_ROUTES: Routes = [

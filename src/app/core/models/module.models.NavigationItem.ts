@@ -69,6 +69,10 @@ import {
   Copy,
   BuildingIcon,
   FactoryIcon,
+  KeyRound,
+  LayoutTemplate,
+  Server,
+  SquareTerminal,
 } from 'lucide-angular';
 
 // ═══════════════════════════════════════════════════════════════════
@@ -988,6 +992,37 @@ const officeDocsNavigation: NavItem[] = [
  *
  * This ensures each module is self-contained and removal doesn't break the system.
  */
+// ═══════════════════════════════════════════════════════════════════
+// MAIL CONSOLE MODULE NAVIGATION
+// Ids are the child routes in features/mail-console/mail-console.routes.ts
+// ═══════════════════════════════════════════════════════════════════
+const mailConsoleNavigation: NavItem[] = [
+  {
+    id: 'clients',
+    label: 'Clients',
+    description: 'Issue the client ID, token and secret an app uses to send mail',
+    icon: KeyRound,
+  },
+  {
+    id: 'templates',
+    label: 'Templates',
+    description: 'Edit, preview and publish the templates clients send with',
+    icon: LayoutTemplate,
+  },
+  {
+    id: 'delivery',
+    label: 'Mailing API',
+    description: 'Where mail-api forwards mail, how it signs, and the Database Mail profiles',
+    icon: Server,
+  },
+  {
+    id: 'console',
+    label: 'API Console',
+    description: 'Send a request exactly as a client app does, and follow it',
+    icon: SquareTerminal,
+  },
+];
+
 export const moduleNavigation: Record<ModuleId, NavItem[]> = {
   hcm: hcmNavigation,
   merchandising: merchandisingNavigation,
@@ -1004,6 +1039,7 @@ export const moduleNavigation: Record<ModuleId, NavItem[]> = {
   mis: misNavigation,
   projects: projectsNavigation,
   office_docs: officeDocsNavigation,
+  mail_console: mailConsoleNavigation,
 };
 
 /**

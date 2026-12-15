@@ -36,6 +36,7 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 | **Administration** | `/administration` | Overview stats, System Status, Company Business Unit | Users, Roles & Permissions, Audit Logs, Active Sessions. The backend endpoints and `rbac-api.service.ts` methods for these already exist |
 | **Projects** | `/projects` | None | Task Manager (Board, List, Calendar, Planner) with the Project Co-Worker Agent. See `features/projects/README.md`. Other nav items render the placeholder |
 | **Merchandising** | `/merchandising` | None | Demo shell; pages mirror HCM. Buyer Orders, Costing, T&A and BOM are not built |
+| **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock | Clients, Templates, Mailing API, API Console. Limited to `mailConsole.allowedRoles`. Also in Quick Access |
 
 **Standalone routes** (not sidebar modules): `/todo` opens the Task Manager, and `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`.
 
@@ -111,7 +112,7 @@ AppComponent (<router-outlet>)
 
 | Service | Role |
 |---------|------|
-| `ModuleRegistryService` | Single source of truth for all 15 modules, nav trees, active module. Syncs Router URL → `activeModuleId` signal. |
+| `ModuleRegistryService` | Single source of truth for all 16 modules, nav trees, active module. Syncs Router URL → `activeModuleId` signal. |
 | `TabService` | Chrome-like tabs — open/close/persist. Syncs `NavigationEnd` → `activeTabId`. |
 | `ThemeService` | `.dark` class on `<html>`, color, radius, font. |
 | `AuthService` | JWT lifecycle — localStorage keys: `weavo_auth_token`, `weavo_user`, `weavo_token_expiry`. |
@@ -129,7 +130,7 @@ Routes are **auto-generated** at startup from the `MODULES` array in `core/model
 
 **Route export convention:** feature route files must export `<MODULEID>_ROUTES` (uppercase, e.g. `HCM_ROUTES`, `ADMINISTRATION_ROUTES`).
 
-Currently wired: `hcm`, `merchandising`, `administration`, `projects`. All others render `ModulePlaceholderComponent`.
+Currently wired: `hcm`, `merchandising`, `administration`, `projects`, `mail_console`. All others render `ModulePlaceholderComponent`.
 
 ### Feature Module Structure
 

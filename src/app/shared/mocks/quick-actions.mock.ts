@@ -33,7 +33,7 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     icon: Server,
   },
   {
-    id: 'mail-console',
+    id: 'mail_console/clients',
     label: 'Mail Console',
     description: 'Issue mail clients, edit templates and test a send',
     icon: Mail,

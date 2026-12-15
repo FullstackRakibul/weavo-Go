@@ -17,5 +17,5 @@ export function canUseMailConsole(auth: AuthService): boolean {
  */
 export const mailConsoleGuard: CanActivateChildFn = () => {
   if (canUseMailConsole(inject(AuthService))) return true;
-  return inject(Router).parseUrl('/mail-console/no-access');
+  return inject(Router).parseUrl('/mail_console/no-access');
 };

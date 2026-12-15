@@ -20,6 +20,7 @@ import {
   BarChart3,
   Target,
   FileText,
+  Mail,
 } from 'lucide-angular';
 
 // ── Module Identifiers ───────────────────────────────────────────
@@ -38,7 +39,8 @@ export type ModuleId =
   | 'administration'
   | 'projects'
   | 'mis'
-  | 'office_docs';
+  | 'office_docs'
+  | 'mail_console';
 
 // ── Module Definition ────────────────────────────────────────────
 export interface Module {
@@ -280,5 +282,16 @@ export const MODULES: Module[] = [
     order: 15,
     enabled: true,
     gradient: 'bg-gradient-to-br from-slate-500 to-slate-700',
+  },
+  {
+    id: 'mail_console',
+    name: 'MAIL CONSOLE',
+    label: 'Mail Console',
+    description: 'Mail Clients, Templates & Mailing API',
+    icon: Mail,
+    routePath: '/mail_console',
+    order: 16,
+    enabled: true,
+    gradient: 'bg-gradient-to-br from-fuchsia-500 to-fuchsia-700',
   },
 ];

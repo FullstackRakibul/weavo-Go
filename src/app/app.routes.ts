@@ -25,6 +25,7 @@ const MODULE_IMPORT_MAP: Record<string, () => Promise<unknown>> = {
   merchandising: () => import('./features/merchandising/merchandising.routes'),
   administration: () => import('./features/administration/administration.routes'),
   projects: () => import('./features/projects/projects.routes'),
+  mail_console: () => import('./features/mail-console/mail-console.routes'),
 };
 
 // ── Safe Module Loader ──────────────────────────────────────────
@@ -125,14 +126,10 @@ export const routes: Routes = [
           ),
         data: { title: 'FTP Clients' },
       },
-      // Quick Access "Mail Console" — mail clients, templates and the mailing API.
-      // Its own guard limits it to admins (mail-console.guard.ts).
-      {
-        path: 'mail-console',
-        loadChildren: () =>
-          import('./features/mail-console/mail-console.routes').then(m => m.MAIL_CONSOLE_ROUTES),
-        data: { title: 'Mail Console' },
-      },
+      // Mail Console is now the `mail_console` module. These keep old links and
+      // tabs persisted under /mail-console working.
+      { path: 'mail-console', pathMatch: 'full', redirectTo: 'mail_console' },
+      { path: 'mail-console/:page', redirectTo: 'mail_console/:page' },
       // Catch unknown module paths
       {
         path: ':moduleId',
