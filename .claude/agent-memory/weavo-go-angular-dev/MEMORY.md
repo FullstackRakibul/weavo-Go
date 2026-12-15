@@ -1,1 +1,1 @@
-- [Project Implementation Status](project_implementation_status.md) — which modules/pages are live vs placeholder as of July 2026
+- [Project Implementation Status](project_implementation_status.md) — wired vs placeholder modules, and which pages use mock data (December 2026)

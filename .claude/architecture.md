@@ -9,7 +9,7 @@
 | # | Module ID | Label | Route | Status | Gradient |
 |---|-----------|-------|-------|--------|----------|
 | 1 | `hcm` | HCM | `/hcm` | ✅ Implemented | blue-500→700 |
-| 2 | `merchandising` | Merchandising | `/merchandising` | ✅ Implemented | purple-500→700 |
+| 2 | `merchandising` | Merchandising | `/merchandising` | ✅ Wired (demo shell) | purple-500→700 |
 | 3 | `sample_development` | Sample Dev | `/sample_development` | ⏳ Placeholder | pink-500→700 |
 | 4 | `production` | Production | `/production` | ⏳ Placeholder | orange-500→700 |
 | 5 | `inventory` | Inventory | `/inventory` | ⏳ Placeholder | emerald-500→700 |
@@ -21,7 +21,7 @@
 | 11 | `compliance` | Compliance | `/compliance` | ⏳ Placeholder | teal-500→700 |
 | 12 | `administration` | Admin | `/administration` | ✅ Implemented | slate-500→700 |
 | 13 | `mis` | MIS | `/mis` | ⏳ Placeholder | violet-500→700 |
-| 14 | `projects` | Projects | `/projects` | ⏳ Placeholder | rose-500→700 |
+| 14 | `projects` | Projects | `/projects` | ✅ Wired (mock data) | rose-500→700 |
 | 15 | `office_docs` | Office Docs | `/office_docs` | ⏳ Placeholder | sky-500→700 |
 
 ---
@@ -52,7 +52,7 @@ index.html → AppComponent (<router-outlet>)
 
 ```
 ModuleRegistryService (root singleton) — CENTRAL SSoT
-├── Data: MODULES + moduleNavigation (from sidebar.constants.ts)
+├── Data: MODULES (module.model.ts) + moduleNavigation (module.models.NavigationItem.ts)
 ├── Syncs: Router URL → activeModuleId signal
 ├── Provides: modules, activeModule, activeNav, enabledModules, searchablePages
 ├── Methods: setActiveModule, getModuleById, getModuleGradient, isModuleImplemented
@@ -67,7 +67,7 @@ TabService
 
 ThemeService
 ├── Manages: mode (light/dark/system), color, radius, font
-├── Applies: CSS variables + .dark class on <html>
+├── Applies: --radius + .light/.dark class on <html> (color and font variables are set but unused)
 └── Consumers: MainLayout, Header (theme toggle), ProfilePanel
 
 AuthService
@@ -89,7 +89,7 @@ ResponsiveService
 HttpService
 ├── Wraps: Angular HttpClient
 ├── Features: typed responses, retry, timeout, error mapping
-├── Base URL: environment.apiUrl
+├── Base URL: environment.apiUrl + '/' + environment.apiVersion
 └── Consumers: All feature services, AuthService
 ```
 
@@ -130,15 +130,20 @@ HttpService
 
 ### Administration
 ```
-├── Overview (System Status)
+├── Overview & Features          (overview-stats)
 ├── User Management
-│   ├── User Accounts
-│   └── Roles & Permissions
-└── System Settings
-    ├── Global Configuration
-    ├── Audit Logs
-    └── Backup & Restore
+│   ├── User Accounts            (user-mgmt)
+│   └── Roles & Permissions      (role-perms)
+├── System
+│   ├── Status                   (status)
+│   ├── Audit Logs               (audit-logs)
+│   └── Backup & Restore         (no route yet)
+└── Hierarchy
+    ├── Company Business Unit    (company-business-unit)
+    └── Positions                (no route yet)
 ```
+
+The `sessions` route exists but is not in this nav tree.
 
 ### Production
 ```
@@ -242,76 +247,27 @@ HttpService
     └── Export Reports
 ```
 
-*(Full navigation trees defined in `sidebar.constants.ts`)*
+### Projects
+```
+├── Task Manager
+├── Overview & Features
+├── Project Dashboard
+├── Project List
+└── Project Details
+```
+
+*(Full navigation trees are defined in `core/models/module.models.NavigationItem.ts`)*
 
 ---
 
+## External Services
+
+| Service | Config key (`src/environment.ts`) | Used by | Auth |
+|---------|-----------------------------------|---------|------|
+| Calcifer API (`backend/v1/`) | `apiUrl` + `apiVersion` | `HttpService`, all feature services | WeavoGo JWT via `authInterceptor` |
+| FTP file server | `ftpApiBaseUrl` | `features/ftp-clients` | None sent; interceptor skips it |
+| RabbitIC AI | `aiApiUrl` | Ask AI header panel | Its own token (`AiUserStore`) |
+
 ## API Endpoint Map
 
-```
-/auth
-  ├── POST   /login
-  ├── POST   /logout
-  ├── POST   /refresh
-  ├── POST   /change-password
-  ├── POST   /forgot-password
-  └── POST   /reset-password
-
-/hcm
-  ├── GET/POST      /employees
-  ├── GET/PUT/DEL   /employees/:id
-  ├── GET           /attendance
-  ├── GET           /attendance/:date
-  ├── GET/POST      /leave
-  ├── GET/PUT       /leave/:id
-  ├── GET           /payroll
-  ├── POST          /payroll/process
-  ├── GET           /performance
-  └── GET/PUT       /performance/:id
-
-/admin
-  ├── GET/POST      /users
-  ├── GET/PUT/DEL   /users/:id
-  ├── GET/POST/DEL  /users/:userId/roles
-  ├── GET/POST      /roles
-  ├── GET/PUT/DEL   /roles/:id
-  ├── GET/PUT       /roles/:roleId/permissions
-  ├── GET           /permissions
-  ├── GET           /audit-logs
-  ├── GET           /sessions
-  ├── POST          /sessions/:id/revoke
-  └── GET           /system-status
-
-/production
-  ├── GET/POST      /orders
-  ├── GET/PUT/DEL   /orders/:id
-  ├── GET           /work-progress
-  ├── GET/POST      /lines
-  ├── GET/PUT       /lines/:id
-  └── GET           /operators
-
-/inventory
-  ├── GET/POST      /stock
-  ├── GET/PUT       /stock/:id
-  ├── GET/POST      /material-requests
-  ├── POST          /receiving
-  ├── POST          /transfers
-  └── POST          /adjustments
-
-/quality
-  ├── GET/POST      /inspections
-  ├── GET           /defects
-  ├── GET           /audit-reports
-  └── GET/POST      /corrective-actions
-
-/merchandising
-  ├── GET/POST      /buyer-orders
-  ├── GET/POST      /costing
-  ├── GET/POST      /tna
-  └── GET/POST      /bom
-
-/reports
-  ├── POST          /generate
-  ├── POST          /export
-  └── GET/POST      /scheduled
-```
+The endpoint list lives in **`.claude/backend.md`**, checked against the backend source. It also lists the paths in `api-endpoints.const.ts` that the backend does not implement yet (including attendance, leave, payroll, production, inventory and quality), so check it before wiring a page.

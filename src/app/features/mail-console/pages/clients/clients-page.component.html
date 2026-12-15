@@ -1,0 +1,213 @@
+<!-- Issue a client -->
+<form [formGroup]="form" (ngSubmit)="issue()" [class]="ui.card" aria-labelledby="mc-issue-title" novalidate>
+  <div [class]="ui.cardHeader">
+    <h3 id="mc-issue-title" [class]="ui.cardTitle">Issue a client</h3>
+    <span [class]="ui.sub">The app gets a client ID, a token and a secret.</span>
+  </div>
+  <div class="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-12">
+    <div class="xl:col-span-3">
+      <label for="mc-name" [class]="ui.label">App name</label>
+      <input
+        #nameInput
+        id="mc-name"
+        type="text"
+        formControlName="name"
+        autocomplete="off"
+        placeholder="Payroll Notification Worker"
+        [class]="invalid('name') ? ui.inputInvalid : ui.input"
+        [attr.aria-invalid]="invalid('name')"
+      />
+    </div>
+    <div class="xl:col-span-3">
+      <label for="mc-team" [class]="ui.label">Owning team</label>
+      <input
+        id="mc-team"
+        type="text"
+        formControlName="team"
+        autocomplete="off"
+        placeholder="ERP Engineering"
+        [class]="invalid('team') ? ui.inputInvalid : ui.input"
+        [attr.aria-invalid]="invalid('team')"
+      />
+    </div>
+    <div class="xl:col-span-2">
+      <label for="mc-rate" [class]="ui.label">Rate per minute</label>
+      <input
+        id="mc-rate"
+        type="number"
+        min="1"
+        max="10000"
+        formControlName="ratePerMinute"
+        [class]="(invalid('ratePerMinute') ? ui.inputMonoInvalid : ui.inputMono) + ' tabular-nums'"
+        [attr.aria-invalid]="invalid('ratePerMinute')"
+      />
+    </div>
+    <div class="xl:col-span-4">
+      <label for="mc-default" [class]="ui.label">Default profile</label>
+      <select id="mc-default" formControlName="defaultProfile" [class]="ui.inputMono" [attr.disabled]="allowed().length ? null : ''">
+        @for (p of allowed(); track p) {
+          <option [value]="p">{{ p }}</option>
+        } @empty {
+          <option value="">Allow a profile first</option>
+        }
+      </select>
+    </div>
+
+    <fieldset class="sm:col-span-2 xl:col-span-12">
+      <legend [class]="ui.label">Allowed profiles</legend>
+      @switch (store.profiles().state) {
+        @case ('error') {
+          <div [class]="ui.noteErr">
+            Profiles could not be loaded: {{ store.profiles().error }}
+            <button type="button" [class]="ui.link" (click)="store.loadProfiles(true)">Retry</button>
+          </div>
+        }
+        @default {
+          <div class="flex flex-wrap gap-x-5 gap-y-2" [attr.aria-invalid]="invalid('profiles')">
+            @for (p of store.profiles().data; track p.profileName) {
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                <input
+                  type="checkbox"
+                  [class]="ui.checkbox"
+                  [checked]="allowed().includes(p.profileName)"
+                  (change)="onProfileChange(p.profileName, $event)"
+                />
+                <span class="font-mono">{{ p.profileName }}</span>
+                @if (p.usedFor) {
+                  <span class="text-muted-foreground">· {{ p.usedFor }}</span>
+                }
+              </label>
+            } @empty {
+              <span [class]="ui.sub">
+                {{ store.profiles().state === 'ready' ? 'No profiles yet. Add one on the Mailing API screen.' : 'Loading profiles…' }}
+              </span>
+            }
+          </div>
+          @if (invalid('profiles')) {
+            <p class="mt-1 text-xs text-red-700 dark:text-red-400">Allow at least one profile.</p>
+          }
+        }
+      }
+    </fieldset>
+  </div>
+  <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-3">
+    @if (issueError(); as err) {
+      <p role="alert" class="mr-auto text-xs text-red-700 dark:text-red-400">{{ err }}</p>
+    }
+    <button type="submit" [class]="ui.btnPrimary" [disabled]="issuing()">
+      <lucide-icon [img]="Icons.plus" class="h-3.5 w-3.5" aria-hidden="true" />
+      {{ issuing() ? 'Issuing…' : 'Issue client' }}
+    </button>
+  </div>
+</form>
+
+<!-- Reveal: shown once -->
+<div aria-live="polite">
+  @if (store.pendingReveal(); as reveal) {
+    <mc-credential-reveal
+      [reveal]="reveal"
+      [canUseInConsole]="revealCredentials() !== null"
+      (useInConsole)="useInConsole()"
+      (done)="done()"
+    />
+  }
+</div>
+
+<!-- Clients table -->
+@switch (store.clients().state) {
+  @case ('error') {
+    <mc-load-error title="Could not load clients." [message]="store.clients().error ?? ''" (retry)="retryLoad()" />
+  }
+  @case ('ready') {
+    @if (clients().length) {
+      <div [class]="ui.card + ' overflow-hidden'">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[920px] border-collapse text-xs">
+            <caption class="sr-only">Mail clients</caption>
+            <thead class="border-b border-border bg-muted/50">
+              <tr>
+                <th scope="col" [class]="ui.th">Client</th>
+                <th scope="col" [class]="ui.th">Client ID</th>
+                <th scope="col" [class]="ui.th">Token</th>
+                <th scope="col" [class]="ui.th">Secret</th>
+                <th scope="col" [class]="ui.th">Profiles</th>
+                <th scope="col" [class]="ui.th + ' text-right'">Rate</th>
+                <th scope="col" [class]="ui.th">Last used</th>
+                <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (c of clients(); track c.clientId) {
+                @let isBusy = busy().has(c.clientId);
+                <tr [class]="'hover:bg-muted/40 ' + (c.enabled ? '' : 'opacity-70')" [attr.aria-busy]="isBusy">
+                  <td [class]="ui.td">
+                    <div class="flex items-center gap-1.5 font-semibold text-foreground">
+                      <lucide-icon [img]="Icons.key" class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                      {{ c.name }}
+                    </div>
+                    <div class="mt-0.5 text-muted-foreground">
+                      {{ c.team }}
+                      @if (!c.enabled) {
+                        · <span [class]="ui.warn + ' font-medium'">disabled</span>
+                      }
+                    </div>
+                  </td>
+                  <td [class]="ui.td">
+                    <span class="inline-flex items-center gap-1 font-mono text-foreground">
+                      {{ c.clientId }}
+                      <button
+                        type="button"
+                        [class]="ui.iconBtn + ' h-6 w-6'"
+                        [attr.aria-label]="'Copy client ID of ' + c.name"
+                        (click)="feedback.copy(c.clientId, 'Client ID')"
+                      >
+                        <lucide-icon [img]="Icons.copy" class="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  </td>
+                  <td [class]="ui.td + ' font-mono text-muted-foreground'" [attr.aria-label]="'Token ending ' + c.tokenLast4">
+                    ••••{{ c.tokenLast4 }}
+                  </td>
+                  <td [class]="ui.td + ' font-mono text-muted-foreground'" [attr.aria-label]="'Secret ending ' + c.secretLast4">
+                    ••••{{ c.secretLast4 }}
+                  </td>
+                  <td [class]="ui.td + ' font-mono'">
+                    @for (p of c.profiles; track p; let last = $last) {
+                      <span [class]="p === c.defaultProfile ? 'font-bold text-foreground' : 'text-muted-foreground'" [title]="p === c.defaultProfile ? 'Default profile' : ''">{{ p }}</span>
+                      @if (!last) {
+                        <span class="text-muted-foreground/60"> · </span>
+                      }
+                    }
+                  </td>
+                  <td [class]="ui.td + ' text-right font-mono tabular-nums text-foreground'">{{ c.ratePerMinute }}/min</td>
+                  <td [class]="ui.td + ' whitespace-nowrap text-muted-foreground'">{{ ago(c.lastUsedAt) }}</td>
+                  <td [class]="ui.td + ' text-right'">
+                    <div class="inline-flex flex-wrap justify-end gap-1">
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="rotate(c, 'token')">Rotate token</button>
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="rotate(c, 'secret')">Rotate secret</button>
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="toggleEnabled(c)">
+                        {{ c.enabled ? 'Disable' : 'Enable' }}
+                      </button>
+                      <button type="button" [class]="ui.btnDanger + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="revoke(c)">Revoke</button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <div [class]="ui.card + ' flex flex-wrap items-center justify-between gap-3 p-5'">
+        <p class="text-xs text-muted-foreground">No clients yet. Issue one so an app can send mail.</p>
+        <button type="button" [class]="ui.btnPrimary" (click)="focusIssueForm()">
+          <lucide-icon [img]="Icons.plus" class="h-3.5 w-3.5" aria-hidden="true" />
+          Issue client
+        </button>
+      </div>
+    }
+  }
+  @default {
+    <mc-skeleton [rows]="3" />
+  }
+}

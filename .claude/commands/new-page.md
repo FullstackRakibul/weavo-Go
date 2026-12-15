@@ -85,7 +85,7 @@ In `features/<module>/<module>.routes.ts`, add to children:
 
 ### 3. Add Navigation Entry (Optional)
 
-If the page should appear in sidebar navigation, add to `sidebar.constants.ts` → `moduleNavigation[<moduleId>]`:
+If the page should appear in sidebar navigation, add to `core/models/module.models.NavigationItem.ts` → `moduleNavigation[<moduleId>]`:
 
 ```typescript
 {

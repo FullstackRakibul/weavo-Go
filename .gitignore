@@ -77,3 +77,18 @@ logs/
 *.bak
 *.tmp
 *.orig
+
+# ── Backend (.NET / Calcifer, backend/) ─────────────────────────
+# Build output. obj/ holds absolute Windows paths that also break the Tailwind scan.
+backend/**/bin/
+backend/**/obj/
+backend/**/.vs/
+*.user
+*.suo
+backend/**/logs/
+backend/**/TestResults/
+
+# Settings hold connection strings and secrets: never commit them.
+# appsettings.Example.json is the template to copy.
+backend/**/appsettings*.json
+!backend/**/appsettings.Example.json

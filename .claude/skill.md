@@ -1,7 +1,8 @@
 # WeavoGo — AI Context & Skill File
 
 > **Read this FIRST before writing or modifying any code.**
-> This file is the single source of truth for any AI model working on the WeavoGo codebase.
+> This file is the frontend source of truth for any AI model working on the WeavoGo codebase.
+> For the .NET API in `backend/`, read `.claude/backend.md`.
 
 ---
 
@@ -21,7 +22,7 @@
 | **Author** | Rakibul H. Rabbi |
 | **Repo** | `FullstackRakibul/weavo-Go` |
 | **Industry** | Apparel & Garment Manufacturing |
-| **Backend** | .NET (Calcifer-based) at `https://api.hameemgroup.com:9090/api` |
+| **Backend** | .NET 8 (Calcifer), source in `backend/v1/`, deployed at `https://api.hameemgroup.com:9090/api` |
 
 ---
 
@@ -80,11 +81,13 @@ src/
 │   │       ├── page-header.service.ts      # Dynamic page header (title, breadcrumbs, buttons)
 │   │       └── responsive.service.ts       # Breakpoint detection (CDK)
 │   │
-│   ├── features/                       # Lazy-loaded feature modules
-│   │   ├── hcm/                        # ✅ Implemented (employees, attendance, leave, payroll, performance)
-│   │   ├── merchandising/              # ✅ Implemented (demo page + sub-pages)
-│   │   ├── administration/             # ✅ Implemented (users, roles, audit logs, sessions, system status)
-│   │   ├── production/                 # ⏳ Scaffold (placeholder)
+│   ├── features/                       # Lazy-loaded feature modules (live vs mock data: see CLAUDE.md)
+│   │   ├── hcm/                        # ✅ Wired (employees is live; other pages use mock data)
+│   │   ├── merchandising/              # ✅ Wired (demo shell only)
+│   │   ├── administration/             # ✅ Wired (overview, system status, business units are live)
+│   │   ├── projects/                   # ✅ Wired (Task Manager + Co-Worker Agent, mock data)
+│   │   ├── ftp-clients/                # ✅ Standalone /ftp-clients page (data/, pages/, ui/)
+│   │   ├── production/                 # ⏳ Model + service only, not wired
 │   │   ├── inventory/                  # ⏳ Scaffold
 │   │   ├── quality/                    # ⏳ Scaffold
 │   │   ├── finance/                    # ⏳ Scaffold
@@ -110,10 +113,9 @@ src/
 │   │   │   ├── sidebar/               # Module selector + navigation tree + quick actions
 │   │   │   ├── tab-bar/               # Chrome-like tabs with overflow dropdown
 │   │   │   ├── footer/                # Global footer
-│   │   │   ├── data-table/            # Reusable table
+│   │   │   ├── data-table/            # DataGridComponent (app-data-grid), the standard table
 │   │   │   ├── feature-card/          # Feature showcase cards
 │   │   │   ├── module-card/           # Module grid cards
-│   │   │   ├── loading-spinner/       # Loading indicator
 │   │   │   ├── quick-access/          # Quick access panel
 │   │   │   └── system-status-modal/   # System health modal
 │   │   └── ui/                         # Low-level primitives (badge, button, input)
@@ -122,7 +124,7 @@ src/
 │   ├── app.config.ts                   # Providers (Router, PrimeNG Aura, HttpClient)
 │   └── app.ts                          # Root component (<router-outlet>)
 │
-├── environments/                       # API URL, feature flags, retry config
+├── environment.ts                      # API, FTP and AI URLs, timeout, retry config
 ├── styles.css                          # Global design system (Tailwind v4 @theme tokens)
 ├── main.ts                             # Bootstrap entry
 └── index.html                          # HTML shell (Google Fonts)
@@ -162,7 +164,7 @@ Every feature module lazy-loaded via `loadChildren` / `loadComponent`.
 ## 6. Routing Architecture
 
 ### How It Works
-1. `MODULES` array in `sidebar.constants.ts` defines all 15 modules with metadata (id, name, icon, route, gradient, order)
+1. `MODULES` array in `core/models/module.model.ts` (re-exported by `sidebar.constants.ts`) defines all 15 modules with metadata (id, name, icon, route, gradient, order)
 2. `MODULE_IMPORT_MAP` in **both** `app.routes.ts` and `module-registry.service.ts` maps module IDs to lazy imports
 3. Modules NOT in the import map automatically get a placeholder "Under Development" page
 4. Routes auto-generated: `MODULES.map(mod => ({ path: mod.id, loadChildren: ... }))`
@@ -171,6 +173,9 @@ Every feature module lazy-loaded via `loadChildren` / `loadComponent`.
 - `hcm` → `features/hcm/hcm.routes.ts` (exports `HCM_ROUTES`)
 - `merchandising` → `features/merchandising/merchandising.routes.ts`
 - `administration` → `features/administration/administration.routes.ts` (exports `ADMINISTRATION_ROUTES`)
+- `projects` → `features/projects/projects.routes.ts` (exports `PROJECTS_ROUTES`)
+
+Non-module routes declared directly in `app.routes.ts`: `todo` (Task Manager) and `ftp-clients`.
 
 ### Adding a New Module
 1. Create `features/<module>/<module>.routes.ts` exporting `<MODULEID>_ROUTES: Routes`
@@ -205,13 +210,14 @@ HSL custom properties in `:root` (light) and `.dark` (dark):
 - Radius tokens: `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`
 
 ### 7.3 Typography
-- Primary: **Ubuntu Sans** | Fallbacks: Inter, IBM Plex Sans
+- **Ubuntu Sans**, falling back to `sans-serif`. Inter and IBM Plex Sans are loaded in `index.html` but not in the active font stack
 - Heading scale: h1 (2.25rem/700), h2 (1.5rem/600), h3 (1.25rem/600), h4 (1rem/600)
 - Letter-spacing: h1 (-0.025em), h2 (-0.015em)
 
 ### 7.4 Dark Mode
 - Class-based: `.dark` on `<html>` element
-- ThemeService manages mode (light/dark/system)
+- `@custom-variant dark` in `styles.css` binds `dark:` to the `.dark` class, not the OS setting
+- ThemeService manages mode (light/dark/system); it is not persisted. See known issues in `design-system.md`
 - Always provide `dark:` variants for backgrounds, text, borders
 
 ### 7.5 Module Gradients (unique per module)
@@ -222,7 +228,7 @@ HSL custom properties in `:root` (light) and `.dark` (dark):
 | Production | `from-orange-500 to-orange-700` |
 | Inventory | `from-emerald-500 to-emerald-700` |
 | Administration | `from-slate-500 to-slate-700` |
-| *(full list in sidebar.constants.ts)* | |
+| *(full list in `design-system.md`)* | |
 
 ### 7.6 Scrollbar
 Ultra-thin 2px scrollbar styled with design tokens (both WebKit and Firefox).
@@ -284,7 +290,7 @@ readonly UsersIcon = Users;
 |---------|---------|
 | `ModuleRegistryService` | **Central SSoT**: module registry, nav trees, route generation, active module (syncs with Router) |
 | `TabService` | Chrome-like tab management (open, close, closeAll, closeToRight) + router sync + persistence |
-| `ThemeService` | Dark/light/system mode, accent color, border radius, font |
+| `ThemeService` | Dark/light/system mode and border radius. Color and font setters have no visible effect yet |
 | `AuthService` | JWT login/logout, token management, user profile, password management |
 | `PageHeaderService` | Dynamic page header (title, description, action buttons, badge) |
 | `ResponsiveService` | Breakpoint detection (isMobile, isTablet, isDesktop) via CDK |
@@ -316,7 +322,7 @@ export class ExampleService {
 1. Login → `AuthService.login(identifier, password)` → POST `/auth/login`
 2. Backend returns `ApiResponse<LoginResponseDto>` with JWT token + user profile
 3. Token stored in `localStorage`: `weavo_auth_token`, `weavo_user`, `weavo_token_expiry`
-4. `authInterceptor` (functional `HttpInterceptorFn`) attaches `Bearer` token
+4. `authInterceptor` (functional `HttpInterceptorFn`) attaches the `Bearer` token, except for AI (`aiApiUrl`) and FTP (`ftpApiBaseUrl`) requests
 5. 401 → auto logout + redirect to `/login`
 6. `AuthGuard` checks `isAuthenticated()` + `JwtUtils.isTokenValid()`
 
@@ -325,10 +331,10 @@ export class ExampleService {
 interface ApiResponse<T> {
   status: boolean;     // success flag
   data: T;             // payload
-  message?: string;
-  timestamp: string;
+  message: string;
 }
 ```
+`HttpService` unwraps `data` and throws when `status` is false. Use `postRaw` when you need the envelope.
 
 ---
 
@@ -487,8 +493,8 @@ interface Tab {
 
 ## 17. Performance Budgets
 
-- Initial bundle: warn at **500kB**, error at **1MB**
-- Component styles: warn at **4kB**, error at **8kB**
+- Initial bundle: warn at **1.5MB**, error at **3MB**
+- Component styles: warn at **16kB**, error at **24kB**
 - All components must use OnPush
 - All features must be lazy-loaded
 
@@ -501,8 +507,9 @@ interface Tab {
 | Root routes | `src/app/app.routes.ts` |
 | App config | `src/app/app.config.ts` |
 | Global styles / tokens | `src/styles.css` |
-| Module definitions | `src/app/shared/components/sidebar/sidebar.constants.ts` |
-| Core type definitions | `src/app/core/models/module.model.ts` |
+| Module definitions + core types | `src/app/core/models/module.model.ts` |
+| Navigation trees | `src/app/core/models/module.models.NavigationItem.ts` |
+| Environment | `src/environment.ts` |
 | Module registry (SSoT) | `src/app/core/services/module-registry.service.ts` |
 | Tab management | `src/app/core/services/tab.service.ts` |
 | Page header service | `src/app/core/services/page-header.service.ts` |
@@ -515,6 +522,7 @@ interface Tab {
 | Sidebar | `src/app/shared/components/sidebar/sidebar.ts` |
 | Tab content | `src/app/shared/components/tab-bar/tab-content.component.ts` |
 | Governance | `guidelines/Guidelines.md` |
+| Backend reference | `.claude/backend.md` |
 
 ---
 

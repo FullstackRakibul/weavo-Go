@@ -1,0 +1,413 @@
+<!-- Endpoint strip -->
+<div [class]="ui.card + ' flex flex-wrap items-center justify-between gap-3 px-5 py-3'">
+  <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+    <span class="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">POST</span>
+    <code class="min-w-0 break-all font-mono text-foreground">{{ api.sendUrl }}</code>
+    <span class="hidden text-muted-foreground/60 md:inline" aria-hidden="true">·</span>
+    <span class="text-muted-foreground">
+      Headers <span class="font-mono text-foreground">X-Client-Id</span> ·
+      <span class="font-mono text-foreground">X-Client-Token</span> ·
+      <span class="font-mono text-foreground">X-Client-Secret</span>
+    </span>
+  </div>
+  <button type="button" [class]="ui.btnSoft" (click)="feedback.copy(api.sendUrl, 'URL')">
+    <lucide-icon [img]="Icons.copy" class="h-3.5 w-3.5" aria-hidden="true" />
+    Copy URL
+  </button>
+</div>
+
+<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+  <!-- ═════ Left: request ═════ -->
+  <div class="min-w-0 space-y-6 lg:col-span-5">
+    <!-- 1 · Client credentials (not a <form>: nothing here is submitted or saved) -->
+    <section [class]="ui.card" aria-labelledby="mc-cred-title">
+      <div [class]="ui.cardHeader">
+        <h3 id="mc-cred-title" [class]="ui.cardTitle">1 · Client credentials</h3>
+        <span [class]="ui.sub">Memory only · cleared when you leave Mail Console</span>
+      </div>
+      <div class="space-y-3 p-5">
+        <div>
+          <label for="mc-cid" [class]="ui.label">Client ID</label>
+          <input
+            id="mc-cid"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [class]="ui.inputMono"
+            [value]="store.credentials().clientId"
+            (input)="setCredential('clientId', $event)"
+          />
+          @if (client(); as c) {
+            <p class="mt-1 text-xs text-muted-foreground">
+              {{ c.name }} · {{ c.team }} · default profile <span class="font-mono">{{ c.defaultProfile }}</span>
+              @if (!c.enabled) {
+                · <span [class]="ui.warn">disabled</span>
+              }
+            </p>
+          }
+        </div>
+        @for (f of [{ id: 'token', label: 'Token', shown: showToken() }, { id: 'secret', label: 'Secret', shown: showSecret() }]; track f.id) {
+          <div>
+            <label [for]="'mc-' + f.id" [class]="ui.label">{{ f.label }}</label>
+            <div class="flex gap-1.5">
+              <input
+                [id]="'mc-' + f.id"
+                [type]="f.shown ? 'text' : 'password'"
+                autocomplete="off"
+                spellcheck="false"
+                [class]="ui.inputMono"
+                [value]="f.id === 'token' ? store.credentials().token : store.credentials().secret"
+                (input)="setCredential(f.id === 'token' ? 'token' : 'secret', $event)"
+              />
+              <button
+                type="button"
+                [class]="ui.iconBtn + ' h-[34px] w-[34px] border border-input'"
+                [attr.aria-label]="(f.shown ? 'Hide ' : 'Show ') + f.label.toLowerCase()"
+                [attr.aria-pressed]="f.shown"
+                (click)="f.id === 'token' ? showToken.set(!showToken()) : showSecret.set(!showSecret())"
+              >
+                <lucide-icon [img]="f.shown ? Icons.eyeOff : Icons.eye" class="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        }
+        <p class="text-xs text-muted-foreground">
+          Filled by <span class="font-medium text-foreground">Use in API console</span> on the Clients screen, or paste them.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2 · Mail -->
+    <section [class]="ui.card" aria-labelledby="mc-mail-title">
+      <div [class]="ui.cardHeader">
+        <h3 id="mc-mail-title" [class]="ui.cardTitle">2 · Mail</h3>
+        <mc-segmented label="Edit as" [options]="inputModes" [value]="store.inputMode()" (valueChange)="onInputMode($event)" />
+      </div>
+
+      <div class="space-y-4 p-5">
+        @if (unmatchedErrors().length) {
+          <div [class]="ui.noteErr" role="alert">
+            <ul class="space-y-0.5">
+              @for (e of unmatchedErrors(); track e) {
+                <li class="font-mono">{{ e }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (store.inputMode() === 'json') {
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="mc-json" class="text-xs font-medium text-foreground/80">
+                Request body <span class="font-mono text-muted-foreground">application/json</span>
+              </label>
+              <button type="button" [class]="ui.link + ' text-xs'" [disabled]="store.jsonError() !== null" (click)="store.formatJson()">
+                Format
+              </button>
+            </div>
+            <textarea
+              id="mc-json"
+              rows="18"
+              spellcheck="false"
+              [class]="ui.codeArea + (store.jsonError() ? ' border-red-500 focus-visible:ring-red-500' : ' border-transparent focus-visible:ring-blue-500')"
+              [value]="store.jsonText()"
+              (input)="onJson($event)"
+              [attr.aria-invalid]="store.jsonError() !== null"
+              aria-describedby="mc-json-status"
+            ></textarea>
+            <p id="mc-json-status" [class]="'text-xs ' + (store.jsonError() ? ui.err + ' font-mono' : 'text-muted-foreground')" aria-live="polite">
+              @if (store.jsonError(); as err) {
+                {{ err }} · Send is off until the JSON is valid; the form keeps the last valid request.
+              } @else {
+                Valid. The form shows the same request.
+              }
+            </p>
+          </div>
+        } @else {
+          <!-- Profile -->
+          <div>
+            <label for="mc-profile" [class]="ui.label">Profile <span class="font-normal text-muted-foreground">(optional)</span></label>
+            <select id="mc-profile" [class]="ui.inputMono" (change)="onProfile($event)">
+              <option value="" [selected]="!req().profile">Client default{{ client() ? ': ' + client()!.defaultProfile : '' }}</option>
+              @for (p of profileOptions(); track p.name) {
+                <option [value]="p.name" [selected]="req().profile === p.name">{{ p.name }}{{ p.allowed === false ? ' (not allowed for this client)' : '' }}</option>
+              }
+              @if (unknownProfile(); as up) {
+                <option [value]="up" selected>{{ up }} (unknown)</option>
+              }
+            </select>
+            @for (e of errorsFor('profile'); track e) {
+              <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+            }
+          </div>
+
+          <!-- Recipients -->
+          <div class="space-y-3">
+            <div>
+              <label for="mc-to" [class]="ui.label">To <span class="font-normal text-muted-foreground">(comma or ; separated)</span></label>
+              <input id="mc-to" type="text" autocomplete="off" spellcheck="false" [placeholder]="ph.to"
+                [class]="errorsFor('to').length ? ui.inputMonoInvalid : ui.inputMono" [value]="toText()" (input)="onAddresses('to', $event)" />
+              @for (e of errorsFor('to'); track e) {
+                <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+              }
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="mc-cc" [class]="ui.label">Cc</label>
+                <input id="mc-cc" type="text" autocomplete="off" spellcheck="false" [placeholder]="ph.cc"
+                  [class]="errorsFor('cc').length ? ui.inputMonoInvalid : ui.inputMono" [value]="ccText()" (input)="onAddresses('cc', $event)" />
+                @for (e of errorsFor('cc'); track e) {
+                  <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                }
+              </div>
+              <div>
+                <label for="mc-bcc" [class]="ui.label">Bcc</label>
+                <input id="mc-bcc" type="text" autocomplete="off" spellcheck="false" [placeholder]="ph.bcc"
+                  [class]="errorsFor('bcc').length ? ui.inputMonoInvalid : ui.inputMono" [value]="bccText()" (input)="onAddresses('bcc', $event)" />
+                @for (e of errorsFor('bcc'); track e) {
+                  <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div class="space-y-3 border-t border-border pt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-medium text-foreground/80">Content</span>
+              <mc-segmented label="Content" [options]="contentModes" [value]="contentMode()" (valueChange)="onContentMode($event)" />
+            </div>
+
+            @if (contentMode() === 'template') {
+              <div>
+                <label for="mc-tpl" [class]="ui.label">Template</label>
+                <select id="mc-tpl" [class]="errorsFor('template').length ? ui.inputMonoInvalid : ui.inputMono" (change)="onTemplateSelect($event)">
+                  @for (t of templateOptions().list; track t.key) {
+                    <option [value]="t.key" [selected]="req().template === t.key">{{ t.key }} · {{ t.publishedVersion ? 'v' + t.publishedVersion : 'never published' }}</option>
+                  }
+                  @if (templateOptions().unknownKey; as k) {
+                    <option [value]="k" selected>{{ k }} (unknown key)</option>
+                  }
+                </select>
+                @for (e of errorsFor('template'); track e) {
+                  <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                }
+              </div>
+
+              @if (templateLoadError(); as err) {
+                <div [class]="ui.noteErr">{{ err }}</div>
+              } @else if (template(); as t) {
+                @if (!t.published) {
+                  <div [class]="ui.noteErr" role="status">
+                    {{ t.key }} has never been published. mail-api will refuse it with template_not_found. You can still send to test that.
+                  </div>
+                } @else {
+                  @if (draftDiffers()) {
+                    <div [class]="ui.noteInfo">The draft differs from v{{ t.publishedVersion }}. Fields follow the published version, which is what gets sent.</div>
+                  }
+                  <div class="grid gap-3 sm:grid-cols-2">
+                    @for (v of schema(); track v.name) {
+                      @let warn = dataWarning(v);
+                      @let errs = errorsFor('data.' + v.name);
+                      <div [class]="v.type === 'list' ? 'sm:col-span-2' : ''">
+                        <label [for]="'mc-d-' + v.name" [class]="ui.label">
+                          <span class="font-mono">{{ v.name }}</span>
+                          <span class="font-normal text-muted-foreground"> · {{ v.type }}{{ v.required ? ' · required' : '' }}</span>
+                        </label>
+                        @switch (v.type) {
+                          @case ('bool') {
+                            <select [id]="'mc-d-' + v.name" [class]="errs.length ? ui.inputMonoInvalid : ui.inputMono" (change)="onData(v, $event)">
+                              <option value="" [selected]="dataText(v) === ''">(not set)</option>
+                              <option value="true" [selected]="dataText(v) === 'true'">true</option>
+                              <option value="false" [selected]="dataText(v) === 'false'">false</option>
+                            </select>
+                          }
+                          @case ('list') {
+                            <textarea [id]="'mc-d-' + v.name" rows="3" spellcheck="false" [placeholder]="ph.list"
+                              [class]="errs.length ? ui.inputMonoInvalid : ui.inputMono" [value]="dataText(v)" (input)="onData(v, $event)"></textarea>
+                          }
+                          @default {
+                            <input [id]="'mc-d-' + v.name" type="text" autocomplete="off" spellcheck="false"
+                              [attr.inputmode]="v.type === 'number' ? 'decimal' : null"
+                              [placeholder]="v.type === 'date' ? ph.date : v.sample"
+                              [class]="errs.length ? ui.inputMonoInvalid : ui.inputMono" [value]="dataText(v)" (input)="onData(v, $event)" />
+                          }
+                        }
+                        @for (e of errs; track e) {
+                          <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                        } @empty {
+                          @if (warn) {
+                            <p class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ warn }}</p>
+                          }
+                        }
+                      </div>
+                    } @empty {
+                      <p class="text-xs text-muted-foreground sm:col-span-2">This template takes no data.</p>
+                    }
+                  </div>
+                  @if (extraDataKeys().length) {
+                    <p class="text-xs text-muted-foreground">
+                      Also sent, not in the schema: <span class="font-mono">{{ extraDataKeys().join(', ') }}</span> (edit in JSON)
+                    </p>
+                  }
+                }
+              } @else if (templateLoading()) {
+                <div class="h-16 animate-pulse rounded-lg bg-muted" aria-label="Loading template"></div>
+              }
+
+              <div>
+                <label for="mc-subj-o" [class]="ui.label">Subject override <span class="font-normal text-muted-foreground">(optional)</span></label>
+                <input id="mc-subj-o" type="text" autocomplete="off" [class]="ui.input" [value]="req().subject ?? ''" (input)="onSubjectOverride($event)" />
+              </div>
+            } @else {
+              <div>
+                <label for="mc-subj" [class]="ui.label">Subject</label>
+                <input id="mc-subj" type="text" autocomplete="off" [placeholder]="ph.subject"
+                  [class]="errorsFor('subject').length ? ui.inputInvalid : ui.input" [value]="req().subject ?? ''" (input)="onBodyField('subject', $event)" />
+                @for (e of errorsFor('subject'); track e) {
+                  <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                }
+              </div>
+              <div>
+                <label for="mc-body" [class]="ui.label">Body <span class="font-normal text-muted-foreground">(HTML)</span></label>
+                <textarea id="mc-body" rows="6" spellcheck="false" [placeholder]="ph.body"
+                  [class]="errorsFor('body').length ? ui.inputMonoInvalid : ui.inputMono" [value]="req().body ?? ''" (input)="onBodyField('body', $event)"></textarea>
+                @for (e of errorsFor('body'); track e) {
+                  <p class="mt-1 text-xs text-red-700 dark:text-red-400">{{ e }}</p>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (warnings().length) {
+          <div [class]="ui.noteWarn">
+            <lucide-icon [img]="Icons.err" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <div>
+              <p class="font-medium">Will likely be refused. You can still send it to test the error.</p>
+              <ul class="mt-1 list-disc space-y-0.5 pl-4">
+                @for (w of warnings(); track w) {
+                  <li>{{ w }}</li>
+                }
+              </ul>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
+        @if (store.sending()) {
+          <span class="text-xs text-muted-foreground" aria-live="polite">Sending…</span>
+        }
+        <button type="button" [class]="ui.btnPrimary" [disabled]="!store.canSend()" (click)="store.send()">
+          <lucide-icon [img]="Icons.send" class="h-3.5 w-3.5" aria-hidden="true" />
+          Send request
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═════ Right: inspector ═════ -->
+  <section [class]="ui.card + ' min-w-0 lg:col-span-7'" aria-label="Inspector">
+    <div [class]="ui.cardHeader">
+      <mc-segmented label="Inspector" [options]="inspectorTabs" [value]="store.inspectorTab()" (valueChange)="onInspector($event)" />
+    </div>
+    <div class="p-5">
+      @switch (store.inspectorTab()) {
+        @case ('response') {
+          <mc-response-panel [call]="store.lastCall()" [tracking]="store.tracking()" (checkAgain)="store.checkAgain()" />
+        }
+        @case ('preview') {
+          @let p = preview();
+          <div class="space-y-4">
+            <p class="text-xs text-muted-foreground">The mail as the mailing API will get it. Rendered here; mail-api renders the real one.</p>
+            <div class="space-y-2 border-b border-border pb-4">
+              <h4 class="text-sm font-semibold leading-snug text-foreground">{{ p.subject || '(no subject)' }}</h4>
+              <dl class="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-xs">
+                <dt class="text-muted-foreground">Profile</dt>
+                <dd class="font-mono text-foreground">{{ p.profile }}</dd>
+                <dt class="text-muted-foreground">To</dt>
+                <dd class="break-all font-mono text-foreground">{{ p.to.join('; ') || '—' }}</dd>
+                @if (p.cc.length) {
+                  <dt class="text-muted-foreground">Cc</dt>
+                  <dd class="break-all font-mono text-foreground">{{ p.cc.join('; ') }}</dd>
+                }
+                @if (p.bcc.length) {
+                  <dt class="text-muted-foreground">Bcc</dt>
+                  <dd class="break-all font-mono text-foreground">{{ p.bcc.join('; ') }} <span class="font-sans text-muted-foreground">· includes the profile's fixed BCC</span></dd>
+                }
+              </dl>
+            </div>
+            @if (p.problem) {
+              <div [class]="ui.noteErr">{{ p.problem }}</div>
+            }
+            @if (p.html) {
+              <div class="flex justify-end">
+                <mc-segmented label="Preview width" [options]="devices" [(value)]="device" />
+              </div>
+              <mc-template-preview [html]="p.html" [device]="device() === 'mobile' ? 'mobile' : 'desktop'" />
+            }
+          </div>
+        }
+        @case ('forwarded') {
+          <mc-forwarded-call
+            [call]="forwarded().call"
+            [example]="forwarded().example"
+            emptyText="The mailing API settings are not loaded, so no example can be built. Open the Mailing API screen to check them."
+          />
+        }
+        @case ('code') {
+          <mc-client-code [request]="req()" [baseUrl]="api.baseUrl" />
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Calls this session -->
+<section [class]="ui.card + ' overflow-hidden'" aria-labelledby="mc-calls-title">
+  <div [class]="ui.cardHeader">
+    <h3 id="mc-calls-title" [class]="ui.cardTitle">Calls this session</h3>
+    <span [class]="ui.sub">Memory only · cleared when you leave Mail Console</span>
+  </div>
+  @if (store.calls().length) {
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[820px] border-collapse text-xs">
+        <thead class="border-b border-border bg-muted/50">
+          <tr>
+            <th scope="col" [class]="ui.th">Time</th>
+            <th scope="col" [class]="ui.th">Client</th>
+            <th scope="col" [class]="ui.th">Status</th>
+            <th scope="col" [class]="ui.th">Template or subject</th>
+            <th scope="col" [class]="ui.th">To</th>
+            <th scope="col" [class]="ui.th">Message ID</th>
+            <th scope="col" [class]="ui.th">mailitem_id</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (c of store.calls(); track c.seq) {
+            <tr class="hover:bg-muted/40">
+              <td [class]="ui.td + ' whitespace-nowrap font-mono tabular-nums text-muted-foreground'">{{ clock(c.at) }}</td>
+              <td [class]="ui.td + ' font-mono text-foreground'">{{ c.clientId || '—' }}</td>
+              <td [class]="ui.td + ' whitespace-nowrap'">
+                <span [class]="'inline-flex items-center gap-1.5 ' + stateClass(c)">
+                  <lucide-icon [img]="stateIcon(c)" class="h-3.5 w-3.5" aria-hidden="true" />
+                  <span class="font-mono">{{ c.httpStatus || 'no response' }}</span>
+                  @if (c.state) {
+                    <span>· {{ c.state }}</span>
+                  }
+                </span>
+              </td>
+              <td [class]="ui.td + ' max-w-[220px] truncate font-mono text-foreground'" [title]="c.label">{{ c.label }}</td>
+              <td [class]="ui.td + ' max-w-[220px] truncate font-mono text-muted-foreground'" [title]="c.to.join(', ')">{{ c.to.join(', ') || '—' }}</td>
+              <td [class]="ui.td + ' font-mono text-muted-foreground'">{{ c.messageId ?? '—' }}</td>
+              <td [class]="ui.td + ' font-mono tabular-nums text-foreground'">{{ c.mailitemId ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="px-5 py-4 text-xs text-muted-foreground">No calls yet. Each send appears here with its status.</p>
+  }
+</section>

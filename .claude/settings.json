@@ -11,7 +11,7 @@
     "industry": "Apparel & Garment Manufacturing",
     "author": "Rakibul H. Rabbi",
     "repo": "FullstackRakibul/weavo-Go",
-    "backend": ".NET (Calcifer-based) — https://api.hameemgroup.com:9090/api"
+    "backend": ".NET 8 (Calcifer) in backend/v1 — https://api.hameemgroup.com:9090/api"
   },
   "stack": {
     "framework": "angular@^21.2.0",
@@ -21,7 +21,7 @@
     "icons": "lucide-angular@^0.574.0",
     "reactivity": "Angular Signals (primary), RxJS (fallback for HTTP/router)",
     "testing": "vitest@^4.0.8 + jsdom",
-    "font": "Ubuntu Sans (primary), Inter, IBM Plex Sans (fallback)"
+    "font": "Ubuntu Sans"
   },
   "conventions": {
     "components": "standalone-only (no NgModules)",
@@ -44,7 +44,11 @@
     "routes": "src/app/app.routes.ts",
     "config": "src/app/app.config.ts",
     "moduleRegistry": "src/app/core/services/module-registry.service.ts",
-    "moduleData": "src/app/shared/components/sidebar/sidebar.constants.ts",
+    "moduleData": "src/app/core/models/module.model.ts",
+    "navigation": "src/app/core/models/module.models.NavigationItem.ts",
+    "environment": "src/environment.ts",
+    "backend": "backend/v1",
+    "backendDocs": ".claude/backend.md",
     "models": "src/app/core/models/module.model.ts",
     "auth": "src/app/core/auth/services/auth.service.ts",
     "apiEndpoints": "src/app/core/constants/api-endpoints.const.ts",
@@ -54,7 +58,8 @@
   "implementedModules": [
     "hcm",
     "merchandising",
-    "administration"
+    "administration",
+    "projects"
   ],
   "placeholderModules": [
     "sample_development",
@@ -67,7 +72,6 @@
     "sales",
     "compliance",
     "mis",
-    "projects",
     "office_docs"
   ],
   "rules": [

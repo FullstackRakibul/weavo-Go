@@ -1,5 +1,9 @@
 @import "tailwindcss" important;
 
+/* backend/ is the .NET API; its build output (obj/, bin/) holds Windows paths that
+   Tailwind would misread as CSS escapes and fail on. Never scan it for classes. */
+@source not "../backend";
+
 /*
  * Bind `dark:` to the `.dark` class that ThemeService puts on <html>, rather
  * than Tailwind v4's default `prefers-color-scheme`. Without this the OS

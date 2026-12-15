@@ -33,18 +33,33 @@
 
 ### Dark Theme (`.dark`)
 
-
 | Token | HSL Value | Usage |
 |-------|-----------|-------|
-| `--background` | `240 10% 3.9%` | Page bg (near black) |
+| `--background` | `240 10% 3.9%` | Page background (near black) |
 | `--foreground` | `0 0% 98%` | Primary text (white) |
-| `--primary` | `0 0% 98%` | Primary (inverted to white) |
+| `--card` | `240 10% 3.9%` | Card backgrounds |
+| `--card-foreground` | `0 0% 98%` | Card text |
+| `--popover` | `240 10% 3.9%` | Popover/dropdown background |
+| `--popover-foreground` | `0 0% 98%` | Popover text |
+| `--primary` | `0 0% 98%` | Primary actions (inverted to white) |
 | `--primary-foreground` | `240 5.9% 10%` | Text on primary (dark) |
 | `--secondary` | `240 3.7% 15.9%` | Secondary surfaces |
+| `--secondary-foreground` | `0 0% 98%` | Text on secondary |
 | `--muted` | `240 3.7% 15.9%` | Muted areas |
 | `--muted-foreground` | `240 5% 64.9%` | Muted text (lighter gray) |
-| `--border` | `240 3.7% 15.9%` | Border (dark gray) |
-| `--destructive` | `0 62.8% 30.6%` | Error (darker red) |
+| `--accent` | `240 3.7% 15.9%` | Accent/hover surfaces |
+| `--accent-foreground` | `0 0% 98%` | Text on accent |
+| `--destructive` | `0 62.8% 30.6%` | Error/delete (darker red) |
+| `--destructive-foreground` | `0 0% 98%` | Text on destructive |
+| `--border` | `240 3.7% 15.9%` | Borders (dark gray) |
+| `--input` | `240 3.7% 15.9%` | Input borders |
+| `--ring` | `240 4.9% 83.9%` | Focus ring (light zinc) |
+
+`--background`, `--card` and `--popover` share one value in dark mode, so separate surfaces with `border-border`, not with background color.
+
+### Dark variant
+
+`styles.css` binds Tailwind's `dark:` to the `.dark` class with `@custom-variant dark (&:where(.dark, .dark *));`. Do not remove it: without it, `dark:` follows the OS setting and leaks dark colors into the light theme. PrimeNG uses the same class through `darkModeSelector: '.dark'` in `app.config.ts`.
 
 ### Chart Colors
 
@@ -116,7 +131,7 @@ Usage: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`
 | h4 | 1rem | 600 | — |
 
 Font stack: `"Ubuntu Sans", sans-serif`
-Fallback fonts loaded via Google Fonts in `index.html`: Inter, IBM Plex Sans
+`index.html` also loads Inter and IBM Plex Sans, but neither is in the active font stack.
 
 ---
 
@@ -140,7 +155,22 @@ Fallback fonts loaded via Google Fonts in `index.html`: Inter, IBM Plex Sans
 | Projects | `bg-gradient-to-br from-rose-500 to-rose-700` |
 | Office Docs | `bg-gradient-to-br from-sky-500 to-sky-700` |
 
-These gradients are stored on each `Module` object in `sidebar.constants.ts` and accessed via `ModuleRegistryService.getModuleGradient(moduleId)`.
+These gradients are stored on each `Module` object in `core/models/module.model.ts` and accessed via `ModuleRegistryService.getModuleGradient(moduleId)`.
+
+---
+
+## Status Tones (badges, pills, dots)
+
+Semantic status colors come from `src/app/shared/components/data-table/data-grid.tokens.ts`, not from CSS variables. Reuse these maps instead of writing new color classes.
+
+| Map | Use for |
+|-----|---------|
+| `BADGE_TONE` | Category badges: tinted surface with a ring |
+| `PILL_TONE` | Status pills: same family, stronger ring |
+| `DOT_TONE` | Small status dots: saturated |
+| `avatarTint(seed)` | Stable avatar color per person |
+
+Tones: `blue`, `orange`, `purple`, `green` (emerald), `red` (rose), `slate`, `amber`, `indigo`. Light mode uses the `100` surface with `800` text (`900` for amber) for contrast; each tone includes its `dark:` variant.
 
 ---
 
@@ -159,13 +189,20 @@ These gradients are stored on each `Module` object in `sidebar.constants.ts` and
 
 ---
 
-## ThemeService Configuration
+## ThemeService
 
-| Property | Type | Values |
-|----------|------|--------|
-| `mode` | `ThemeMode` | `'light'`, `'dark'`, `'system'` |
-| `color` | `ThemeColor` | `'blue'`, `'purple'`, `'green'`, `'orange'`, `'slate'` |
-| `radius` | `string` | `'0'`, `'0.3'`, `'0.5'`, `'0.75'`, `'1.0'` (rem) |
-| `font` | `string` | `'inter'`, `'system'`, `'roboto'` |
+`src/app/core/services/theme.service.ts`. Users change only the **mode**, from the profile panel.
 
-Managed by `ThemeService` at `src/app/core/services/theme.service.ts`.
+| Property | Values | Default | Effect today |
+|----------|--------|---------|--------------|
+| `mode` | `light`, `dark`, `system` | `light` | Sets `.light` or `.dark` on `<html>` |
+| `radius` | `0`, `0.3`, `0.5`, `0.75`, `1.0` (rem) | `0.5` | Sets `--radius`; works, but no UI calls it |
+| `color` | `blue`, `purple`, `green`, `orange`, `slate` | `blue` | None. Sets `--primary-hue`, which no CSS reads |
+| `font` | `inter`, `system`, `roboto` | `inter` | None. Sets `--font-family`, which no CSS reads |
+
+### Known issues (2026-12-14)
+
+1. **System mode is inverted.** `effectiveMode` returns `'dark'` when the OS prefers light, and `'light'` when it prefers dark.
+2. **System mode does not follow OS changes.** `effectiveMode` is a `computed` that reads `matchMedia` directly, so its cached value survives an OS switch.
+3. **The theme is not persisted.** It resets to light on reload.
+4. **Two PrimeNG themes load.** `updatePrimeNGTheme()` injects the legacy Lara stylesheet from a CDN on top of the Aura preset set in `app.config.ts`. Aura is the intended theme.

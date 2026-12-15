@@ -1,0 +1,8 @@
+{
+  "name": "MailRelay .NET Studio",
+  "description": "Enterprise .NET Email Service API Workbench with sender masking, priority notifications, HTML templates, and full C# source export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

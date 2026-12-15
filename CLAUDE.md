@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 WeavoGo is a purpose-built enterprise ERP and MES (Manufacturing Execution System) for **Ha-Meem Group**, one of Bangladesh's largest ready-made garment exporters. It replaces a patchwork of disconnected spreadsheets and legacy tools with a single, unified web platform covering every operational domain — from the factory floor to the boardroom.
 
-The frontend is built with **Angular 21**, **TypeScript 5.9**, **TailwindCSS v4**, **PrimeNG (Aura theme)**, and **Lucide Icons**. The backend is a **.NET API (Calcifer)** hosted at `https://api.hameemgroup.com:9090/api`.
+The frontend is built with **Angular 21**, **TypeScript 5.9**, **TailwindCSS v4**, **PrimeNG (Aura theme)**, and **Lucide Icons**. The backend is a **.NET 8 API (Calcifer)**, with its source in `backend/v1/`, hosted at `https://api.hameemgroup.com:9090/api`.
 
 ---
 
@@ -22,51 +22,37 @@ Digitize and unify Ha-Meem Group's garment manufacturing operations into a singl
 
 ### Vision
 
-Become the operational backbone of Ha-Meem Group: a fully integrated system where every department — HR, merchandising, the factory floor, finance, compliance, and the boardroom — works from a single source of truth. Long-term, WeavoGo aims to expose AI-assisted insights (already scaffolded via `ai-chat.service.ts` and `ai-auth.service.ts`) and support multi-factory, multi-entity operations across the group.
+Become the operational backbone of Ha-Meem Group: a fully integrated system where every department — HR, merchandising, the factory floor, finance, compliance, and the boardroom — works from a single source of truth. Long-term, WeavoGo aims to expand its AI-assisted insights (today: the Ask AI header panel) and support multi-factory, multi-entity operations across the group.
 
 ---
 
-### Present Implementation (what is live and working)
+### Present Implementation (verified 2026-12-14)
 
-**Wired modules** — have route files, real pages, and service layers connected to the backend RBAC/HCM APIs:
+**Wired modules** (in `MODULE_IMPORT_MAP`). A page being wired does not mean it uses real data:
 
-| Module | Route | Pages implemented |
-|--------|-------|-------------------|
-| **HCM** (Human Capital Management) | `/hcm` | Overview/demo, Employee Database, Attendance (with calendar + list views, stat cards), Leave Management, Payroll, Performance |
-| **Administration** | `/administration` | Overview/Stats, User Management, Roles & Permissions (RBAC), Audit Logs, Active Sessions, System Status, Company & Business Unit hierarchy |
-| **Merchandising** | `/merchandising` | Overview/demo shell; pages directory mirrors HCM structure (employees, attendance, leave, payroll, performance stubs) — nav tree defines Buyer Orders, Order Costing, T&A, and BOM but dedicated merchandising pages are not yet implemented |
-| **Projects** | `/projects` | Task Manager workspace (Board, List, Calendar, Planner) with the **Project Co-Worker Agent** — project health, summaries, applicable suggestions and a floating command chat. Client-side mock data (`features/projects/mocks`); see `features/projects/README.md`. Other project nav items still render the placeholder |
+| Module | Route | Live API data | Mock or static data |
+|--------|-------|---------------|---------------------|
+| **HCM** | `/hcm` | Employees (`/employees/view-directory`) | Overview, Attendance, Leaves, Payroll, Performance |
+| **Administration** | `/administration` | Overview stats, System Status, Company Business Unit | Users, Roles & Permissions, Audit Logs, Active Sessions. The backend endpoints and `rbac-api.service.ts` methods for these already exist |
+| **Projects** | `/projects` | None | Task Manager (Board, List, Calendar, Planner) with the Project Co-Worker Agent. See `features/projects/README.md`. Other nav items render the placeholder |
+| **Merchandising** | `/merchandising` | None | Demo shell; pages mirror HCM. Buyer Orders, Costing, T&A and BOM are not built |
 
-**Core shell and infrastructure** — fully implemented:
+**Standalone routes** (not sidebar modules): `/todo` opens the Task Manager, and `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`.
 
-- **Layout shell**: `MainLayoutComponent` with `Sidebar`, `Header`, `TabBar`, `TabContent`, and `Footer`
-- **Chrome-like tab system**: `TabService` — persistent, multi-tab navigation per session
-- **Theme system**: `ThemeService` — light/dark/system, color tokens, font and radius controls
-- **Auth**: `AuthService` with JWT lifecycle, `AuthGuard`, `loggedInGuard`, login page
-- **Module registry**: `ModuleRegistryService` — signal-driven SSoT for all 15 modules, navigation trees, and active module state; auto-generates routes from the `MODULES` array
-- **Page header**: `PageHeaderService` — signal-based title/description/badge/buttons consumed by `TabContentComponent`
-- **Responsive**: `ResponsiveService` using CDK `BreakpointObserver`
-- **HTTP layer**: `HttpService` — typed wrapper with retry, timeout, and error mapping
-- **Shared components**: `DataTableComponent`, `FeatureCardComponent`, `ModuleCardComponent`, `QuickAccessComponent`, `LoadingSpinnerComponent`, `SystemStatusModalComponent`
-- **AI scaffolding**: `ai-chat.service.ts`, `ai-auth.service.ts`, `ai-user.store.ts` — services exist, not yet surfaced in any page
+**Core shell**: layout, persistent tabs, theming, JWT auth, module registry, page header, responsive service and HTTP layer are all implemented. The **Ask AI** header panel uses `ai-chat.service.ts` against the separate RabbitIC backend (`aiApiUrl`).
 
-**HCM services** (connected to API endpoints):
-`employee.service.ts`, `attendance.service.ts`, `payroll.service.ts`, `hcm.service.ts`
+**Shared components**: `DataGridComponent` (`app-data-grid`, the standard table), `FeatureCardComponent`, `ModuleCardComponent`, `QuickAccessComponent`, `SystemStatusModalComponent`.
 
-**Administration services** (connected to RBAC API at `/rbac/administration/*`):
-`administration.service.ts`, `organization.service.ts`, `rbac-api.service.ts`
-
-**Production module** — folder exists (`features/production/`) with `production.models.ts` and `production.service.ts` scaffolded; no pages or routes registered yet.
-
-**11 remaining modules** render `ModulePlaceholderComponent` — navigation trees are fully defined in `module.models.NavigationItem.ts` but no pages or route files exist yet:
-
-`sample_development`, `inventory`, `supply_chain`, `quality`, `finance`, `ie`, `sales`, `compliance`, `mis`, `office_docs`
-
-(The `commercial`, `compliance`, `finance`, `ie`, `inventory`, `quality`, `sample-development`, and `supply-chain` feature folders exist on disk but contain no pages or wired routes.)
+**11 remaining modules** render `ModulePlaceholderComponent`; their nav trees are defined but they have no pages: `sample_development`, `production`, `inventory`, `supply_chain`, `quality`, `finance`, `ie`, `sales`, `compliance`, `mis`, `office_docs`. `features/production/` has a model and service only.
 
 ---
 
-> For the complete reference, read `.claude/skill.md`. For architecture diagrams and API maps, see `.claude/architecture.md`. For design tokens, see `.claude/design-system.md`.
+> **Project context lives in `.claude/`:**
+> - `skill.md`: complete frontend reference. Read it first
+> - `architecture.md`: data flow, service graph, navigation trees
+> - `components.md`: shared component APIs
+> - `design-system.md`: theme, tokens and known ThemeService issues
+> - `backend.md`: Calcifer API, endpoints, RBAC, conventions and safety rules. Read it before touching `backend/`
 
 ---
 
@@ -76,7 +62,11 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 npm start          # Dev server — localhost:4200, hash routing (HashLocationStrategy)
 npm run build      # Production build
 npm test           # Vitest (not Karma/Jest)
+
+dotnet build backend/v1/Calcifer.Api.csproj   # Backend build
 ```
+
+Running the backend applies EF migrations and seed data to the configured database. Check the connection string first, and never print or commit values from `backend/v1/appsettings*.json`.
 
 There is no lint script. Prettier is configured in `package.json` (`printWidth: 100`, `singleQuote: true`, HTML uses the `angular` parser).
 
@@ -103,7 +93,7 @@ npx vitest run src/app/path/to/file.spec.ts
 ## Architecture
 
 **Stack:** Angular 21 · TypeScript 5.9 · TailwindCSS v4 · PrimeNG (Aura theme) · Lucide Icons · Vitest  
-**Backend:** .NET (Calcifer) at `https://api.hameemgroup.com:9090/api` (configured in `src/environments/environment.ts`)
+**Backend:** .NET 8 (Calcifer) in `backend/v1/`, deployed at `https://api.hameemgroup.com:9090/api` (configured in `src/environment.ts`)
 
 ### Layout Shell
 
@@ -131,7 +121,7 @@ AppComponent (<router-outlet>)
 
 ### Routing
 
-Routes are **auto-generated** at startup from the `MODULES` array in `sidebar.constants.ts`. Modules not in `MODULE_IMPORT_MAP` automatically get a placeholder page — no manual route entry needed.
+Routes are **auto-generated** at startup from the `MODULES` array in `core/models/module.model.ts` (re-exported by `sidebar.constants.ts`). Modules not in `MODULE_IMPORT_MAP` automatically get a placeholder page — no manual route entry needed.
 
 **Critical:** `MODULE_IMPORT_MAP` must be kept in sync in **two places**:
 1. `src/app/app.routes.ts` — evaluated before DI boots
@@ -176,8 +166,8 @@ Never raise z-index inside the header to fix layering — it cannot win against 
 | Routes | `src/app/app.routes.ts` |
 | App providers | `src/app/app.config.ts` |
 | Global styles / tokens | `src/styles.css` |
-| Module definitions + nav trees | `src/app/shared/components/sidebar/sidebar.constants.ts` |
-| Core types (`Module`, `NavItem`, `Tab`) | `src/app/core/models/module.model.ts` |
+| Module definitions (`MODULES`) + core types | `src/app/core/models/module.model.ts` |
+| Navigation trees | `src/app/core/models/module.models.NavigationItem.ts` |
 | Module registry (SSoT) | `src/app/core/services/module-registry.service.ts` |
 | Tab service | `src/app/core/services/tab.service.ts` |
 | Page header service | `src/app/core/services/page-header.service.ts` |
@@ -185,4 +175,5 @@ Never raise z-index inside the header to fix layering — it cannot win against 
 | API endpoint constants | `src/app/core/constants/api-endpoints.const.ts` |
 | HTTP service | `src/app/core/services/api/http.service.ts` |
 | Main layout | `src/app/layouts/main-layout/main-layout.ts` |
-| Environment config | `src/environments/environment.ts` |
+| Environment config | `src/environment.ts` |
+| Backend startup / DI / route mapping | `backend/v1/Program.cs`, `DependencyContainer/DependencyInversion.cs`, `Middleware/MiddlewareDependencyInversion.cs` |

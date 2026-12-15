@@ -1,0 +1,240 @@
+@switch (store.delivery().state) {
+  @case ('error') {
+    <mc-load-error title="Could not load the mailing API settings." [message]="store.delivery().error ?? ''" (retry)="retry()" />
+  }
+  @case ('ready') {
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <!-- Connection -->
+      <form [formGroup]="form" (ngSubmit)="save()" [class]="ui.card + ' xl:col-span-7'" aria-labelledby="mc-conn-title" novalidate>
+        <div [class]="ui.cardHeader">
+          <h3 id="mc-conn-title" [class]="ui.cardTitle">Connection</h3>
+          <span [class]="ui.sub">How mail-api signs and forwards each mail</span>
+        </div>
+        <div class="grid gap-4 p-5 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <label for="mc-url" [class]="ui.label">URL</label>
+            <input id="mc-url" type="url" formControlName="url" autocomplete="off" [placeholder]="ph.url"
+              [class]="invalid('url') ? ui.inputMonoInvalid : ui.inputMono" [attr.aria-invalid]="invalid('url')" />
+            @if (invalid('url')) {
+              <p class="mt-1 text-xs text-red-700 dark:text-red-400">Enter an http(s) URL.</p>
+            }
+          </div>
+          <div>
+            <label for="mc-iss" [class]="ui.label">JWT issuer <span class="font-mono font-normal text-muted-foreground">iss</span></label>
+            <input id="mc-iss" type="text" formControlName="issuer" autocomplete="off"
+              [class]="invalid('issuer') ? ui.inputMonoInvalid : ui.inputMono" [attr.aria-invalid]="invalid('issuer')" />
+          </div>
+          <div>
+            <label for="mc-aud" [class]="ui.label">Audience <span class="font-mono font-normal text-muted-foreground">aud</span></label>
+            <input id="mc-aud" type="text" formControlName="audience" autocomplete="off"
+              [class]="invalid('audience') ? ui.inputMonoInvalid : ui.inputMono" [attr.aria-invalid]="invalid('audience')" />
+          </div>
+          <div>
+            <label for="mc-sec" [class]="ui.label">
+              Signing secret
+              @if (settings()?.secretSet) {
+                <span [class]="ui.ok + ' font-normal'"> · set</span>
+              } @else {
+                <span [class]="ui.warn + ' font-normal'"> · not set</span>
+              }
+            </label>
+            <input id="mc-sec" type="password" formControlName="signingSecret" autocomplete="new-password" spellcheck="false"
+              [placeholder]="settings()?.secretSet ? 'Leave blank to keep the current secret' : 'Shared HS256 secret'"
+              [class]="ui.inputMono" aria-describedby="mc-sec-help" />
+            <p id="mc-sec-help" class="mt-1 text-xs text-muted-foreground">Never shown again. Blank keeps the stored one and is not sent.</p>
+          </div>
+          <div>
+            <label for="mc-life" [class]="ui.label">Token lifetime</label>
+            <select id="mc-life" formControlName="tokenLifetimeSeconds" [class]="ui.input">
+              @for (l of lifetimes; track l.seconds) {
+                <option [ngValue]="l.seconds">{{ l.label }}</option>
+              }
+            </select>
+            <p class="mt-1 text-xs text-muted-foreground">JWT <span class="font-mono">exp</span> = <span class="font-mono">iat</span> + this.</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="mc-retry" [class]="ui.label">Retry schedule</label>
+            <input id="mc-retry" type="text" formControlName="retrySchedule" autocomplete="off"
+              [class]="invalid('retrySchedule') ? ui.inputMonoInvalid : ui.inputMono" [attr.aria-invalid]="invalid('retrySchedule')" />
+            <p [class]="'mt-1 text-xs ' + (invalid('retrySchedule') ? ui.err : 'text-muted-foreground')">
+              Waits after a 5xx or timeout, comma separated, like 30s, 2m, 10m, 30m, 2h. Then the mail is marked Failed.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border px-5 py-3">
+          @if (saveError(); as err) {
+            <p role="alert" class="mr-auto text-xs text-red-700 dark:text-red-400">{{ err }} Your changes are kept.</p>
+          } @else if (dirty()) {
+            <p class="mr-auto text-xs text-amber-700 dark:text-amber-400">Unsaved changes · Test connection uses the saved settings.</p>
+          }
+          @if (dirty()) {
+            <button type="button" [class]="ui.btnSoft" (click)="discard()">Discard</button>
+          }
+          <button type="submit" [class]="ui.btnPrimary" [disabled]="!dirty() || saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </form>
+
+      <!-- Test result -->
+      <section [class]="ui.card + ' xl:col-span-5'" aria-labelledby="mc-test-title">
+        <div [class]="ui.cardHeader">
+          <h3 id="mc-test-title" [class]="ui.cardTitle">Test connection</h3>
+          <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="dirty() || testing()" (click)="runTest()">
+            <lucide-icon [img]="Icons.plug" class="h-3.5 w-3.5" aria-hidden="true" />
+            {{ testing() ? 'Testing…' : 'Run test' }}
+          </button>
+        </div>
+        <div class="space-y-3 p-5 text-xs" aria-live="polite">
+          @if (test(); as t) {
+            <div [class]="'flex items-start gap-2 ' + (t.tone === 'ok' ? ui.ok : t.tone === 'err' ? ui.err : ui.warn)">
+              <lucide-icon [img]="t.tone === 'ok' ? Icons.ok : Icons.err" class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div>
+                <p class="font-semibold">{{ t.title }}</p>
+                <p class="mt-0.5 text-muted-foreground">{{ t.explain }}</p>
+              </div>
+            </div>
+            <p class="font-mono text-muted-foreground">
+              mailing API · {{ t.result.mailingApiStatus ?? 'no response' }} · {{ t.result.latencyMs }} ms
+              @if (t.result.detail) {
+                · {{ t.result.detail }}
+              }
+            </p>
+          } @else if (testError(); as err) {
+            <p [class]="ui.err">{{ err }}</p>
+          } @else {
+            <p class="text-muted-foreground">Sends a signed, empty request with the saved settings.</p>
+          }
+          <ul class="space-y-1 border-t border-border pt-3 text-muted-foreground">
+            <li><span class="font-mono text-foreground">400</span> · signature accepted, empty body refused: the good result</li>
+            <li><span class="font-mono text-foreground">401 / 403</span> · issuer, audience or secret is wrong</li>
+            <li><span class="font-mono text-foreground">5xx / timeout</span> · not reachable</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- What the mailing API receives -->
+    <section [class]="ui.card + ' overflow-hidden'" aria-labelledby="mc-fields-title">
+      <div [class]="ui.cardHeader">
+        <h3 id="mc-fields-title" [class]="ui.cardTitle">What the mailing API receives</h3>
+        <span class="font-mono text-xs text-muted-foreground">POST {{ settings()?.url }}</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[560px] border-collapse text-xs">
+          <thead class="border-b border-border bg-muted/50">
+            <tr>
+              <th scope="col" [class]="ui.th">Field</th>
+              <th scope="col" [class]="ui.th">Where it comes from</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (f of fields; track f.field) {
+              <tr>
+                <td [class]="ui.td + ' whitespace-nowrap font-mono text-foreground'">{{ f.field }}</td>
+                <td [class]="ui.td + ' text-muted-foreground'">{{ f.source }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  @default {
+    <mc-skeleton [rows]="5" />
+  }
+}
+
+<!-- Database Mail profiles -->
+<section [class]="ui.card + ' overflow-hidden'" aria-labelledby="mc-prof-title">
+  <div [class]="ui.cardHeader">
+    <div>
+      <h3 id="mc-prof-title" [class]="ui.cardTitle">Database Mail profiles</h3>
+      <p class="mt-0.5 text-xs text-muted-foreground">Names must match the profiles in SQL Server Database Mail.</p>
+    </div>
+    <button type="button" [class]="ui.btnSoft" [disabled]="editingKey() !== null || store.profiles().state !== 'ready'" (click)="addProfile()">
+      <lucide-icon [img]="Icons.plus" class="h-3.5 w-3.5" aria-hidden="true" />
+      Add profile
+    </button>
+  </div>
+  @switch (store.profiles().state) {
+    @case ('error') {
+      <div class="p-5">
+        <mc-load-error title="Could not load profiles." [message]="store.profiles().error ?? ''" (retry)="store.loadProfiles(true)" />
+      </div>
+    }
+    @case ('ready') {
+      @if (rowError(); as err) {
+        <p role="alert" class="border-b border-border bg-red-50 px-5 py-2 text-xs text-red-800 dark:bg-red-500/10 dark:text-red-300">{{ err }}</p>
+      }
+      @if (rows().length) {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-xs">
+            <thead class="border-b border-border bg-muted/50">
+              <tr>
+                <th scope="col" [class]="ui.th">profile_name</th>
+                <th scope="col" [class]="ui.th">Used for</th>
+                <th scope="col" [class]="ui.th">Always BCC</th>
+                <th scope="col" [class]="ui.th + ' text-right'">Clients</th>
+                <th scope="col" [class]="ui.th + ' text-right'"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (row of rows(); track row.key) {
+                @if (editingKey() === row.key) {
+                  <tr class="bg-blue-50/40 dark:bg-blue-500/5">
+                    <td [class]="ui.td">
+                      <label class="sr-only" [for]="'mc-pn-' + row.key">Profile name</label>
+                      <input [id]="'mc-pn-' + row.key" type="text" [class]="ui.inputMono" [value]="row.profileName" (input)="setField(row, 'profileName', $event)" autocomplete="off" />
+                    </td>
+                    <td [class]="ui.td">
+                      <label class="sr-only" [for]="'mc-pu-' + row.key">Used for</label>
+                      <input [id]="'mc-pu-' + row.key" type="text" [class]="ui.input" [value]="row.usedFor" (input)="setField(row, 'usedFor', $event)" autocomplete="off" />
+                    </td>
+                    <td [class]="ui.td">
+                      <label class="sr-only" [for]="'mc-pb-' + row.key">Always BCC, separated by ;</label>
+                      <input [id]="'mc-pb-' + row.key" type="text" [placeholder]="ph.alwaysBcc"
+                        [class]="bccProblems(row).length ? ui.inputMonoInvalid : ui.inputMono" [value]="row.alwaysBcc" (input)="setField(row, 'alwaysBcc', $event)" autocomplete="off" />
+                    </td>
+                    <td [class]="ui.td + ' text-right font-mono tabular-nums'">{{ clientCount(row) }}</td>
+                    <td [class]="ui.td + ' whitespace-nowrap text-right'">
+                      <div class="inline-flex gap-1">
+                        <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" (click)="cancelEdit()">Cancel</button>
+                        <button type="button" [class]="ui.btnPrimary + ' ' + ui.btnSmall" [disabled]="savingProfiles()" (click)="saveRow(row)">
+                          {{ savingProfiles() ? 'Saving…' : 'Save' }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @else {
+                  <tr class="hover:bg-muted/40">
+                    <td [class]="ui.td + ' font-mono font-semibold text-foreground'">{{ row.profileName }}</td>
+                    <td [class]="ui.td + ' text-muted-foreground'">{{ row.usedFor || '—' }}</td>
+                    <td [class]="ui.td + ' break-all font-mono text-muted-foreground'">{{ row.alwaysBcc || '—' }}</td>
+                    <td [class]="ui.td + ' text-right font-mono tabular-nums text-foreground'" [title]="usersOf(row).join(', ')">{{ clientCount(row) }}</td>
+                    <td [class]="ui.td + ' whitespace-nowrap text-right'">
+                      <div class="inline-flex gap-0.5">
+                        <button type="button" [class]="ui.iconBtn" [disabled]="editingKey() !== null" [attr.aria-label]="'Edit ' + row.profileName" (click)="edit(row)">
+                          <lucide-icon [img]="Icons.edit" class="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button type="button" [class]="ui.iconBtn + ' hover:text-red-600'" [disabled]="editingKey() !== null" [attr.aria-label]="'Delete ' + row.profileName" (click)="remove(row)">
+                          <lucide-icon [img]="Icons.trash" class="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="px-5 py-4 text-xs text-muted-foreground">No profiles yet. Add the first Database Mail profile mail-api may use.</p>
+      }
+    }
+    @default {
+      <div class="space-y-2 p-5">
+        <div class="h-8 animate-pulse rounded bg-muted"></div>
+        <div class="h-8 animate-pulse rounded bg-muted/70"></div>
+      </div>
+    }
+  }
+</section>

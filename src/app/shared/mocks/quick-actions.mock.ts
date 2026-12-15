@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   BookOpen,
   Server,
+  Mail,
 } from 'lucide-angular';
 import { NavItem } from '../../core/models/module.model';
 
@@ -30,6 +31,12 @@ export const MOCK_QUICK_ACTIONS: NavItem[] = [
     label: 'FTP Clients',
     description: 'Upload files to the file server and share their links',
     icon: Server,
+  },
+  {
+    id: 'mail-console',
+    label: 'Mail Console',
+    description: 'Issue mail clients, edit templates and test a send',
+    icon: Mail,
   },
   {
     id: 'approvals',

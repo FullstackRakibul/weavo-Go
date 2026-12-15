@@ -77,9 +77,9 @@ Add to **both** files:
 
 ### 5. Verify Module Definition
 
-Ensure the module exists in `sidebar.constants.ts` → `MODULES` array with:
+Ensure the module exists in `core/models/module.model.ts` → `MODULES` array with:
 - Valid `ModuleId` in `module.model.ts`
-- Navigation tree in `moduleNavigation` record
+- Navigation tree in `moduleNavigation` (`core/models/module.models.NavigationItem.ts`)
 
 ### Checklist
 - [ ] Shell component with `<router-outlet>`

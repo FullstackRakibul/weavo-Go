@@ -17,6 +17,21 @@ export const environment = {
   /** Files above this size get a warning in the upload dialog (bytes). */
   ftpUploadWarnBytes: 200 * 1024 * 1024,
 
+  // Mail Console: issue mail clients, edit templates, configure the mailing API
+  mailConsole: {
+    /** mail-api, called directly by the API console (no WeavoGo auth). */
+    apiBaseUrl: 'http://localhost:5290',
+    /** Proxy to mail-api for the admin screens (WeavoGo login token). */
+    adminBaseUrl: '/api/oddity/mail',
+    /**
+     * Serve both APIs from an in-memory stand-in inside the browser.
+     * Turn off once mail-api and the admin proxy are running.
+     */
+    mockApi: true,
+    /** Login roles that may open Mail Console (case-insensitive). */
+    allowedRoles: ['SUPERADMIN'],
+  },
+
   // RabbitIC AI Backend
   aiApiUrl: 'http://localhost:5274/api',
   aiUsername: 'weavo-secret',

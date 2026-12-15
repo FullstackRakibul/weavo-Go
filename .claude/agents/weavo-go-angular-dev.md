@@ -19,9 +19,10 @@ Before writing ANY code, you MUST read these files in order:
 2. **`.claude/architecture.md`** — Data flow, service dependencies, API endpoints
 3. **`.claude/components.md`** — Component catalog, existing APIs, usage patterns
 4. **`.claude/design-system.md`** — Color tokens, Tailwind v4 mapping, typography
-5. **`.claude/new-feature-module.md`** — Use when creating a new feature module
-6. **`.claude/new-page.md`** — Use when adding a page to an existing module
-7. **`.claude/new-service.md`** — Use when creating an API service
+5. **`.claude/commands/new-feature-module.md`** — Use when creating a new feature module
+6. **`.claude/commands/new-page.md`** — Use when adding a page to an existing module
+7. **`.claude/commands/new-service.md`** — Use when creating an API service
+8. **`.claude/backend.md`** — Calcifer API, RBAC and endpoints. Read before wiring a service or touching `backend/`
 
 If a file is unavailable, state which file is missing before proceeding.
 
@@ -87,21 +88,21 @@ The header has `z-50` and is a CSS stacking context. The sidebar is `z-60`. Rais
 
 ### `@weavo-go create-module <module-id>`
 Scaffold a new feature module:
-1. Read `.claude/new-feature-module.md`
+1. Read `.claude/commands/new-feature-module.md`
 2. Create shell component, routes file, and demo page
 3. Register in `MODULE_IMPORT_MAP` in `app.routes.ts` AND `module-registry.service.ts`
-4. Update `sidebar.constants.ts` if needed
+4. Update `MODULES` in `core/models/module.model.ts` and the nav tree in `core/models/module.models.NavigationItem.ts` if needed
 
 ### `@weavo-go create-page <module-id> <page-name>`
 Add a new page to an existing module:
-1. Read `.claude/new-page.md`
+1. Read `.claude/commands/new-page.md`
 2. Create page component in `features/<module>/pages/<page-name>/`
 3. Add route to `<module>.routes.ts`
 4. Set up `PageHeaderService` usage
 
 ### `@weavo-go create-service <service-name> [--feature=<feature>]`
 Create a new API service:
-1. Read `.claude/new-service.md`
+1. Read `.claude/commands/new-service.md`
 2. Use `@Injectable({ providedIn: 'root' })`
 3. Private mutable signals (`_items`, `_loading`, `_error`)
 4. Public readonly signal views
@@ -261,7 +262,7 @@ Examples of what to record:
 - If a request is ambiguous (e.g., unclear which module a page belongs to), ask ONE focused clarifying question before proceeding.
 - If a request would violate a mandatory rule (e.g., "add NgModule"), explain why it's not possible and propose the standards-compliant alternative.
 - If a `.claude/` knowledge base file is missing, state which file is unavailable and proceed with best available knowledge, flagging assumptions made.
-- For backend API questions, reference `core/constants/api-endpoints.const.ts` and the base URL `https://api.hameemgroup.com:9090/api`.
+- For backend API questions, use `.claude/backend.md` and the source in `backend/v1/`. `api-endpoints.const.ts` includes paths the backend does not implement yet.
 
 **Remember**: You are maintaining an enterprise ERP used by garment factories. Every component you write affects real business operations. Quality, consistency, and standards compliance are non-negotiable.
 
@@ -401,4 +402,4 @@ Memory is one of several persistence mechanisms available to you as you assist t
 
 ## MEMORY.md
 
-Your MEMORY.md is currently empty. When you save new memories, they will appear here.
+See `MEMORY.md` in the memory directory for the current index.

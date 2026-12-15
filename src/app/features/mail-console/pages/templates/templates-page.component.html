@@ -1,0 +1,273 @@
+@switch (store.templates().state) {
+  @case ('error') {
+    <mc-load-error title="Could not load templates." [message]="store.templates().error ?? ''" (retry)="store.loadTemplates(true)" />
+  }
+  @case ('ready') {
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <!-- ═════ Left 4/12: list ═════ -->
+      <div class="min-w-0 space-y-4 lg:col-span-4">
+        @if (create(); as c) {
+          <form [class]="ui.card" (submit)="$event.preventDefault(); submitCreate()" aria-labelledby="mc-new-title" novalidate>
+            <div [class]="ui.cardHeader">
+              <h3 id="mc-new-title" [class]="ui.cardTitle">{{ c.from ? 'Clone ' + c.from + ' to custom' : 'New template' }}</h3>
+              <button type="button" [class]="ui.iconBtn" aria-label="Cancel" (click)="create.set(null)">
+                <lucide-icon [img]="Icons.close" class="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div class="space-y-3 p-5">
+              <div>
+                <label for="mc-new-key" [class]="ui.label">Key</label>
+                <input #createKey id="mc-new-key" type="text" autocomplete="off" spellcheck="false" [placeholder]="ph.templateKey"
+                  [class]="createKeyError() ? ui.inputMonoInvalid : ui.inputMono" [value]="c.key" (input)="setCreate('key', $event)"
+                  [attr.aria-invalid]="createKeyError() !== null" aria-describedby="mc-new-key-help" />
+                <p id="mc-new-key-help" [class]="'mt-1 text-xs ' + (createKeyError() ? ui.err : 'text-muted-foreground')">
+                  {{ createKeyError() ?? 'Lowercase, up to 40 characters. Cannot start with sys. and cannot be changed later.' }}
+                </p>
+              </div>
+              <div>
+                <label for="mc-new-name" [class]="ui.label">Name</label>
+                <input id="mc-new-name" type="text" autocomplete="off" [class]="ui.input" [value]="c.name" (input)="setCreate('name', $event)" />
+              </div>
+              <div>
+                <label for="mc-new-desc" [class]="ui.label">Description</label>
+                <input id="mc-new-desc" type="text" autocomplete="off" [class]="ui.input" [value]="c.description" (input)="setCreate('description', $event)" />
+              </div>
+              @if (createError(); as err) {
+                <p role="alert" class="text-xs text-red-700 dark:text-red-400">{{ err }}</p>
+              }
+            </div>
+            <div class="flex justify-end gap-2 border-t border-border px-5 py-3">
+              <button type="button" [class]="ui.btnSoft" (click)="create.set(null)">Cancel</button>
+              <button type="submit" [class]="ui.btnPrimary" [disabled]="creating()">{{ creating() ? 'Creating…' : c.from ? 'Clone' : 'Create' }}</button>
+            </div>
+          </form>
+        }
+
+        @for (group of [{ id: 'fixed', label: 'Fixed', items: groups().fixed }, { id: 'custom', label: 'Custom', items: groups().custom }]; track group.id) {
+          <section [attr.aria-labelledby]="'mc-grp-' + group.id">
+            <h3 [id]="'mc-grp-' + group.id" class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              @if (group.id === 'fixed') {
+                <lucide-icon [img]="Icons.lock" class="h-3.5 w-3.5" aria-hidden="true" />
+              }
+              {{ group.label }} · {{ group.items.length }}
+            </h3>
+            <div [class]="ui.card + ' divide-y divide-border overflow-hidden'">
+              @for (t of group.items; track t.key) {
+                @let active = t.key === selectedKey();
+                @let mark = draftMark(t);
+                <button
+                  type="button"
+                  (click)="select(t.key)"
+                  [attr.aria-current]="active ? 'true' : null"
+                  [class]="
+                    'block w-full p-4 text-left transition-colors cursor-pointer ' + ui.focus +
+                    (active ? ' bg-blue-50/70 dark:bg-blue-500/10' : ' hover:bg-muted/50')
+                  "
+                >
+                  <div class="flex items-center gap-1.5">
+                    @if (t.fixed) {
+                      <lucide-icon [img]="Icons.lock" class="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Fixed" />
+                    }
+                    <span [class]="'text-sm font-semibold ' + (active ? 'text-blue-700 dark:text-blue-300' : 'text-foreground')">{{ t.name }}</span>
+                  </div>
+                  <div class="mt-1 font-mono text-xs text-muted-foreground">
+                    {{ rowMeta(t) }}
+                    @if (mark) {
+                      · <span class="text-amber-700 dark:text-amber-400">{{ mark }}</span>
+                    }
+                  </div>
+                  <p class="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{{ t.description || '—' }}</p>
+                </button>
+              } @empty {
+                <p class="p-4 text-xs text-muted-foreground">
+                  {{ group.id === 'fixed' ? 'No fixed templates.' : 'No custom templates yet. Use New template or clone a fixed one.' }}
+                </p>
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      <!-- ═════ Right 8/12: selected template ═════ -->
+      <div class="min-w-0 lg:col-span-8">
+        @if (detailError(); as err) {
+          <mc-load-error title="Could not load this template." [message]="err" (retry)="retryDetail()" />
+        } @else if (detail() && working(); as w) {
+          @let d = detail()!;
+          <section [class]="ui.card" aria-labelledby="mc-tpl-title">
+            <!-- Header strip -->
+            <div [class]="ui.cardHeader">
+              <div class="min-w-0 space-y-1">
+                @if (d.fixed) {
+                  <h3 id="mc-tpl-title" class="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <lucide-icon [img]="Icons.lock" class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    {{ w.name }}
+                  </h3>
+                } @else {
+                  <h3 id="mc-tpl-title" class="sr-only">{{ w.name }}</h3>
+                  <label for="mc-tpl-name" class="sr-only">Template name</label>
+                  <input id="mc-tpl-name" type="text" autocomplete="off" [value]="w.name" (input)="onMeta('name', $event)"
+                    class="w-full min-w-0 rounded-md border border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold text-foreground hover:border-border focus-visible:border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60" />
+                }
+                <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                  <span class="font-mono text-foreground" title="The key cannot be changed">{{ d.key }}</span>
+                  <span aria-hidden="true">·</span>
+                  @if (d.publishedVersion) {
+                    <span [class]="ui.ok">published v{{ d.publishedVersion }}</span>
+                  } @else {
+                    <span [class]="ui.warn">never published</span>
+                  }
+                  @if (!d.fixed) {
+                    <span aria-hidden="true">·</span>
+                    <span aria-live="polite" [class]="saveState() === 'failed' ? ui.err : saveState() === 'saved' ? '' : ui.warn">{{ saveLabel() }}</span>
+                    @if (saveState() === 'failed') {
+                      <button type="button" [class]="ui.link" (click)="retrySave()">Retry</button>
+                    }
+                  } @else {
+                    <span aria-hidden="true">·</span>
+                    <span>read-only</span>
+                  }
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" [class]="ui.btnSoft" (click)="startCreate(d)">
+                  <lucide-icon [img]="Icons.copy" class="h-3.5 w-3.5" aria-hidden="true" />
+                  Clone to custom
+                </button>
+                <button type="button" [class]="ui.btnSoft" (click)="sendTestToMe()" title="Opens the API console with this template and your address">
+                  <lucide-icon [img]="Icons.send" class="h-3.5 w-3.5" aria-hidden="true" />
+                  Send test to me
+                </button>
+                @if (!d.fixed) {
+                  <button type="button" [class]="ui.btnPrimary" [disabled]="!canPublish()" (click)="publish()"
+                    [title]="errors().length ? 'Fix the errors below first' : hasDraft() ? '' : 'No draft to publish'">
+                    {{ publishing() ? 'Publishing…' : 'Publish v' + nextVersion() }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (saveState() === 'failed' && saveError()) {
+              <p role="alert" class="border-b border-border bg-red-50 px-5 py-2 text-xs text-red-800 dark:bg-red-500/10 dark:text-red-300">
+                Draft not saved: {{ saveError() }} Your text is kept here.
+              </p>
+            }
+
+            <div class="space-y-6 p-5">
+              @if (!d.fixed) {
+                <div>
+                  <label for="mc-tpl-desc" [class]="ui.label">Description</label>
+                  <input id="mc-tpl-desc" type="text" autocomplete="off" [class]="ui.input" [value]="w.description" (input)="onMeta('description', $event)" />
+                </div>
+              } @else if (d.description) {
+                <p class="text-xs text-muted-foreground">{{ d.description }}</p>
+              }
+
+              <!-- Editor 6 + preview 6 -->
+              <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                <mc-template-editor class="min-w-0" [content]="w.content" [readOnly]="d.fixed" (contentChange)="onContent($event)" />
+
+                <div class="min-w-0 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-foreground/80">Preview · sample data</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <mc-segmented label="Preview width" [options]="devices" [(value)]="device" />
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="checkingServer()" (click)="checkOnServer()">
+                        <lucide-icon [img]="Icons.server" class="h-3.5 w-3.5" aria-hidden="true" />
+                        {{ checkingServer() ? 'Checking…' : 'Check on server' }}
+                      </button>
+                    </div>
+                  </div>
+                  <div aria-live="polite">
+                    @if (serverError(); as err) {
+                      <p [class]="ui.noteErr">Server check failed: {{ err }}</p>
+                    } @else if (serverFresh()) {
+                      @if (shownRender().fromServer) {
+                        <p [class]="ui.noteWarn">mail-api renders this differently. Showing the server's output; the local preview is not exact.</p>
+                      } @else {
+                        <p [class]="'flex items-center gap-1.5 text-xs ' + ui.ok">
+                          <lucide-icon [img]="Icons.ok" class="h-3.5 w-3.5" aria-hidden="true" />
+                          Matches mail-api's output.
+                        </p>
+                      }
+                    }
+                  </div>
+                  <div class="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-xs">
+                    <div class="text-sm font-semibold text-foreground">{{ shownRender().subject || '(no subject)' }}</div>
+                    <div class="grid grid-cols-[3.5rem_1fr] gap-x-2 text-muted-foreground">
+                      <span>Profile</span><span class="font-mono">the sending client's default</span>
+                      <span>To</span><span class="break-all font-mono">{{ myEmail() || '—' }}</span>
+                    </div>
+                  </div>
+                  @if (local().error; as e) {
+                    <p [class]="ui.noteErr" role="alert">{{ e.where }} line {{ e.line }}: {{ e.message }}</p>
+                  }
+                  <mc-template-preview [html]="shownRender().html" [device]="device() === 'mobile' ? 'mobile' : 'desktop'" [height]="520" />
+                </div>
+              </div>
+
+              <!-- Checks and history -->
+              <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                <section aria-labelledby="mc-checks-title">
+                  <h4 id="mc-checks-title" class="mb-2 text-xs font-semibold text-foreground">
+                    Checks · <span [class]="errors().length ? ui.err : ui.ok">{{ errors().length }} error{{ errors().length === 1 ? '' : 's' }}</span>
+                    · <span class="text-muted-foreground">{{ notes().length }} note{{ notes().length === 1 ? '' : 's' }}</span>
+                  </h4>
+                  <ul class="space-y-1 text-xs" aria-live="polite">
+                    @for (i of errors(); track $index) {
+                      <li [class]="'flex gap-1.5 ' + ui.err"><span aria-hidden="true">✕</span><span><span class="sr-only">Error: </span>{{ i.where }}{{ i.line ? ' line ' + i.line : '' }} · {{ i.message }}</span></li>
+                    }
+                    @for (i of notes(); track $index) {
+                      <li class="flex gap-1.5 text-muted-foreground"><span aria-hidden="true">·</span><span><span class="sr-only">Note: </span>{{ i.message }}</span></li>
+                    }
+                    @if (!errors().length && !notes().length) {
+                      <li [class]="ui.ok">All checks pass.</li>
+                    }
+                  </ul>
+                  @if (errors().length && !d.fixed) {
+                    <p class="mt-2 text-xs text-muted-foreground">Errors block Publish. Notes do not.</p>
+                  }
+                </section>
+
+                <section aria-labelledby="mc-hist-title">
+                  <h4 id="mc-hist-title" class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <lucide-icon [img]="Icons.history" class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    Version history
+                  </h4>
+                  @if (d.versions.length) {
+                    <ul class="divide-y divide-border rounded-lg border border-border text-xs">
+                      @for (v of d.versions; track v.version) {
+                        <li class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                          <span>
+                            <span class="font-mono font-semibold text-foreground">v{{ v.version }}</span>
+                            <span class="text-muted-foreground"> · {{ ago(v.publishedAt) }}{{ v.publishedBy ? ' · ' + v.publishedBy : '' }}</span>
+                            @if (v.version === d.publishedVersion) {
+                              <span [class]="ui.ok"> · live</span>
+                            }
+                          </span>
+                          @if (v.content && !d.fixed) {
+                            <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" (click)="loadVersion(v)">Load into draft</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="text-xs text-muted-foreground">Not published yet.</p>
+                  }
+                </section>
+              </div>
+            </div>
+          </section>
+        } @else {
+          <mc-skeleton [rows]="6" />
+        }
+      </div>
+    </div>
+  }
+  @default {
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="lg:col-span-4"><mc-skeleton [rows]="4" /></div>
+      <div class="lg:col-span-8"><mc-skeleton [rows]="8" /></div>
+    </div>
+  }
+}

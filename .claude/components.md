@@ -63,7 +63,7 @@ All action buttons share a unified compact class via `getActionButtonClass(isAct
 |-----------|---------|
 | `HeaderBrandComponent` | Logo + brand + mobile-only sidebar toggle (`onToggle` emitter) |
 | `GlobalSearchComponent` | ⌘K command palette. Public `openSearch()` method. Bar trigger fills its parent container; icon trigger is 28×28 |
-| `AskAIPanelComponent` | AI assistant / knowledge base panel |
+| `AskAIPanelComponent` | AI assistant chat, live through `AiChatService` (RabbitIC backend) |
 | `NotificationsPanelComponent` | Notification center with categories |
 | `MessagesPanelComponent` | Issue-based messaging — **self-portals its host to `document.body` on `ngAfterViewInit`** so the fixed drawer escapes the header's `z-50` stacking context (otherwise sidebar `z-60` clips it). Drawer root uses `(click)="$event.stopPropagation()"` to prevent the header's `document:click` close-all handler from dismissing on internal clicks. |
 | `ProfilePanelComponent` | User profile, roles, preferences, logout |
@@ -131,7 +131,7 @@ Wraps `<router-outlet>` and manages tab content display. Uses `ModuleRegistrySer
 
 Renders:
 - Module breadcrumbs (WeavoGo → Module → Section → Page)
-- Dynamic page header (title, description, action buttons via `PageHeaderService`)
+- Dynamic page header (title, description, action buttons via `PageHeaderService`). On mobile, multiple buttons collapse into a `…` dropdown; a single button stays inline
 - Routed content or placeholder for unimplemented modules
 
 ---
@@ -167,9 +167,30 @@ Custom input component.
 
 ## Shared Components
 
-### `DataTableComponent`
-**Path**: `src/app/shared/components/data-table/`
-Reusable data table (wraps PrimeNG Table).
+### `DataGridComponent`
+**Path**: `src/app/shared/components/data-table/data-grid.component.ts`
+**Selector**: `app-data-grid`
+
+The standard table for list pages: search, column filters, sorting, selection, density, export and pagination. Custom built, not a PrimeNG Table wrapper. Reference usage: HCM Employees page.
+
+| Input | Type | Default |
+|-------|------|---------|
+| `rows` | `readonly T[]` | required |
+| `columns` | `readonly DataGridColumn<T>[]` | required |
+| `actions` | `readonly DataGridAction<T>[]` | `[]` |
+| `rowKey` | `string` | `'id'` |
+| `pageSize` | `number` | `12` |
+| `searchPlaceholder` | `string` | `'Search records...'` |
+| `selectable` | `boolean` | `true` |
+| `serverTotal` | `number \| null` | `null` (set it for server paging) |
+| `serverPage` | `number` | `1` |
+| `loading` | `boolean` | `false` |
+| `searchNote` | `string \| null` | `null` |
+| `localSearch` | `boolean` | `true` |
+
+**Outputs**: `actionInvoked`, `selectionChange`, `exportRequested`, `pageChange`, `searchChange`
+
+**Cell kinds** (`data-grid.model.ts`): `text`, `avatar`, `stack`, `badge`, `dot`, `date`, `icon-text`, `pill`. Tones are described in `design-system.md`.
 
 ### `FeatureCardComponent`
 **Path**: `src/app/shared/components/feature-card/`
@@ -178,10 +199,6 @@ Feature showcase card for module overview pages.
 ### `ModuleCardComponent`
 **Path**: `src/app/shared/components/module-card/`
 Module grid card for the module launcher.
-
-### `LoadingSpinnerComponent`
-**Path**: `src/app/shared/components/loading-spinner/`
-Standard loading indicator.
 
 ### `QuickAccessComponent`
 **Path**: `src/app/shared/components/quick-access/`
@@ -227,7 +244,7 @@ Global 404 page (`**` wildcard route).
 | Page | Path | Description |
 |------|------|-------------|
 | HCM Demo/Overview | `hcm-demo.component.ts` | Module overview page |
-| Employees | `pages/employees/` | Employee database |
+| Employees | `pages/employees/` | Employee directory (live API, server paging) |
 | Attendance | `pages/attendance/` | Calendar + list views, stat cards |
 | Leave | `pages/leave/` | Leave management |
 | Payroll | `pages/payroll/` | Salary processing |
@@ -236,11 +253,19 @@ Global 404 page (`**` wildcard route).
 ### Administration (`features/administration/`)
 | Page | Path | Description |
 |------|------|-------------|
-| Users | `pages/users/` | User accounts management |
-| Roles | `pages/roles/` | Roles & CRUD permission matrix |
-| Audit Logs | `pages/audit-logs/` | System activity tracking |
-| Active Sessions | `pages/active-sessions/` | Session monitoring |
-| System Status | `pages/system-status/` | Service health & metrics |
+| Overview | `pages/overview/` | Admin stats (live API) |
+| Company Business Unit | `pages/businessUnit/` | Org unit hierarchy (live API) |
+| Users | `pages/users/` | User accounts management (mock data) |
+| Roles | `pages/roles/` | Roles & CRUD permission matrix (mock data) |
+| Audit Logs | `pages/audit-logs/` | System activity tracking (mock data) |
+| Active Sessions | `pages/active-sessions/` | Session monitoring (mock data) |
+| System Status | `pages/system-status/` | Service health & metrics (live API) |
 
 ### Merchandising (`features/merchandising/`)
-Demo/overview page + sub-pages for orders, costing, BOM.
+Demo/overview page plus pages mirroring HCM. Orders, costing and BOM pages are not built.
+
+### Projects (`features/projects/`)
+Task Manager and Co-Worker Agent, on mock data. See `features/projects/README.md`.
+
+### FTP Clients (`features/ftp-clients/`)
+Standalone `/ftp-clients` page for browsing and uploading images, PDFs and videos. `data/` holds the API service, page-scoped `FtpStore` and mappers; `ui/` holds its own table, drawer, upload dialog and toasts. PDFs, videos and folder names are remembered per browser in `localStorage`, because the file server cannot list them.

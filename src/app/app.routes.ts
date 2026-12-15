@@ -125,6 +125,14 @@ export const routes: Routes = [
           ),
         data: { title: 'FTP Clients' },
       },
+      // Quick Access "Mail Console" — mail clients, templates and the mailing API.
+      // Its own guard limits it to admins (mail-console.guard.ts).
+      {
+        path: 'mail-console',
+        loadChildren: () =>
+          import('./features/mail-console/mail-console.routes').then(m => m.MAIL_CONSOLE_ROUTES),
+        data: { title: 'Mail Console' },
+      },
       // Catch unknown module paths
       {
         path: ':moduleId',
