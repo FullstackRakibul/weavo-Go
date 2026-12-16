@@ -279,6 +279,54 @@ POST {{mail}}/session
 X-Client-Id: {{clientId}}
 X-Client-Token: <TOKEN_FROM_S14>
 
+### ------------------------------------------------------------
+###  Close a session  POST /api/v1/mail/session/close
+###  Check order: client → JWT → secret. No body. Run before S18 (disable).
+###  Start two sessions with the current token first: run S4 twice,
+###  so {{mailJwt}}/{{sessionSecret}} hold the second one; keep the first by hand.
+### ------------------------------------------------------------
+
+### C1  No JWT → 401 "jwt_invalid"
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: {{sessionSecret}}
+
+### C2  Wrong secret → 401 "secret_invalid". The session stays open.
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: mcs_wrongwrongwrongwrongwrongwrongwrongwrong
+Authorization: Bearer {{mailJwt}}
+
+### C3  The FIRST session's secret with the second session's JWT → 401 "secret_invalid"
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: <FIRST_SESSION_SECRET>
+Authorization: Bearer {{mailJwt}}
+
+### C4  Close → 200, data null, "Session closed. Mail already queued is still sent."
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: {{sessionSecret}}
+Authorization: Bearer {{mailJwt}}
+
+### C5  Close again → 200, data null, "The session was already closed."
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: {{sessionSecret}}
+Authorization: Bearer {{mailJwt}}
+
+### C6  Clients list → activeSessions dropped by exactly 1. The first session is still open.
+GET {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+
+### C7  Close the FIRST session with its own JWT and secret → 200 (closing one never affects the other)
+POST {{mail}}/session/close
+X-Client-Id: {{clientId}}
+X-Client-Secret: <FIRST_SESSION_SECRET>
+Authorization: Bearer <FIRST_SESSION_JWT>
+
+### C8  A session ended by an admin (S16), then closed by the app → 200 "already closed"
+
 ### S20 Revoke → 200, data null. The client no longer appears in GET /admin/clients.
 DELETE {{mail}}/admin/clients/{{clientId}}
 Authorization: Bearer {{adminJwt}}
@@ -298,7 +346,9 @@ Authorization: Bearer {{adminJwt}}
 ###  J6  Session started with lifetimeSeconds 60; call after 91 s → 401 jwt_expired
 ###  J7  The J6 JWT with one payload character changed, after 91 s → 401 jwt_invalid (not jwt_expired)
 ###  J8  Client A's JWT with X-Client-Id of another client → 401 jwt_invalid "This JWT belongs to another client."
-###  J9  JWT after end-sessions, disable, or new profile secret/issuer → 401 jwt_invalid
+###  J9  JWT after POST /session/close, or after admin end-sessions → 401 session_closed
+###  J9b JWT after a new profile secret or issuer → 401 jwt_invalid (the signature fails first)
+###  J9c Any call after disabling or revoking the client → 401 client_unknown
 ###  J10 Send with another session's secret → 401 secret_invalid
 ###  J11 Remove profile A from the client (PUT /admin/clients/{id} { "profiles": [profileB], "defaultProfile": profileB })
 ###      while the session runs, then send with that session → 403 profile_not_allowed
