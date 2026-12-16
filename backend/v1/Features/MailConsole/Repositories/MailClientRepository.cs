@@ -99,6 +99,12 @@ namespace Calcifer.Api.Features.MailConsole.Repositories
 		public async Task AddSessionAsync(MailSession session, CancellationToken ct = default)
 			=> await Db.MailSessions.AddAsync(session, ct);
 
+		// Only this session; "EndedAt == null" makes a second close change nothing.
+		public Task<int> CloseSessionAsync(int mailClientId, string sessionId, DateTime now, CancellationToken ct = default)
+			=> Db.MailSessions
+				.Where(s => s.MailClientId == mailClientId && s.SessionId == sessionId && s.EndedAt == null)
+				.ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, now), ct);
+
 		private static IQueryable<MailClientDto> Project(IQueryable<MailClient> query, DateTime now)
 			=> query.Select(c => new MailClientDto(
 				c.ClientId,

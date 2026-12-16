@@ -27,6 +27,7 @@ namespace Calcifer.Api.Features.MailConsole.Dtos
 		public const string JwtInvalid = "jwt_invalid";
 		public const string JwtExpired = "jwt_expired";
 		public const string SecretInvalid = "secret_invalid";
+		public const string SessionClosed = "session_closed";      // closed by the app, or ended by an admin
 		public const string Unauthorized = "unauthorized";          // admin routes: no WeavoGo login
 
 		// 403

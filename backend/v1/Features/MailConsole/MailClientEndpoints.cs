@@ -7,6 +7,7 @@
 //  naming a mail profile, so it is jwt_invalid.
 //  Headers are checked BEFORE the body is read.
 //    POST /session         client → token → profile   (phase 3)
+//    POST /session/close   client → JWT → secret       (phase 3)
 //    POST /send            client → JWT → secret → profile → rate → mail   (phase 5)
 //    GET  /messages/{id}   client → JWT → rate → message                   (phase 5)
 // ============================================================
@@ -27,6 +28,10 @@ namespace Calcifer.Api.Features.MailConsole
 				.Produces<MailEnvelope<MailSessionDto>>()
 				.Produces<MailEnvelope<MailErrorData>>(StatusCodes.Status401Unauthorized)
 				.Produces<MailEnvelope<MailErrorData>>(StatusCodes.Status403Forbidden);
+
+			mail.MapPost("/session/close", CloseSession)
+				.Produces<MailEnvelope<object>>()
+				.Produces<MailEnvelope<MailErrorData>>(StatusCodes.Status401Unauthorized);
 
 			return mail;
 		}
@@ -52,6 +57,20 @@ namespace Calcifer.Api.Features.MailConsole
 
 			// 3. Profile, lifetime, session. The answer holds the secret and JWT: never cached.
 			return MailResults.From(await sessions.StartAsync(caller.Data!, body.Data!, ct), noStore: true);
+		}
+
+		/// <summary>Ends the JWT's session. 200 with data null, also when it was already closed. No body.</summary>
+		private static async Task<IResult> CloseSession(
+			HttpContext http,
+			IMailClientAuthenticator authenticator,
+			IMailSessionService sessions,
+			CancellationToken ct)
+		{
+			var caller = await authenticator.CheckForCloseAsync(MailCredentials.From(http.Request), ct);
+			if (!caller.Success)
+				return MailResults.From(caller);
+
+			return MailResults.From(await sessions.CloseAsync(caller.Data!, ct));
 		}
 	}
 }

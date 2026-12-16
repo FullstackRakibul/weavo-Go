@@ -11,5 +11,11 @@ namespace Calcifer.Api.Features.MailConsole.Services
 	{
 		/// <summary>Profile check, lifetime, then a new session. The result is never logged.</summary>
 		Task<MailResult<MailSessionDto>> StartAsync(MailCaller caller, SessionRequest request, CancellationToken ct = default);
+
+		/// <summary>
+		/// Closes the caller's session (from its JWT). Already closed is also a success.
+		/// Queued mail is still sent; other sessions of the client are not touched.
+		/// </summary>
+		Task<MailResult<object?>> CloseAsync(MailCaller caller, CancellationToken ct = default);
 	}
 }

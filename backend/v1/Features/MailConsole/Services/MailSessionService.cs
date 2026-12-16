@@ -103,5 +103,19 @@ namespace Calcifer.Api.Features.MailConsole.Services
 					? $"Session started. Lifetime set to {granted} s by profile {profile.ProfileName}."
 					: "Session started.");
 		}
+
+		public async Task<MailResult<object?>> CloseAsync(MailCaller caller, CancellationToken ct = default)
+		{
+			var closed = await _clients.CloseSessionAsync(caller.MailClientId, caller.SessionId!, DateTime.UtcNow, ct);
+
+			if (closed == 0)
+				return MailResult<object?>.Ok(null, "The session was already closed.");
+
+			// The session ID is inside the JWT: not logged.
+			await _logger.LogActionAsync("Close mail session", Module,
+				$"ClientId: {caller.ClientId}, Profile: {caller.Profile}");
+
+			return MailResult<object?>.Ok(null, "Session closed. Mail already queued is still sent.");
+		}
 	}
 }

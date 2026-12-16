@@ -168,8 +168,10 @@ Source: `Features/MailConsole/`. Mapped outside the shared `/api/v1` group, and 
 
 - **Admin** `/api/v1/mail/admin/*`: WeavoGo login plus `Administration:MailConsole:<action>`.
 - **Client** `POST /api/v1/mail/session`: `X-Client-Id` + `X-Client-Token` give a session secret and a mail JWT. Send and status come later.
+- **Client** `POST /api/v1/mail/session/close`: `X-Client-Id`, `X-Client-Secret` and `Authorization: Bearer`. It checks client, JWT and secret, then sets `EndedAt` and returns 200 with `data: null`. A session that is already closed also returns 200. Only that session is closed. Mail already queued is still sent; to read its status later, the app opens a new session.
+- **Closed sessions**: send and status with the JWT of a closed session return `401 session_closed`. That covers closing by the app and ending by an admin (end-sessions).
 - **Mail JWT**: HS256, signed with the **profile's** issuer and JWT secret. `kid` = profile name, `aud` = `mail-api`, `sub` = client ID, plus `profile`, `sid`, `iat`, `exp`, `jti`. The key is chosen by `kid` only; a missing or unknown `kid` is `jwt_invalid`, and other profiles' keys are never tried. Inbound claim mapping is off, so `sub` keeps its name. `jwt_expired` is returned only when the signature, issuer and audience are valid. Clock skew is 30 s.
-- **Changing a profile's JWT secret or issuer makes all its running JWTs invalid at once.** This is intended. Every check uses the current values, and saving also ends that profile's sessions. Clients must start a new session. Removing a profile has the same effect.
+- **Changing a profile's JWT secret or issuer makes all its running JWTs invalid at once.** This is intended. Every check uses the current values, so those JWTs fail with `jwt_invalid` before the session is looked at. Saving also ends that profile's sessions. Clients must start a new session. Removing a profile has the same effect.
 - Rotating a client token stops only new sessions. Disabling or revoking a client ends its sessions. Removing a profile from a client keeps its sessions, but each send returns `403 profile_not_allowed`.
 
 ### Other

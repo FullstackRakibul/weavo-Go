@@ -45,5 +45,8 @@ namespace Calcifer.Api.Features.MailConsole.Repositories
 		Task<MailSession?> GetSessionAsync(string sessionId, CancellationToken ct = default);
 
 		Task AddSessionAsync(MailSession session, CancellationToken ct = default);
+
+		/// <summary>Sets EndedAt on one open session of this client. Returns 1, or 0 when it was already closed.</summary>
+		Task<int> CloseSessionAsync(int mailClientId, string sessionId, DateTime now, CancellationToken ct = default);
 	}
 }

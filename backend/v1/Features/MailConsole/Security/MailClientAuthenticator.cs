@@ -7,6 +7,8 @@
 //               checks it next)
 //    Send    : client → JWT → secret → profile
 //    Status  : client → JWT          (rate and message: phase 5)
+//    Close   : client → JWT → secret (a closed session passes,
+//              so closing twice answers 200)
 //
 //  JWT check:
 //    - kid picks ONE profile; a missing or unknown kid is
@@ -14,7 +16,9 @@
 //    - signature, HS256, issuer and audience, then lifetime:
 //      jwt_expired only for an otherwise valid token.
 //    - sub must equal X-Client-Id; the sid session must belong to
-//      this client and profile, and not be ended.
+//      this client and profile.
+//    - a session closed by the app or ended by an admin is
+//      session_closed (except on close itself).
 //  Profile check on send: the client must STILL have the JWT's
 //  profile. An admin can remove it while a session runs.
 //
@@ -79,6 +83,9 @@ namespace Calcifer.Api.Features.MailConsole.Security
 
 		/// <summary>GET /messages/{id}: client → JWT.</summary>
 		Task<MailResult<MailCaller>> CheckForStatusAsync(MailCredentials credentials, CancellationToken ct = default);
+
+		/// <summary>POST /session/close: client → JWT → secret. An already closed session passes.</summary>
+		Task<MailResult<MailCaller>> CheckForCloseAsync(MailCredentials credentials, CancellationToken ct = default);
 	}
 
 	public sealed partial class MailClientAuthenticator : IMailClientAuthenticator
@@ -161,6 +168,26 @@ namespace Calcifer.Api.Features.MailConsole.Security
 				: MailResult<MailCaller>.Ok(jwt.Caller!, "Client checked.");
 		}
 
+		public async Task<MailResult<MailCaller>> CheckForCloseAsync(MailCredentials credentials, CancellationToken ct = default)
+		{
+			const string operation = "Mail session close";
+
+			var client = await CheckClientAsync(credentials, operation, ct);
+			if (client.Error != null)
+				return MailResult<MailCaller>.Fail(client.Error);
+
+			var jwt = await CheckJwtAsync(client.Record!, credentials, operation, ct, allowClosed: true);
+			if (jwt.Error != null)
+				return MailResult<MailCaller>.Fail(jwt.Error);
+
+			var session = jwt.Session!;
+			if (!MailSecretHasher.Verify(credentials.Secret, session.SecretHash, session.SecretSalt))
+				return await FailAsync(operation, credentials,
+					Unauthorized(MailErrorCodes.SecretInvalid, "The secret does not belong to this JWT's session."));
+
+			return MailResult<MailCaller>.Ok(jwt.Caller!, "Client checked.");
+		}
+
 		// ── Steps ────────────────────────────────────────────────
 
 		private sealed record ClientStep(MailClientAuthRecord? Record, MailError? Error);
@@ -185,7 +212,8 @@ namespace Calcifer.Api.Features.MailConsole.Security
 		}
 
 		/// <summary>Check 2: the JWT, then its session.</summary>
-		private async Task<JwtStep> CheckJwtAsync(MailClientAuthRecord client, MailCredentials credentials, string operation, CancellationToken ct)
+		private async Task<JwtStep> CheckJwtAsync(MailClientAuthRecord client, MailCredentials credentials, string operation,
+			CancellationToken ct, bool allowClosed = false)
 		{
 			async Task<JwtStep> Fail(MailError error)
 			{
@@ -233,9 +261,13 @@ namespace Calcifer.Api.Features.MailConsole.Security
 			var session = await _clients.GetSessionAsync(claims.SessionId, ct);
 			if (session == null
 				|| session.MailClientId != client.Id
-				|| !string.Equals(session.ProfileName, claims.Profile, StringComparison.Ordinal)
-				|| session.EndedAt != null)
-				return await Fail(Invalid("The session has ended."));
+				|| !string.Equals(session.ProfileName, claims.Profile, StringComparison.Ordinal))
+				return await Fail(Invalid("The JWT's session does not exist for this client."));
+
+			// Closed by the app (POST /session/close) or ended by an admin (end-sessions, new profile key).
+			if (session.EndedAt != null && !allowClosed)
+				return await Fail(Unauthorized(MailErrorCodes.SessionClosed,
+					"This session is closed. Start a new session."));
 
 			if (now > session.ExpiresAt + MailJwtService.ClockSkew)
 				return await Fail(Unauthorized(MailErrorCodes.JwtExpired, "The JWT has expired. Start a new session."));
