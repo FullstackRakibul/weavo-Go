@@ -1,6 +1,7 @@
 using Calcifer.Api.AuthHandler.Filters;
 using Calcifer.Api.AuthHandler.MinimalApis;
 using Calcifer.Api.Features.Employees;
+using Calcifer.Api.Features.MailConsole;
 using Calcifer.Api.MinimalApis.EmployeeApis;
 using Calcifer.Api.MinimalApis.PublicApis;
 using Calcifer.Api.MinimalApis.PublicApis.UsageExamples;
@@ -45,6 +46,10 @@ namespace Calcifer.Api.Middleware
 			// ── Features ─────────────────────────────────────────────────
 			api.MapEmployeeApis();
 			api.MapEmployeeViewDirectoryApis();
+
+			// ── Mail Console: own groups under /api/v1/mail, NOT on `api` ──
+			// (its AuthorizationFilter needs a WeavoGo login; client apps use mail JWTs)
+			app.MapMailConsoleApis();
 
 			// ── Future module APIs go here ────────────────────────────────
 			// api.RegisterHcmApis();

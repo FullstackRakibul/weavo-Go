@@ -3,6 +3,7 @@ using Calcifer.Api.DbContexts.Common;
 using Calcifer.Api.DbContexts.Licensing;
 using Calcifer.Api.DbContexts.Models;
 using Calcifer.Api.Features.Employees;
+using Calcifer.Api.Features.MailConsole.Models;
 using Calcifer.Api.Rbac.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,16 @@ namespace Calcifer.Api.DbContexts
 
 		// ── Features ─────────────────────────────────────────────
 		public DbSet<Employee> Employees { get; set; }
+
+		// Mail Console (see Features/MailConsole)
+		public DbSet<MailClient> MailClients { get; set; }
+		public DbSet<MailClientProfile> MailClientProfiles { get; set; }
+		public DbSet<MailProfile> MailProfiles { get; set; }
+		public DbSet<MailSession> MailSessions { get; set; }
+		public DbSet<MailTemplate> MailTemplates { get; set; }
+		public DbSet<MailTemplateVersion> MailTemplateVersions { get; set; }
+		public DbSet<MailMessage> MailMessages { get; set; }
+		public DbSet<MailAttachment> MailAttachments { get; set; }
 
 
 		protected override void OnModelCreating(ModelBuilder builder)
@@ -215,6 +226,160 @@ namespace Calcifer.Api.DbContexts
 
 			builder.Entity<Employee>()
 				.HasQueryFilter(e => !e.IsDeleted);
+
+			ConfigureMailConsole(builder);
+		}
+
+		// ── Features: Mail Console ───────────────────────────────
+		// Revoke / remove = soft delete. Unique names ignore deleted rows so
+		// a name can be used again. Dependents carry a matching query filter
+		// (EF warning 10622); jobs that need rows of a revoked client use
+		// IgnoreQueryFilters(). No cascades: rows are soft-deleted, not removed.
+		private static void ConfigureMailConsole(ModelBuilder builder)
+		{
+			builder.Entity<MailClient>(e =>
+			{
+				e.Property(x => x.ClientId).IsUnicode(false);
+				e.Property(x => x.TokenLast4).IsUnicode(false);
+
+				e.HasIndex(x => x.ClientId)
+					.IsUnique()
+					.HasFilter("[IsDeleted] = 0")
+					.HasDatabaseName("IX_MailClient_ClientId");
+
+				e.HasQueryFilter(x => !x.IsDeleted);
+			});
+
+			builder.Entity<MailProfile>(e =>
+			{
+				e.Property(x => x.AlwaysBcc).IsUnicode(false);
+
+				e.HasIndex(x => x.ProfileName)
+					.IsUnique()
+					.HasFilter("[IsDeleted] = 0")
+					.HasDatabaseName("IX_MailProfile_ProfileName");
+
+				e.HasQueryFilter(x => !x.IsDeleted);
+			});
+
+			builder.Entity<MailClientProfile>(e =>
+			{
+				e.HasKey(x => new { x.MailClientId, x.MailProfileId });
+
+				e.HasOne(x => x.MailClient)
+					.WithMany(c => c.Profiles)
+					.HasForeignKey(x => x.MailClientId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasOne(x => x.MailProfile)
+					.WithMany(p => p.Clients)
+					.HasForeignKey(x => x.MailProfileId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasQueryFilter(x => !x.MailClient.IsDeleted && !x.MailProfile.IsDeleted);
+			});
+
+			builder.Entity<MailSession>(e =>
+			{
+				e.Property(x => x.SessionId).IsUnicode(false);
+
+				e.HasIndex(x => x.SessionId)
+					.IsUnique()
+					.HasDatabaseName("IX_MailSession_SessionId");
+
+				// activeSessions and lastUsedAt per client; daily purge by ExpiresAt
+				e.HasIndex(x => new { x.MailClientId, x.ExpiresAt })
+					.HasDatabaseName("IX_MailSession_Client_ExpiresAt");
+
+				e.HasIndex(x => x.ExpiresAt)
+					.HasDatabaseName("IX_MailSession_ExpiresAt");
+
+				e.HasOne(x => x.MailClient)
+					.WithMany(c => c.Sessions)
+					.HasForeignKey(x => x.MailClientId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasQueryFilter(x => !x.MailClient.IsDeleted);
+			});
+
+			builder.Entity<MailTemplate>(e =>
+			{
+				e.Property(x => x.TemplateKey).IsUnicode(false);
+
+				e.HasIndex(x => x.TemplateKey)
+					.IsUnique()
+					.HasFilter("[IsDeleted] = 0")
+					.HasDatabaseName("IX_MailTemplate_TemplateKey");
+
+				e.HasQueryFilter(x => !x.IsDeleted);
+			});
+
+			builder.Entity<MailTemplateVersion>(e =>
+			{
+				e.HasIndex(x => new { x.MailTemplateId, x.Version })
+					.IsUnique()
+					.HasDatabaseName("IX_MailTemplateVersion_Template_Version");
+
+				e.HasOne(x => x.MailTemplate)
+					.WithMany(t => t.Versions)
+					.HasForeignKey(x => x.MailTemplateId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasQueryFilter(x => !x.MailTemplate.IsDeleted);
+			});
+
+			builder.Entity<MailMessage>(e =>
+			{
+				e.Property(x => x.MessageId).IsUnicode(false);
+				e.Property(x => x.TemplateKey).IsUnicode(false);
+
+				// sp_send_dbmail takes the address lists as varchar(max)
+				e.Property(x => x.Recipients).IsUnicode(false);
+				e.Property(x => x.CopyRecipients).IsUnicode(false);
+				e.Property(x => x.BlindCopyRecipients).IsUnicode(false);
+
+				e.Property(x => x.Status)
+					.HasConversion<string>()
+					.HasMaxLength(20)
+					.IsUnicode(false);
+
+				e.HasIndex(x => x.MessageId)
+					.IsUnique()
+					.HasDatabaseName("IX_MailMessage_MessageId");
+
+				// Worker: due Queued/Retrying rows and expired Forwarding leases
+				e.HasIndex(x => new { x.Status, x.NextAttemptAt })
+					.HasDatabaseName("IX_MailMessage_Status_NextAttemptAt");
+
+				// Rate count: mails and recipients per client in the last 60 s
+				e.HasIndex(x => new { x.MailClientId, x.CreatedAt })
+					.HasDatabaseName("IX_MailMessage_Client_CreatedAt");
+
+				// Daily purge of bodies and attachment files
+				e.HasIndex(x => x.FinishedAt)
+					.HasDatabaseName("IX_MailMessage_FinishedAt");
+
+				e.HasOne(x => x.MailClient)
+					.WithMany()
+					.HasForeignKey(x => x.MailClientId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasQueryFilter(x => !x.MailClient.IsDeleted);
+			});
+
+			builder.Entity<MailAttachment>(e =>
+			{
+				e.HasIndex(x => new { x.MailMessageId, x.Position })
+					.IsUnique()
+					.HasDatabaseName("IX_MailAttachment_Message_Position");
+
+				e.HasOne(x => x.MailMessage)
+					.WithMany(m => m.Attachments)
+					.HasForeignKey(x => x.MailMessageId)
+					.OnDelete(DeleteBehavior.Restrict);
+
+				e.HasQueryFilter(x => !x.MailMessage.MailClient.IsDeleted);
+			});
 		}
 	}
 }

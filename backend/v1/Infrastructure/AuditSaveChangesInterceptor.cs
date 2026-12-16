@@ -12,6 +12,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Calcifer.Api.DbContexts.AuthModels;
 using Calcifer.Api.DbContexts.Common;
+using Calcifer.Api.Features.MailConsole.Models;
 using Calcifer.Api.Helper.LogWriter;
 using Calcifer.Api.Rbac.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +23,14 @@ namespace Calcifer.Api.Infrastructure
 {
 	public class AuditSaveChangesInterceptor : SaveChangesInterceptor
 	{
-		// Never audit the audit table itself, caches, or token stores
+		// Never audit the audit table itself, caches, or token stores.
+		// Mail messages, attachments and sessions are skipped too: their values
+		// (bodies, recipient lists, password-reset links, file paths, secret
+		// hashes) must never be copied to AuditLogs or the text logs.
 		private static readonly HashSet<Type> SkippedTypes =
 		[
-			typeof(AuditLog), typeof(PermissionCache), typeof(UserRefreshToken)
+			typeof(AuditLog), typeof(PermissionCache), typeof(UserRefreshToken),
+			typeof(MailMessage), typeof(MailAttachment), typeof(MailSession)
 		];
 
 		// Values of these properties are never written to logs

@@ -23,6 +23,7 @@ using Calcifer.Api.Helper.LogWriter;
 using Calcifer.Api.Infrastructure;
 using Calcifer.Api.Features.Employees.Repositories;
 using Calcifer.Api.Features.Employees.Services;
+using Calcifer.Api.Features.MailConsole;
 
 namespace Calcifer.Api.DependencyInversion
 {
@@ -79,6 +80,9 @@ namespace Calcifer.Api.DependencyInversion
 			// ── Features (one block per feature: repository + service) ──
 			services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 			services.AddScoped<IEmployeeService, EmployeeService>();
+
+			// Mail Console: options, key ring, repositories, services (Features/MailConsole)
+			services.AddMailConsole(configuration);
 
 			// ── Identity ──────────────────────────────────────────────────
 			services.AddIdentity<ApplicationUser, ApplicationRole>(options =>

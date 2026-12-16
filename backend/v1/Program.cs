@@ -4,6 +4,7 @@ using Calcifer.Api.AuthHandler.Filters;
 using Calcifer.Api.DbContexts;
 using Calcifer.Api.DbContexts.ScaffoldModels;
 using Calcifer.Api.DependencyInversion;
+using Calcifer.Api.Features.MailConsole;
 using Calcifer.Api.Infrastructure;
 using Calcifer.Api.Middleware;
 
@@ -88,7 +89,9 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
-              .AllowCredentials();
+              .AllowCredentials()
+              // Mail Console's 429 tells browser clients when to try again
+              .WithExposedHeaders("Retry-After");
     });
 });
 
@@ -108,6 +111,9 @@ app.UseCors("MyAllowSpecificOrigins");
 app.UseAuthentication();
 // ✅ Log every API call (after auth → user known; before authorization → 401/403 logged)
 app.UseMiddleware<RequestLoggingMiddleware>();
+// Mail Console: { statusCode, message, data } for everything under /api/v1/mail
+// (503 when misconfigured, unknown paths, unhandled errors). Other paths pass through.
+app.UseMailConsole();
 app.UseAuthorization();
 
 //Seed database

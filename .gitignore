@@ -87,6 +87,8 @@ backend/**/.vs/
 *.suo
 backend/**/logs/
 backend/**/TestResults/
+# Mail Console Data Protection key ring (Development default: App_Data/mail-keys)
+backend/**/App_Data/
 
 # Settings hold connection strings and secrets: never commit them.
 # appsettings.Example.json is the template to copy.

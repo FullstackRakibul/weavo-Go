@@ -42,7 +42,7 @@ namespace Calcifer.Api.Rbac.Seeds
 			["Commercial"] = ["SalesOrder", "Customer", "Quotation"],
 			["Compliance"] = ["AuditLog", "PolicyDocument"],
 			["Administration"] = ["SystemConfig", "UserManagement", "Overview", "Permissions", "Roles", "Users",
-								  "OrgUnits", "AuditLogs", "Sessions", "SystemStatus", "Logs"],
+								  "OrgUnits", "AuditLogs", "Sessions", "SystemStatus", "Logs", "MailConsole"],
 			["MIS"] = ["Dashboard", "Report"],
 			["Projects"] = ["Project", "Milestone", "Task"],
 			["OfficeDocs"] = ["Document", "Template"]
