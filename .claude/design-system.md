@@ -61,6 +61,24 @@
 
 `styles.css` binds Tailwind's `dark:` to the `.dark` class with `@custom-variant dark (&:where(.dark, .dark *));`. Do not remove it: without it, `dark:` follows the OS setting and leaks dark colors into the light theme. PrimeNG uses the same class through `darkModeSelector: '.dark'` in `app.config.ts`.
 
+### Shell tokens (sidebar, top bar, tabs, module changer, app launcher)
+
+Neutral grey only; the shell has no borders, so surfaces are told apart by these shades. The page stays `--background` (pure white in light theme).
+
+| Token | `:root` | `.dark` | Usage |
+|-------|---------|---------|-------|
+| `--shell` | `210 16.7% 97.6%` (#F8F9FA) | `0 0% 10%` | Sidebar and top bar |
+| `--shell-tile` | `200 12% 95%` (#F1F3F4) | `0 0% 15%` | Quick Access tiles, open module picker |
+| `--shell-hover` | `200 12% 95%` (#F1F3F4) | `0 0% 14%` | Row hover, search trigger |
+| `--shell-active` | `216 12% 92%` (#E8EAED) | `0 0% 19%` | Selected row, icon-button hover |
+| `--shell-strip` | `216 12% 92%` (#E8EAED) | `0 0% 16%` | Tab strip (one step darker, so the active tab joins the page) |
+| `--shell-raised` | `0 0% 100%` | `0 0% 15%` | Popovers |
+| `--shell-foreground` | `206 6% 25%` (#3C4043) | `0 0% 76%` | Resting text and icons |
+| `--shell-label` | `213 5% 39%` (#5F6368) | `0 0% 60%` | Section labels, hints. At least 4.6:1 on every shell surface |
+| `--shell-shadow` | soft | deeper | Popover shadow (`shadow-shell`) |
+
+Mapped in `@theme` as `--color-shell…`, so `bg-shell`, `bg-shell-tile`, `hover:bg-shell-hover`, `text-shell-label` work. Tints such as "foreground at 9% over shell" are written with `color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--shell)))`. The shared shell classes (`.shell-row`, `.shell-ib`, `.shell-solid`, `.shell-chip`, …) are listed in `components.md` under "Shell styling".
+
 ### Chart Colors
 
 | Token | Light HSL | Dark HSL |
@@ -102,8 +120,9 @@
 |-------|-------|
 | `--shadow-soft` | `0 4px 20px -2px rgba(0,0,0,0.05), 0 2px 10px -2px rgba(0,0,0,0.03)` |
 | `--shadow-card` | `0 10px 30px -5px rgba(0,0,0,0.04), 0 4px 12px -2px rgba(0,0,0,0.03)` |
+| `--shadow-shell` | `var(--shell-shadow)`: shell popovers |
 
-Usage: `shadow-soft`, `shadow-card`
+Usage: `shadow-soft`, `shadow-card`, `shadow-shell`
 
 ---
 
@@ -155,7 +174,7 @@ Font stack: `"Ubuntu Sans", sans-serif`
 | Projects | `bg-gradient-to-br from-rose-500 to-rose-700` |
 | Office Docs | `bg-gradient-to-br from-sky-500 to-sky-700` |
 
-These gradients are stored on each `Module` object in `core/models/module.model.ts` and accessed via `ModuleRegistryService.getModuleGradient(moduleId)`.
+These gradients are stored on each `Module` object (`gradient` in `core/models/module.model.ts`). The shell (sidebar, top bar, tabs, module changer, app launcher) does **not** use them: it is grey only, with the open module solid black (white in dark theme).
 
 ---
 

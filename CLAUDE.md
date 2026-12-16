@@ -38,7 +38,9 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 | **Merchandising** | `/merchandising` | None | Demo shell; pages mirror HCM. Buyer Orders, Costing, T&A and BOM are not built |
 | **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock. The real API is Calcifer `/api/v1/mail` (`backend/v1/Features/MailConsole`), which sends through `msdb.dbo.sp_send_dbmail` | Clients, Templates, Delivery (Database Mail profiles), API Console (Connect → Verify → Communicate → Close; mail with attachments). Limited to `mailConsole.allowedRoles`. Also in Quick Access |
 
-**Standalone routes** (not sidebar modules): `/todo` opens the Task Manager, and `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`.
+**Standalone routes** (not sidebar modules): `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`. `/todo` redirects to `/projects/task-manager`. Quick Access shortcuts without a page (`underDevelopment` in `quick-actions.mock.ts`) get placeholder routes.
+
+**Tabs**: a tab's id is its route path (`core/services/tab-identity.ts`), so a page is open in one tab at most. Only `TabService` maps the URL to the active tab, and only `MainLayoutComponent.handleAddTab` opens tabs from the sidebar and header.
 
 **Core shell**: layout, persistent tabs, theming, JWT auth, module registry, page header, responsive service and HTTP layer are all implemented. The **Ask AI** header panel uses `ai-chat.service.ts` against the separate RabbitIC backend (`aiApiUrl`).
 
@@ -191,7 +193,7 @@ Rules for this slice:
 
 ### Header Stacking Context (common gotcha)
 
-`<header>` is `relative z-50` — a stacking context. A `position:fixed` child with a high z-index inside the header still paints **below** the sidebar (root-level `z-60`). Safe patterns for full-screen panels:
+`<header>` is `relative z-50` — a stacking context. A `position:fixed` child with a high z-index inside the header still paints **below** the sidebar drawer (`z-70`, below 1024px). The desktop sidebar has no z-index. Safe patterns for full-screen panels:
 1. **Self-portal**: `document.body.appendChild(hostEl)` in `ngAfterViewInit`, `remove()` in `ngOnDestroy`. Add `(click)="$event.stopPropagation()"` on the drawer root. See `MessagesPanelComponent` for reference.
 2. **Lift to `MainLayoutComponent`**: render the panel as a sibling of `<app-sidebar>`.
 

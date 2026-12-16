@@ -14,12 +14,11 @@ import {
 import { ModuleId, Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { buildTabListSections, buildTabSegments } from './tab-groups';
+import { HOME_TAB_ID } from '../../../core/services/tab-identity';
 
 type StripItem =
   | { kind: 'label'; moduleId: ModuleId; label: string; count: number; folded: boolean; current: boolean }
   | { kind: 'tab'; tab: Tab };
-
-const HOME_ID = 'tab-home';
 
 @Component({
   selector: 'app-tab-bar',
@@ -605,7 +604,7 @@ export class TabBarComponent {
 
   // ── Tab helpers ──────────────────────────────────
   getTabIcon(tab: Tab): LucideIconData {
-    if (tab.title === 'Home' || tab.id === HOME_ID) return this.HomeIcon;
+    if (tab.id === HOME_TAB_ID) return this.HomeIcon;
     if (tab.icon) return tab.icon;
     if (tab.moduleId) {
       const mod = this.registry.getModuleById(tab.moduleId);
@@ -620,7 +619,7 @@ export class TabBarComponent {
 
   /** Home is pinned — it has no close button and cannot be middle-click closed. */
   isClosable(tab: Tab): boolean {
-    return tab.id !== HOME_ID && tab.title !== 'Home';
+    return tab.id !== HOME_TAB_ID;
   }
 
   onTabHover(tab: Tab, event: MouseEvent): void {

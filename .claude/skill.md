@@ -368,7 +368,7 @@ interface ApiResponse<T> {
 - All action buttons share `getActionButtonClass(isActive)` — compact 28×28 pill with hardware-accelerated `hover:scale-105 active:scale-95` micro-interaction.
 
 ### Stacking-Context Rule (READ BEFORE ADDING HEADER PANELS)
-`<header>` is `relative z-50` — a **stacking context** that traps every descendant. A `position:fixed` child with `z-[999]` inside the header still paints **below** the sidebar (root-level `z-60`). Two safe options when adding a full-screen panel:
+`<header>` is `relative z-50` — a **stacking context** that traps every descendant. A `position:fixed` child with `z-[999]` inside the header still paints **below** the sidebar drawer (`z-70`, below 1024px; the desktop sidebar has no z-index). Two safe options when adding a full-screen panel:
 1. **Self-portal in `ngAfterViewInit`**: `document.body.appendChild(this.hostEl.nativeElement)` (and `remove()` in `ngOnDestroy`). Add `(click)="$event.stopPropagation()"` on the drawer root so the header's `document:click` close-all handler doesn't dismiss the panel on internal clicks. Pattern reference: `MessagesPanelComponent`.
 2. **Lift the panel to `MainLayoutComponent`**: render it as a sibling of `<app-sidebar>` and plumb open-state via inputs/outputs.
 

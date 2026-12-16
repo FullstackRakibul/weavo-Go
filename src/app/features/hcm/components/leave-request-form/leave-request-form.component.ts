@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <form class="space-y-4 p-6 border rounded-lg bg-white shadow-sm">
+    <form class="space-y-4 p-6 border rounded-lg bg-card shadow-sm">
       <h3 class="font-bold text-gray-800">Apply for Leave</h3>
       <div>
         <label class="block text-sm font-medium text-gray-700">Leave Type</label>

@@ -14,20 +14,19 @@ import {
   ChangeDetectionStrategy,
   inject,
   computed,
-  OnInit,
-  OnDestroy,
   signal,
   HostListener,
   ViewChild,
   ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router, NavigationEnd } from '@angular/router';
-import { filter, Subscription } from 'rxjs';
+import { RouterModule } from '@angular/router';
 import { LucideAngularModule, Home, ChevronRight, HouseIcon, MoreHorizontal } from 'lucide-angular';
 import { Tab } from '../../../core/models/module.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
 import { TabService } from '../../../core/services/tab.service';
+import { HOME_TAB_ID } from '../../../core/services/tab-identity';
+import { UNDER_DEVELOPMENT_PATHS } from '../sidebar/sidebar.constants';
 import { PageHeaderService } from '../../../core/services/page-header.service';
 
 @Component({
@@ -39,12 +38,12 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
     @if (activeTab()) {
       <div class="flex-1 min-h-0 overflow-y-auto bg-background pb-6 md:pb-0">
         <div class="w-full flex flex-row gap-4 justify-between px-1 border-b border-border">
-          <div class="w-5/6 shrink-0 ">
+          <div class="flex-1 min-w-0">
             <!-- Page Header Section -->
             <div class="px-2 py-1 bg-background/95 shrink-0 ">
               <div class="flex items-center justify-between">
-                <div class="flex items-center  gap-4">
-                  <h1 class="text-base md:text-lg font-semibold tracking-tight text-foreground">
+                <div class="flex items-center gap-4 min-w-0">
+                  <h1 class="text-base md:text-lg font-semibold tracking-tight text-foreground truncate">
                     {{ activeTab()?.title }}
                   </h1>
 
@@ -232,12 +231,10 @@ import { PageHeaderService } from '../../../core/services/page-header.service';
     `,
   ],
 })
-export class TabContentComponent implements OnInit, OnDestroy {
+export class TabContentComponent {
   private readonly registry = inject(ModuleRegistryService);
   readonly tabService = inject(TabService);
   readonly pageHeader = inject(PageHeaderService);
-  readonly router = inject(Router);
-  private routeSubscription?: Subscription;
 
   @ViewChild('mobileMenuContainer') mobileMenuContainer?: ElementRef;
 
@@ -252,9 +249,12 @@ export class TabContentComponent implements OnInit, OnDestroy {
   readonly isRoutedTab = computed(() => {
     const tab = this.activeTab();
     if (!tab) return false;
-    if (tab.id === 'tab-home') return true;
-    // Use the registry to check if the module has been implemented
-    return tab.moduleId ? this.registry.isModuleImplemented(tab.moduleId) : false;
+    if (tab.id === HOME_TAB_ID) return true;
+    // Module pages: is the module built? Pages outside modules (FTP Clients):
+    // built unless they are a Quick Access shortcut without a page yet.
+    return tab.moduleId
+      ? this.registry.isModuleImplemented(tab.moduleId)
+      : !UNDER_DEVELOPMENT_PATHS.has(tab.id);
   });
 
   readonly moduleName = computed(() => {
@@ -268,19 +268,6 @@ export class TabContentComponent implements OnInit, OnDestroy {
     if (!tab?.moduleId) return null;
     return this.registry.getModuleById(tab.moduleId)?.icon ?? null;
   });
-
-  ngOnInit() {
-    // Sync URL changes to tab activation
-    this.routeSubscription = this.router.events
-      .pipe(filter((event) => event instanceof NavigationEnd))
-      .subscribe((event: NavigationEnd) => {
-        this.syncActiveTabFromUrl(event.urlAfterRedirects);
-      });
-  }
-
-  ngOnDestroy() {
-    this.routeSubscription?.unsubscribe();
-  }
 
   toggleMobileMenu(): void {
     this.isMobileMenuOpen.set(!this.isMobileMenuOpen());
@@ -302,18 +289,6 @@ export class TabContentComponent implements OnInit, OnDestroy {
     const container = this.mobileMenuContainer?.nativeElement;
     if (container && !container.contains(target)) {
       this.closeMobileMenu();
-    }
-  }
-
-  private syncActiveTabFromUrl(url: string): void {
-    // Find which tab matches the current URL
-    const matchingTab = this.tabService.tabs().find((tab) => {
-      if (!tab.path) return false;
-      return url.includes(tab.path);
-    });
-
-    if (matchingTab && matchingTab.id !== this.tabService.activeTabId()) {
-      this.tabService.setActiveTab(matchingTab.id);
     }
   }
 

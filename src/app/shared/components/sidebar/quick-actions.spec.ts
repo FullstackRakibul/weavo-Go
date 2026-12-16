@@ -1,6 +1,6 @@
 import { Calendar } from 'lucide-angular';
 import { NavItem } from '../../../core/models/module.model';
-import { availableQuickActions, moveItem } from './quick-actions';
+import { availableQuickActions, moveItem, restoreQuickActions } from './quick-actions';
 
 const item = (id: string): NavItem => ({ id, label: id, icon: Calendar });
 
@@ -34,5 +34,33 @@ describe('moveItem', () => {
     expect(moveItem(list, -1, 0)).toBe(list);
     expect(moveItem(list, 0, 2)).toBe(list);
     expect(moveItem(list, Number.NaN, 0)).toBe(list);
+  });
+});
+
+describe('restoreQuickActions', () => {
+  const catalog = [{ id: 'hcm/attendance' }, { id: 'approvals' }, { id: 'todo' }, { id: 'help' }];
+  const defaults = catalog.slice(0, 3);
+  const fixed = ['hcm/attendance', 'approvals'];
+  const ids = (items: { id: string }[]) => items.map((i) => i.id);
+
+  it('keeps the saved order', () => {
+    expect(ids(restoreQuickActions(['approvals', 'help', 'hcm/attendance'], catalog, defaults, fixed)))
+      .toEqual(['approvals', 'help', 'hcm/attendance']);
+  });
+
+  it('drops unknown and duplicate ids', () => {
+    expect(ids(restoreQuickActions(['todo', 'gone', 'todo', 'approvals', 'hcm/attendance'], catalog, defaults, fixed)))
+      .toEqual(['todo', 'approvals', 'hcm/attendance']);
+  });
+
+  it('puts missing fixed shortcuts back at the front', () => {
+    expect(ids(restoreQuickActions(['help'], catalog, defaults, fixed)))
+      .toEqual(['hcm/attendance', 'approvals', 'help']);
+  });
+
+  it('falls back to the defaults for missing or invalid data', () => {
+    for (const bad of [null, undefined, 'todo', { a: 1 }, [1, 2]]) {
+      expect(ids(restoreQuickActions(bad, catalog, defaults, fixed))).toEqual(ids(defaults));
+    }
   });
 });

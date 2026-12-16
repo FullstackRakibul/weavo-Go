@@ -16,7 +16,7 @@ import { Module } from '../sidebar/sidebar.types';
   template: `
     <button 
       (click)="onSelect.emit(module.id)"
-      class="group relative flex items-start gap-4 rounded-2xl border border-border-subtle bg-white p-5 text-left transition-all duration-300 hover:border-primary/30 hover:shadow-card hover:-translate-y-1 active:translate-y-0 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 w-full overflow-hidden"
+      class="group relative flex items-start gap-4 rounded-2xl border border-border-subtle bg-card p-5 text-left transition-all duration-300 hover:border-primary/30 hover:shadow-card hover:-translate-y-1 active:translate-y-0 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 w-full overflow-hidden"
       [attr.aria-label]="'Launch ' + module.label + ' module'">
       
       <!-- Background Pattern -->

@@ -7,19 +7,20 @@ import {
   LucideAngularModule, Search, Command, X, ArrowRight,
   LayoutGrid, FileText, ChevronRight, Sparkles
 } from 'lucide-angular';
-import { Module, Tab } from './types';
-import { ModuleId } from '../sidebar/sidebar.types';
+import { Module } from './types';
+import { ModuleId, Tab } from '../sidebar/sidebar.types';
 
+/** Pages the search can open. The id is the route path, as for every tab. */
 const SEARCHABLE_PAGES: Tab[] = [
-  { id: 'tab-dashboard', title: 'Dashboard', description: 'Attendance & Leave Overview', breadcrumbs: ['HCM', 'Dashboard'], moduleId: 'hcm' },
-  { id: 'tab-employee-db', title: 'Employee Database', description: 'Manage Employee Records', breadcrumbs: ['HCM', 'Employees'], moduleId: 'hcm' },
-  { id: 'tab-approvals', title: 'Approvals', description: 'Pending Request Approvals', breadcrumbs: ['HCM', 'Approvals'], moduleId: 'hcm' },
-  { id: 'tab-task-manager', title: 'Task Manager', description: 'Track & Manage Tasks', breadcrumbs: ['Project', 'Tasks'], moduleId: 'production' },
-  { id: 'tab-performance', title: 'Performance', description: 'Employee Performance Metrics', breadcrumbs: ['HCM', 'Performance'], moduleId: 'hcm' },
-  { id: 'tab-roles', title: 'Roles & Permissions', description: 'Manage User Roles', breadcrumbs: ['Admin', 'Roles'], moduleId: 'administration' },
-  { id: 'tab-users', title: 'Users', description: 'System User Management', breadcrumbs: ['Admin', 'Users'], moduleId: 'administration' },
-  { id: 'tab-audit-logs', title: 'Audit Logs', description: 'System Activity Logs', breadcrumbs: ['Admin', 'Security', 'Logs'], moduleId: 'administration' },
-  { id: 'tab-active-sessions', title: 'Active Sessions', description: 'Manage Active User Sessions', breadcrumbs: ['Admin', 'Security', 'Sessions'], moduleId: 'administration' },
+  { id: '/hcm/attendance', path: '/hcm/attendance', title: 'Dashboard', description: 'Attendance & Leave Overview', breadcrumbs: ['HCM', 'Dashboard'], moduleId: 'hcm' },
+  { id: '/hcm/employees', path: '/hcm/employees', title: 'Employee Database', description: 'Manage Employee Records', breadcrumbs: ['HCM', 'Employees'], moduleId: 'hcm' },
+  { id: '/approvals', path: '/approvals', title: 'Approvals', description: 'Pending Request Approvals', breadcrumbs: ['Quick Actions', 'Approvals'], moduleId: null },
+  { id: '/projects/task-manager', path: '/projects/task-manager', title: 'Task Manager', description: 'Track & Manage Tasks', breadcrumbs: ['Project', 'Tasks'], moduleId: 'projects' },
+  { id: '/hcm/performance', path: '/hcm/performance', title: 'Performance', description: 'Employee Performance Metrics', breadcrumbs: ['HCM', 'Performance'], moduleId: 'hcm' },
+  { id: '/administration/role-perms', path: '/administration/role-perms', title: 'Roles & Permissions', description: 'Manage User Roles', breadcrumbs: ['Admin', 'Roles'], moduleId: 'administration' },
+  { id: '/administration/user-mgmt', path: '/administration/user-mgmt', title: 'Users', description: 'System User Management', breadcrumbs: ['Admin', 'Users'], moduleId: 'administration' },
+  { id: '/administration/audit-logs', path: '/administration/audit-logs', title: 'Audit Logs', description: 'System Activity Logs', breadcrumbs: ['Admin', 'Security', 'Logs'], moduleId: 'administration' },
+  { id: '/administration/sessions', path: '/administration/sessions', title: 'Active Sessions', description: 'Manage Active User Sessions', breadcrumbs: ['Admin', 'Security', 'Sessions'], moduleId: 'administration' },
 ];
 
 @Component({

@@ -23,7 +23,9 @@
           title="Close sidebar"
           (click)="onClose.emit()"
         >
-          <lucide-icon class="flex -scale-x-100" [img]="CollapseIcon" [size]="16" [strokeWidth]="1.75" />
+          <span class="flex -scale-x-100" aria-hidden="true">
+            <lucide-icon [img]="CollapseIcon" [size]="16" [strokeWidth]="1.75" />
+          </span>
         </button>
       </div>
 
@@ -72,6 +74,7 @@
           <app-nav-item
             [item]="item"
             [level]="0"
+            [moduleId]="activeModule()"
             (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)"
           />
         }

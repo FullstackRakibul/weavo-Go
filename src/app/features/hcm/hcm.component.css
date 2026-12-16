@@ -1,4 +1,4 @@
 .hcm-container {
   min-height: calc(100vh - 120px);
-  background-color: var(--bg-primary, #f8f9fa);
+  background-color: hsl(var(--background));
 }

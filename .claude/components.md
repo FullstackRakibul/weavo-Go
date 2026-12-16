@@ -10,15 +10,38 @@
 **Path**: `src/app/layouts/main-layout/main-layout.ts`
 **Selector**: `app-main-layout`
 
-The root layout shell. Orchestrates sidebar, header, tab bar, content area, and footer.
+The root layout shell: sidebar, top bar, tab strip and routed content.
 
-**Injected Services**: TabService, ThemeService, ModuleRegistryService, AuthService, ResponsiveService
+| Width | Sidebar | Tab strip |
+|-------|---------|-----------|
+| ≥ 1024px | In the flow, `256px`; closes to width 0 (260ms) and becomes `inert` | Top, below the header |
+| 768–1023px | Drawer `min(304px, 86vw)` over a dimmed backdrop; backdrop click, Esc or choosing a page closes it | Top |
+| < 768px | Drawer | Bottom, in the normal flow (not `fixed`) |
 
 **Key Signals**:
-- `sidebarCollapsed: signal(false)` — sidebar visibility
-- `sidebarPinned: signal(false)` — sidebar pin state
-- `isMobile: computed` — from ResponsiveService
-- `effectiveTheme: computed` — from ThemeService
+- `sidebarCollapsed` — sidebar closed. `toggleSidebar()` works pinned or not, and moves focus to the button that reverses it (`HeaderComponent.focusMenuButton()` / `SidebarComponent.focusCollapseButton()`)
+- `sidebarPinned` — set from the profile panel's Pin Sidebar row; a pinned sidebar reopens when leaving the drawer layout
+- `isMobile` (<1024px, drawer) and `isPhone` (<768px, bottom tab strip) — from ResponsiveService
+- The tab strip's `newTab` output calls `header().openSearch()`
+
+---
+
+## Shell styling (sidebar, top bar, tabs, module changer, app launcher)
+
+Black, white and neutral grey only; no borders; surfaces are told apart by shade. The open module is the only **solid** element (`.shell-solid`: `bg-foreground text-background`); every other module icon is a **grey chip** (`.shell-chip`). Shared classes live in `src/styles.css` (`@layer components`):
+
+| Class | Use |
+|-------|-----|
+| `.shell-scope` | Put on a shell part's root: gives every control a visible 2px focus ring |
+| `.shell-row` | The one row shape: 28px, 13px text. `aria-current="page"` or `.is-selected` = filled row |
+| `.shell-field` | Search / filter field with the row's shape |
+| `.shell-label` | 24px uppercase section label, no divider |
+| `.shell-ib` | 30×30 icon button; hover and `aria-expanded="true"` fill it |
+| `.shell-badge` | Solid 14px count badge on an icon button (put the count in the button's `aria-label`) |
+| `.shell-pop` | Popover surface (`--shell-raised`, 12px corners, one soft shadow) |
+| `.shell-in` | 170ms fade + 6px move for popovers (respects reduced motion) |
+
+Below 1024px, rows, fields and icon buttons grow to 44px. Icons: lucide, 16px (14px in tiles and tabs), `strokeWidth` 1.75.
 
 ---
 
@@ -28,50 +51,48 @@ The root layout shell. Orchestrates sidebar, header, tab bar, content area, and 
 **Path**: `src/app/shared/components/header/header.ts`
 **Selector**: `app-header`
 
-Dense `h-9` header with multiple slide-out panels. Uses `ModuleRegistryService` for module data.
+44px top bar (52px below 1024px) on `bg-shell`. Uses `ModuleRegistryService` for the open module.
 
 **Inputs**:
 | Input | Type | Description |
 |-------|------|-------------|
-| `sidebarCollapsed` | `boolean` | Current sidebar state |
-| `sidebarPinned` | `boolean` | Whether sidebar is pinned |
+| `sidebarCollapsed` | `boolean` | Shows the menu button when the sidebar is closed |
+| `sidebarPinned` | `boolean` | Passed to the profile panel |
 | `issues` | `IssueTopic[]` | Issue topics for messaging |
+| `isMobile` | `boolean` | Below 1024px |
 | `quickAccessStyle` | `'grid' \| 'list'` | Quick access display style |
 | `menuBehavior` | `'collapsible' \| 'always-open'` | Menu behavior |
 | `showRecentlyVisited` | `boolean` | Show recent pages |
 
-**Outputs**: `toggleSidebar`, `moduleChange`, `addTab`, `logout`, `themeChange`
+**Outputs**: `toggleSidebar`, `moduleChange`, `addTab`, `logout`, `themeChange`, `onPinChange`, `quickAccessStyleChange`, `menuBehaviorChange`, `showRecentlyVisitedChange`
 
-#### Responsive Layout (three-zone)
+**Public methods**: `openSearch()`, `focusMenuButton()`
+
+#### Layout
 ```
-┌─────────────┬─────────────────────────────┬──────────────────────────────┐
-│  Brand      │  Search bar (md+ only,      │  Actions row (all viewports) │
-│  (+ mobile  │  expands to max-w-xl /      │  search-icon (md:hidden) +   │
-│  hamburger) │  lg:max-w-2xl)              │  AI + Help + Msg + Bell +    │
-│             │                             │  Launcher + Divider + Avatar │
-└─────────────┴─────────────────────────────┴──────────────────────────────┘
+[menu*] [■ Module • description…]              [Search  Ctrl K] ✦ 📖 💬 🔔 ⋮⋮ [avatar]
+* only while the sidebar is closed. No logo in the top bar.
 ```
-
-- **Brand zone**: `HeaderBrandComponent` already contains the mobile hamburger toggle (`md:hidden`). Desktop shows logo-with-hover-text-effect.
-- **Center zone**: `<app-global-search variant="bar">` is rendered only on `md+`. Hidden via `hidden md:flex` on the wrapper (which also hides its modal on mobile — that's why we need…).
-- **Actions zone**: a second `<app-global-search variant="icon">` instance sits inline with the rest on `md:hidden`. Two instances coexist; only one is visible per viewport so only one modal can ever be open at a time.
-
-All action buttons share a unified compact class via `getActionButtonClass(isActive)` (`w-7 h-7`, rounded-full, `hover:scale-105 active:scale-95`). Ask AI keeps a bespoke `getAIButtonClass()` for the gradient ring.
+- Left: solid 24×24 module square, module name, dot, description. No module → "Home".
+- Right, in order: search, Ask AI, Help, Resolution Board, Notifications, All modules, avatar (28px, 8px corners).
+- Below 768px: Help and All modules are hidden. Help moves to a "Help and resources" row in the profile panel (`helpOpen` output); the sidebar's module changer replaces All modules. Help's button is hidden, not its wrapper, so its panel can still open.
+- One `<app-global-search>` instance: field-like trigger ≥768px, icon button below.
 
 #### Sub-components:
 | Component | Purpose |
 |-----------|---------|
-| `HeaderBrandComponent` | Logo + brand + mobile-only sidebar toggle (`onToggle` emitter) |
-| `GlobalSearchComponent` | ⌘K command palette. Public `openSearch()` method. Bar trigger fills its parent container; icon trigger is 28×28 |
+| `GlobalSearchComponent` | Ctrl/⌘K command palette. Public `openSearch()`. ↑↓ moves the highlight (first result starts highlighted), ↵ opens it, Esc closes; focus returns to the element focused before |
 | `AskAIPanelComponent` | AI assistant chat, live through `AiChatService` (RabbitIC backend) |
 | `NotificationsPanelComponent` | Notification center with categories |
-| `MessagesPanelComponent` | Issue-based messaging — **self-portals its host to `document.body` on `ngAfterViewInit`** so the fixed drawer escapes the header's `z-50` stacking context (otherwise sidebar `z-60` clips it). Drawer root uses `(click)="$event.stopPropagation()"` to prevent the header's `document:click` close-all handler from dismissing on internal clicks. |
-| `ProfilePanelComponent` | User profile, roles, preferences, logout |
-| `ModuleLauncherComponent` | Grid launcher for all 15 modules |
+| `MessagesPanelComponent` | Issue-based messaging — **self-portals its host to `document.body` on `ngAfterViewInit`**. Drawer root uses `(click)="$event.stopPropagation()"` to prevent the header's `document:click` close-all handler from dismissing on internal clicks. |
+| `ProfilePanelComponent` | User profile, roles, preferences, logout. Quick Access grid/list choice |
+| `ModuleLauncherComponent` | "All modules" apps menu |
 | `HelpResourcesPanelComponent` | Help and documentation links |
 
+`header.html` and `HeaderBrandComponent` are not used by the live header (`header.ts` has an inline template).
+
 #### Stacking-context note
-The `<header class="relative z-50">` creates a stacking context that traps any fixed-positioned descendant — `z-[999]` inside won't beat sidebar `z-60` outside. Any new full-screen panel added to the header **must** self-portal to body (see `MessagesPanelComponent`) or be lifted to `MainLayoutComponent`.
+The `<header>` is `relative z-50` — a stacking context. The desktop sidebar wrapper no longer has a z-index (it only needed one for the old floating toggle buttons), so header overlays now paint above it. The drawer below 1024px is `z-70` with its backdrop at `z-65`, so anything `position: fixed` inside the header still paints **below an open drawer**. A new full-screen panel should still self-portal to body (see `MessagesPanelComponent`) or be lifted to `MainLayoutComponent`; never raise z-index inside the header.
 
 ---
 
@@ -81,25 +102,26 @@ The `<header class="relative z-50">` creates a stacking context that traps any f
 **Path**: `src/app/shared/components/sidebar/sidebar.ts`
 **Selector**: `app-sidebar`
 
-Module selector + navigation tree + quick action grid. Uses `ModuleRegistryService` for module list and navigation data.
+256px on `bg-shell`, no border. Order is fixed: brand (logo mask + collapse button), Quick Access, module changer, filter + module pages (scrolls), footer.
 
-**Inputs**:
-| Input | Type | Description |
-|-------|------|-------------|
-| `activeModule` | `ModuleId \| null` | Currently active module |
-| `collapsed` | `boolean` | Collapsed state |
-| `pinned` | `boolean` | Pinned state |
-| `isMobile` | `boolean` | Mobile mode |
-| `quickAccessStyle` | `'grid' \| 'list'` | Quick access style |
+**Inputs** (signal inputs): `activeModule: ModuleId | null`, `collapsed`, `pinned` (kept; open/close works the same pinned or not), `isMobile` (drawer layout)
 
-**Outputs**: `onModuleChange`, `onAddTab`, `onPinChange`, `onClose`
+**Outputs**: `onModuleChange`, `onAddTab`, `onPinChange` (kept; pinning lives in the profile panel), `onClose`
 
-### Sub-components:
-| Component | Purpose |
-|-----------|---------|
-| `NavItemComponent` | Recursive nav tree item with expand/collapse |
-| `ScrollAreaComponent` | Custom scrollable container |
-| `QuickAccessComponent` | Quick action grid (customizable) |
+**Public methods**: `focusCollapseButton()`
+
+The logo is `public/assets/logo/WeavoGo-full.png` used as a CSS `mask` filled with `currentColor`, so it follows the theme.
+
+### Sub-components and logic:
+| File | Purpose |
+|------|---------|
+| `quick-access/quick-access.component.ts` | Wrapping tiles, as wide as their names (never cut). Grey only; current page = darker tile + solid chip. Edit mode: × to remove (not on fixed ids), drag to reorder with a drop bar, and the available shortcuts below as `+` tiles |
+| `sidebar/quick-actions.ts` | Pure: `availableQuickActions()` (defaults included, so a removed default can be added back) and `moveItem()` |
+| `sidebar/module-picker.component.ts` | Module changer. Collapsed: one button (solid square, name, "N open"). Open: one panel inside the sidebar — header, sticky "Find a module" field, "Switch back to" (modules with open tabs, two-line rows), "All modules" / "Results". Always open while no module is chosen. ↑↓/Enter/Esc, `aria-activedescendant` |
+| `sidebar/module-search.ts` | Pure: `buildModuleSections()` (current module left out unless searching; name matches before description matches) and `highlightMatch()` |
+| `sidebar/nav-item.component.ts` | Group label, then `.shell-row` rows; nested levels indent 16px |
+
+`QuickAccessStateService` holds only the layout (`grid` / `list`) and edit mode. There is no paging: every item is visible.
 
 ---
 
@@ -109,19 +131,20 @@ Module selector + navigation tree + quick action grid. Uses `ModuleRegistryServi
 **Path**: `src/app/shared/components/tab-bar/tab-bar.component.ts`
 **Selector**: `app-tab-bar`
 
-Chrome-like tab bar with overflow dropdown. Uses `ModuleRegistryService` for icon lookups.
+Chrome-style strip, 38px on `bg-shell-strip`: tab list button ("21 ⌄"), tabs, `+`.
 
-**Inputs**:
-| Input | Type | Description |
-|-------|------|-------------|
-| `tabs` | `Tab[]` | Current tab array |
-| `activeTabId` | `string` | Currently active tab ID |
-| `effectiveTheme` | `string` | Current theme (light/dark) |
-| `isFooter` | `boolean` | Whether rendered as footer bar |
-| `transparent` | `boolean` | Transparent background |
-| `showHomeFixed` | `boolean` | Pin Home tab to left |
+- Every tab is 176px (`flex: 0 0 176px`); Home is a 40px pinned icon tab with no ×. The active tab joins the page (`bg-background`, 10px top corners, curved feet).
+- Tabs of one module stand together behind a group label (solid for the open module). Clicking the label folds the group to "HCM 4"; the active tab stays visible, and opening a page in a folded group unfolds it.
+- The strip scrolls (mouse wheel scrolls sideways) with fades at the edges; the active tab is always scrolled into view.
+- Tab list popover: search tabs and module names, loose tabs first then one section per module, × keeps the list open, "Close N tabs?" confirm.
+- Keyboard: `role="tablist"`/`role="tab"`, only the active tab is in the Tab order, ←/→ move between tabs and group labels, Delete closes. Middle-click closes.
+- Phone (`isFooter`): 52px bar, 140×40 tabs without feet, the list opens upwards.
 
-**Outputs**: `tabChange`, `tabClose`, `closeAllTabs`
+**Inputs**: `tabs`, `activeTabId`, `effectiveTheme`, `isFooter`, `transparent`, `showHomeFixed`, `idPrefix`
+
+**Outputs**: `tabChange`, `tabClose`, `closeAllTabs`, `newTab` (the `+` button)
+
+Logic: `tab-bar/tab-groups.ts` (pure: `buildTabSegments()`, `buildTabListSections()`). `TabService.openTab()` inserts a new tab after the last tab of the same module (`core/services/tab-order.ts`), so closing a tab moves to a neighbour in the same group.
 
 ### `TabContentComponent`
 **Path**: `src/app/shared/components/tab-bar/tab-content.component.ts`
@@ -142,7 +165,7 @@ Renders:
 **Path**: `src/app/shared/components/header/module-launcher.component.ts`
 **Selector**: `app-module-launcher`
 
-Grid overlay showing all modules. Reads `enabledModules` signal from `ModuleRegistryService` — module icons live on the `Module` object (no hardcoded icon map).
+"All modules" apps menu: 332px popover, three-column grid of 40×40 grey chips (the open module solid), a badge with the number of open tabs, and the four admin shortcuts as plain rows. Reads `enabledModules` from `ModuleRegistryService` and open tabs from `TabService`.
 
 **Inputs**: `isOpen`, `activeModule`, `isAdmin`
 **Outputs**: `onClose`, `onModuleChange`
@@ -202,15 +225,11 @@ Module grid card for the module launcher.
 
 ### `QuickAccessComponent`
 **Path**: `src/app/shared/components/quick-access/`
-Customizable quick action grid/list panel.
+Sidebar Quick Access tiles (grid or list). See Sidebar Components.
 
 ### `SystemStatusModalComponent`
 **Path**: `src/app/shared/components/system-status-modal/`
 System health and status display.
-
-### `FooterComponent`
-**Path**: `src/app/shared/components/footer/footer`
-**Inputs**: `isMobile: boolean`, `sidebarCollapsed: boolean`
 
 ---
 

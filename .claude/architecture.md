@@ -55,7 +55,7 @@ ModuleRegistryService (root singleton) — CENTRAL SSoT
 ├── Data: MODULES (module.model.ts) + moduleNavigation (module.models.NavigationItem.ts)
 ├── Syncs: Router URL → activeModuleId signal
 ├── Provides: modules, activeModule, activeNav, enabledModules, searchablePages
-├── Methods: setActiveModule, getModuleById, getModuleGradient, isModuleImplemented
+├── Methods: setActiveModule, getModuleById, isModuleImplemented
 └── Consumers: Sidebar, Header, TabBar, TabContent, ModuleLauncher, GlobalSearch
 
 TabService

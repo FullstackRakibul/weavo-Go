@@ -15,7 +15,9 @@ import { MainLayoutComponent } from './layouts/main-layout/main-layout';
 import { LoginComponent } from './pages/login/login.component';
 import { AuthGuard } from './core/auth/guards/auth.guard';
 import { loggedInGuard } from './core/auth/guards/logged-in.guard';
-import { MODULES } from './shared/components/sidebar/sidebar.constants';
+import {
+  MODULES, DEFAULT_QUICK_ACTIONS, ALL_AVAILABLE_ACTIONS,
+} from './shared/components/sidebar/sidebar.constants';
 
 // ── Static Import Map ───────────────────────────────────────────
 // Mirrors the map inside ModuleRegistryService, kept here because
@@ -88,6 +90,20 @@ const featureRoutes: Routes = MODULES.map(mod => ({
   data: { moduleId: mod.id }
 }));
 
+// ── Quick Access shortcuts without a page yet ───────────────────
+// They open the "Under Development" placeholder instead of falling
+// through to ':moduleId' (Module Not Found).
+const quickActionPlaceholderRoutes: Routes = [...DEFAULT_QUICK_ACTIONS, ...ALL_AVAILABLE_ACTIONS]
+  .filter(action => action.underDevelopment)
+  .map(action => ({
+    path: action.path.replace(/^\/+/, ''),
+    loadComponent: () =>
+      import('./pages/module-placeholder/module-placeholder.component').then(
+        c => c.ModulePlaceholderComponent
+      ),
+    data: { moduleId: action.id, title: action.label },
+  }));
+
 export const routes: Routes = [
   {
     path: 'login',
@@ -107,16 +123,8 @@ export const routes: Routes = [
       },
       // Feature routes generated from the module registry
       ...featureRoutes,
-      // Quick action "Task Manager" (sidebar quick actions open /todo,
-      // moduleId-less tabs) → same page as /projects/task-manager
-      {
-        path: 'todo',
-        loadComponent: () =>
-          import('./features/projects/pages/task-manager/task-manager.component').then(
-            m => m.TaskManagerComponent
-          ),
-        data: { title: 'Task Manager' },
-      },
+      // Old Task Manager address; the page lives in the Projects module.
+      { path: 'todo', pathMatch: 'full', redirectTo: 'projects/task-manager' },
       // Quick Access "FTP Clients" — file server browser/uploader (not a sidebar module)
       {
         path: 'ftp-clients',
@@ -130,6 +138,7 @@ export const routes: Routes = [
       // tabs persisted under /mail-console working.
       { path: 'mail-console', pathMatch: 'full', redirectTo: 'mail_console' },
       { path: 'mail-console/:page', redirectTo: 'mail_console/:page' },
+      ...quickActionPlaceholderRoutes,
       // Catch unknown module paths
       {
         path: ':moduleId',

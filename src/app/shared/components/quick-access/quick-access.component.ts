@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { LucideAngularModule, Check, Pencil, Plus, X } from 'lucide-angular';
-import { NavItem } from '../sidebar/sidebar.types';
+import { QuickAction } from '../../../core/models/quick-action.model';
+import { normalizePath } from '../../../core/services/tab-identity';
 
 export interface QuickActionDragEvent {
   event: DragEvent;
@@ -34,7 +35,7 @@ export interface QuickActionDragEvent {
 
     <div class="qa-tiles" [class.qa-list]="quickAccessStyle() === 'list'" role="list" aria-labelledby="qa-label">
       @for (action of items(); track action.id; let idx = $index) {
-        @let label = action.id === 'todo' ? 'Task Manager' : action.label;
+        @let label = action.label;
         @if (isReorderMode()) {
           <div
             role="listitem"
@@ -61,7 +62,7 @@ export interface QuickActionDragEvent {
             }
           </div>
         } @else {
-          @let current = activeId() === action.id;
+          @let current = activeId() === normalizePath(action.path);
           <button
             type="button"
             role="listitem"
@@ -166,18 +167,19 @@ export interface QuickActionDragEvent {
   `],
 })
 export class QuickAccessComponent {
-  readonly items = input<NavItem[]>([]);
-  readonly availableItems = input<NavItem[]>([]);
+  protected readonly normalizePath = normalizePath;
+  readonly items = input<QuickAction[]>([]);
+  readonly availableItems = input<QuickAction[]>([]);
   readonly isReorderMode = input(false);
   readonly quickAccessStyle = input<'grid' | 'list'>('grid');
-  readonly fixedIds = input<string[]>([]);
-  /** Id of the active tab; the tile with the same id is the current page. */
+  readonly fixedIds = input<readonly string[]>([]);
+  /** Id (= path) of the active tab; a tile whose path matches it is the current page. */
   readonly activeId = input<string | null>(null);
 
-  readonly onQuickActionClick = output<NavItem>();
+  readonly onQuickActionClick = output<QuickAction>();
   readonly onRemoveAction = output<{ id: string; event: MouseEvent }>();
   readonly onReorderToggle = output<void>();
-  readonly onAddAction = output<NavItem>();
+  readonly onAddAction = output<QuickAction>();
   readonly onDragStart = output<QuickActionDragEvent>();
   readonly onDrop = output<QuickActionDragEvent>();
 

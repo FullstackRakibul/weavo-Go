@@ -6,7 +6,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="p-6 border rounded-lg bg-white shadow-sm">
+    <div class="p-6 border rounded-lg bg-card shadow-sm">
       <h3 class="font-bold mb-4 text-gray-800">Attendance Overview</h3>
       <div class="flex items-end gap-2 h-40">
         <div class="w-1/4 bg-green-500 h-[80%] rounded-t"></div>

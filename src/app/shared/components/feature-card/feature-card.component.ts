@@ -12,7 +12,7 @@ import { LucideAngularModule } from 'lucide-angular';
   imports: [CommonModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="group relative rounded-2xl border border-border-subtle bg-white p-6 transition-all duration-300 hover:bg-card hover:shadow-card hover:-translate-y-1 overflow-hidden">
+    <div class="group relative rounded-2xl border border-border-subtle bg-card p-6 transition-all duration-300 hover:bg-card hover:shadow-card hover:-translate-y-1 overflow-hidden">
       <!-- Glow Effect -->
       <div class="absolute -right-8 -top-8 w-24 h-24 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors"></div>
       

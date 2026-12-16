@@ -1,8 +1,9 @@
 import { Component, ChangeDetectionStrategy, inject, input, output, computed } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { NavItem } from './sidebar.types';
-import { LucideIconType } from '../../../core/models/module.model';
+import { LucideIconType, ModuleId } from '../../../core/models/module.model';
 import { TabService } from '../../../core/services/tab.service';
+import { tabPathFor } from '../../../core/services/tab-identity';
 
 export interface NavClickEvent {
   item: NavItem;
@@ -35,6 +36,7 @@ export interface NavClickEvent {
           <app-nav-item
             [item]="child"
             [level]="level() + 1"
+            [moduleId]="moduleId()"
             [parentLabel]="item().label"
             [parentIcon]="item().icon"
             (navClick)="navClick.emit($event)"
@@ -42,7 +44,7 @@ export interface NavClickEvent {
         }
       </div>
     } @else {
-      @let isActive = tabService.activeTabId() === item().id;
+      @let isActive = tabService.activeTabId() === path();
       <button
         type="button"
         class="shell-row"
@@ -76,9 +78,14 @@ export class NavItemComponent {
   readonly level = input<number>(0);
   readonly parentLabel = input<string | undefined>(undefined);
   readonly parentIcon = input<LucideIconType | undefined>(undefined);
+  /** Module the page belongs to; with the item id it gives the page's path. */
+  readonly moduleId = input<ModuleId | null>(null);
   readonly navClick = output<NavClickEvent>();
 
   readonly hasChildren = computed(() => !!this.item().children?.length);
+
+  /** The page's path, which is also the id of its tab. */
+  readonly path = computed(() => tabPathFor({ id: this.item().id, moduleId: this.moduleId() }));
 
   /** Rows under a section label sit at level 1; each deeper level adds 16px. */
   readonly indent = computed(() => 8 + Math.max(0, this.level() - 1) * 16);

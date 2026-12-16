@@ -7,20 +7,27 @@
  *
  * Module list and navigation come from ModuleRegistryService. Quick
  * Access shortcuts still come from sidebar.constants.ts; their list
- * logic lives in quick-actions.ts.
+ * logic lives in quick-actions.ts. The user's shortcuts and their order
+ * are saved in localStorage.
+ *
+ * The sidebar never opens tabs itself: it emits onAddTab and
+ * MainLayoutComponent opens the tab once.
  * ══════════════════════════════════════════════════════════════════
  */
 import {
-  ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild,
+  ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, viewChild,
 } from '@angular/core';
 import { LucideAngularModule, ClipboardList, ListIndentIncrease, Search } from 'lucide-angular';
 import { NavItemComponent } from './nav-item.component';
 import { ModulePickerComponent } from './module-picker.component';
-import { ModuleId, Tab, NavItem } from './sidebar.types';
-import { DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS, ALL_AVAILABLE_ACTIONS } from './sidebar.constants';
-import { availableQuickActions, moveItem } from './quick-actions';
+import { ModuleId, NavItem } from './sidebar.types';
+import {
+  DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS, ALL_AVAILABLE_ACTIONS, QUICK_ACCESS_STORAGE_KEY,
+} from './sidebar.constants';
+import { availableQuickActions, moveItem, restoreQuickActions } from './quick-actions';
+import { QuickAction } from '../../../core/models/quick-action.model';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
-import { TabService } from '../../../core/services/tab.service';
+import { TabRequest, TabService } from '../../../core/services/tab.service';
 import { QuickAccessStateService } from '../../../core/services/quick-access-state.service';
 import { QuickAccessComponent, QuickActionDragEvent } from '../quick-access/quick-access.component';
 
@@ -44,7 +51,7 @@ export class SidebarComponent {
   readonly pinned = input(true);
   readonly isMobile = input(false);
   readonly onModuleChange = output<ModuleId>();
-  readonly onAddTab = output<Tab>();
+  readonly onAddTab = output<TabRequest>();
   /** Kept for MainLayoutComponent. Pinning now lives in the profile panel. */
   readonly onPinChange = output<boolean>();
   readonly onClose = output<void>();
@@ -53,7 +60,7 @@ export class SidebarComponent {
 
   // ── State ────────────────────────────────────────
   readonly isModuleMenuOpen = signal(false);
-  readonly quickActionItems = signal<NavItem[]>(DEFAULT_QUICK_ACTIONS);
+  readonly quickActionItems = signal<QuickAction[]>(loadQuickActions());
   readonly menuFilterQuery = signal('');
   readonly isReorderMode = this.qaState.reorderMode;
   readonly quickAccessStyle = this.qaState.layoutStyle;
@@ -86,6 +93,10 @@ export class SidebarComponent {
   });
 
   readonly CollapseIcon = ListIndentIncrease;
+
+  constructor() {
+    effect(() => saveQuickActions(this.quickActionItems()));
+  }
   readonly SearchIcon = Search;
 
   // ── Methods ──────────────────────────────────────
@@ -93,7 +104,7 @@ export class SidebarComponent {
     this.collapseButton()?.nativeElement.focus();
   }
 
-  handleAddAction(action: NavItem): void {
+  handleAddAction(action: QuickAction): void {
     this.quickActionItems.update((items) => [...items, action]);
   }
 
@@ -131,15 +142,15 @@ export class SidebarComponent {
     });
   }
 
-  handleQuickActionClick(action: NavItem): void {
+  handleQuickActionClick(action: QuickAction): void {
     this.openTab({
-      id: action.id,
-      title: action.id === 'todo' ? 'Task Manager' : action.label,
+      title: action.label,
       description: action.description || `Manage ${action.label.toLowerCase()} tasks`,
       icon: action.icon,
       breadcrumbs: ['Quick Actions'],
       breadcrumbIcons: [ClipboardList],
-      moduleId: null,
+      moduleId: action.moduleId,
+      path: action.path,
     });
   }
 
@@ -150,9 +161,31 @@ export class SidebarComponent {
     this.menuFilterQuery.set('');
   }
 
-  private openTab(tab: Tab): void {
-    this.tabService.openTab(tab);
+  /** MainLayoutComponent opens the tab; opening it here as well would open it twice. */
+  private openTab(tab: TabRequest): void {
     this.onAddTab.emit(tab);
     if (this.isMobile()) this.onClose.emit();
+  }
+}
+
+const QUICK_ACTION_CATALOG: readonly QuickAction[] = [...DEFAULT_QUICK_ACTIONS, ...ALL_AVAILABLE_ACTIONS];
+
+/** The user's saved shortcuts, or the defaults when none are saved or storage fails. */
+function loadQuickActions(): QuickAction[] {
+  let saved: unknown = null;
+  try {
+    const raw = localStorage.getItem(QUICK_ACCESS_STORAGE_KEY);
+    saved = raw === null ? null : JSON.parse(raw);
+  } catch {
+    saved = null; // unreadable storage or corrupt JSON
+  }
+  return restoreQuickActions(saved, QUICK_ACTION_CATALOG, DEFAULT_QUICK_ACTIONS, FIXED_QUICK_ACTION_IDS);
+}
+
+function saveQuickActions(items: readonly QuickAction[]): void {
+  try {
+    localStorage.setItem(QUICK_ACCESS_STORAGE_KEY, JSON.stringify(items.map((i) => i.id)));
+  } catch {
+    /* storage full or unavailable: the list still works for this session */
   }
 }

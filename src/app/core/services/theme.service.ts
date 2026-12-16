@@ -20,11 +20,15 @@ export class ThemeService {
     font: 'inter'
   });
 
+  /** The OS colour scheme, kept in a signal so 'system' mode follows changes to it. */
+  private readonly systemQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  private readonly systemPrefersDark = signal(this.systemQuery.matches);
+
   // Computed effective theme (light/dark based on system)
   readonly effectiveMode = computed(() => {
     const mode = this.theme().mode;
     if (mode !== 'system') return mode;
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'dark' : 'light';
+    return this.systemPrefersDark() ? 'dark' : 'light';
   });
 
   // CSS Variables for dynamic theming
@@ -41,12 +45,7 @@ export class ThemeService {
     });
 
     // Listen to system theme changes
-    window.matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', () => {
-        if (this.theme().mode === 'system') {
-          this.applyTheme();
-        }
-      });
+    this.systemQuery.addEventListener('change', (e) => this.systemPrefersDark.set(e.matches));
   }
 
   private applyTheme(): void {

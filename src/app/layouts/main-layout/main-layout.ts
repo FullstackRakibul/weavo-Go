@@ -7,11 +7,11 @@ import { HeaderComponent } from '../../shared/components/header/header';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar';
 import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.component';
 import { TabContentComponent } from '../../shared/components/tab-bar/tab-content.component';
-import { TabService } from '../../core/services/tab.service';
+import { TabService, TabRequest } from '../../core/services/tab.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ModuleRegistryService } from '../../core/services/module-registry.service';
 import { ResponsiveService } from '../../core/services/responsive.service';
-import { ModuleId, Tab } from '../../core/models/module.model';
+import { ModuleId } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
 import { AuthService } from '../../core/auth/services/auth.service';
 
@@ -33,7 +33,7 @@ import { AuthService } from '../../core/auth/services/auth.service';
         <div class="ml-scrim" aria-hidden="true" (click)="closeSidebar()"></div>
       }
 
-      <div [class]="isMobile() ? 'ml-drawer' : 'relative z-60 shrink-0 h-full'" [class.ml-drawer-open]="isMobile() && !sidebarCollapsed()">
+      <div [class]="isMobile() ? 'ml-drawer' : 'relative shrink-0 h-full'" [class.ml-drawer-open]="isMobile() && !sidebarCollapsed()">
         <app-sidebar
           [activeModule]="registry.activeModuleId()"
           [collapsed]="sidebarCollapsed()"
@@ -284,7 +284,8 @@ export class MainLayoutComponent {
     this.registry.setActiveModule(moduleId);
   }
 
-  handleAddTab(tab: Tab): void {
+  /** The one place tabs from the sidebar and header are opened. */
+  handleAddTab(tab: TabRequest): void {
     this.tabService.openTab(tab);
     if (this.isMobile()) {
       this.sidebarCollapsed.set(true);

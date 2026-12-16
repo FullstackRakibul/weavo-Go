@@ -1,14 +1,5 @@
 import { ModuleId } from '../sidebar/sidebar.types';
 
-export interface Tab {
-    id: string;
-    title: string;
-    description?: string;
-    breadcrumbs?: string[];
-    breadcrumbIcons?: any[];
-    moduleId: ModuleId;
-}
-
 export interface Comment {
     id: number;
     author: string;
