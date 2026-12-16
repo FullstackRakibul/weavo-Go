@@ -50,13 +50,15 @@ export type ProblemCode =
   | 'attachment_type_not_allowed'
   | 'template_not_found'
   | 'validation'
-  | 'message_not_found';
+  | 'message_not_found'
+  | 'mail_unavailable';
 
 export interface ProblemInfo {
   status: number;
   message: string;
   hint: string;
-  check: MailCheck;
+  /** The check that refuses with this code; null when the call stops before any check. */
+  check: MailCheck | null;
 }
 
 export const MAIL_PROBLEMS: Readonly<Record<ProblemCode, ProblemInfo>> = {
@@ -131,6 +133,12 @@ export const MAIL_PROBLEMS: Readonly<Record<ProblemCode, ProblemInfo>> = {
     message: 'Message not found.',
     hint: "Check the message ID. Another client's messages are not found either.",
     check: 'message',
+  },
+  mail_unavailable: {
+    status: 503,
+    message: 'Mail service is not set up on the server. Contact the administrator.',
+    hint: 'This is a server setup problem, not a problem with your request.',
+    check: null,
   },
 };
 
@@ -261,7 +269,9 @@ export function describeOutcome(kind: CallKind, status: number, body: unknown, h
     return {
       ...base,
       kind: 'problem',
-      message: info.message,
+      // A code with no check has no failed check to show the API's message beside,
+      // so its own message is the headline (mail_unavailable names what is not set up).
+      message: info.check === null ? problem.message || info.message : info.message,
       hint: info.hint,
       code: problem.code,
       failedCheck: info.check,
@@ -280,15 +290,25 @@ export function describeOutcome(kind: CallKind, status: number, body: unknown, h
   };
 }
 
+/**
+ * Where a request-body error stops a call whose list has no "mail" check:
+ * the checks up to and including this one passed, the rest were not reached.
+ * Opening a session reads its body after the client and token.
+ */
+const BODY_CHECKED_AFTER: Partial<Record<CallKind, MailCheck>> = { session: 'token' };
+
 /** State of each check of one call. */
 export function checkStates(kind: CallKind, outcome: CallOutcome): Record<string, CheckState> {
   const list = ORDER[kind];
   const result: Record<string, CheckState> = {};
   const failedAt = outcome.failedCheck ? list.indexOf(outcome.failedCheck) : -1;
+  const bodyAfter = BODY_CHECKED_AFTER[kind];
+  const passedThrough =
+    failedAt === -1 && outcome.failedCheck === 'mail' && bodyAfter ? list.indexOf(bodyAfter) : -1;
   list.forEach((check, i) => {
     if (outcome.kind === 'ok') result[check] = 'passed';
-    else if (failedAt === -1) result[check] = 'not_reached';
-    else result[check] = i < failedAt ? 'passed' : i === failedAt ? 'failed' : 'not_reached';
+    else if (failedAt !== -1) result[check] = i < failedAt ? 'passed' : i === failedAt ? 'failed' : 'not_reached';
+    else result[check] = i <= passedThrough ? 'passed' : 'not_reached';
   });
   return result;
 }

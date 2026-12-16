@@ -67,6 +67,13 @@ import { UI } from './mc-ui';
                 </li>
               }
             </ol>
+            @if (fieldErrors().length) {
+              <ul [class]="'mt-2 space-y-0.5 font-mono text-xs ' + ui.err">
+                @for (e of fieldErrors(); track e) {
+                  <li>{{ e }}</li>
+                }
+              </ul>
+            }
             @if (call.outcome.kind !== 'ok' && call.outcome.hint) {
               <p class="mt-2 text-xs text-muted-foreground">{{ call.outcome.hint }}</p>
             }
@@ -182,6 +189,11 @@ export class VerifyStepComponent {
     const c = this.store.sessionCall();
     return c ? checkStates('session', c.outcome) : {};
   });
+
+  /** `data.errors` of a refused open-session call, e.g. a bad lifetimeSeconds. */
+  protected readonly fieldErrors = computed(() =>
+    Object.entries(this.store.sessionCall()?.outcome.fieldErrors ?? {}).map(([field, msgs]) => `${field}: ${msgs.join(' ')}`),
+  );
 
   protected readonly jwt = computed(() => splitJwt(this.store.sessionJwt()));
   protected readonly claimsText = computed(() => {
