@@ -6,7 +6,7 @@ import { MailWarning, isJsonObject } from './mail-console.models';
  * runs, in order. The API stops at the first failed check.
  */
 
-export type CallKind = 'session' | 'send' | 'status';
+export type CallKind = 'session' | 'send' | 'status' | 'close';
 export type MailCheck = 'client' | 'token' | 'jwt' | 'secret' | 'profile' | 'rate' | 'mail' | 'message';
 
 const LABELS: Record<MailCheck, string> = {
@@ -24,6 +24,7 @@ const ORDER: Record<CallKind, readonly MailCheck[]> = {
   session: ['client', 'token', 'profile'],
   send: ['client', 'jwt', 'secret', 'profile', 'rate', 'mail'],
   status: ['client', 'jwt', 'rate', 'message'],
+  close: ['client', 'jwt', 'secret'],
 };
 
 export function checksFor(kind: CallKind): readonly { id: MailCheck; label: string }[] {
@@ -31,9 +32,10 @@ export function checksFor(kind: CallKind): readonly { id: MailCheck; label: stri
 }
 
 export const CALL_LABELS: Record<CallKind, string> = {
-  session: 'Start session',
+  session: 'Open session',
   send: 'Send',
   status: 'Read status',
+  close: 'Close session',
 };
 
 export type ProblemCode =
@@ -41,6 +43,7 @@ export type ProblemCode =
   | 'token_invalid'
   | 'jwt_invalid'
   | 'jwt_expired'
+  | 'session_closed'
   | 'secret_invalid'
   | 'profile_not_allowed'
   | 'mail_bombing'
@@ -72,13 +75,19 @@ export const MAIL_PROBLEMS: Readonly<Record<ProblemCode, ProblemInfo>> = {
   jwt_invalid: {
     status: 401,
     message: 'The mail JWT was refused.',
-    hint: "Bad signature, issuer or audience, another client's JWT, or a session that was ended. Start a new session.",
+    hint: "Bad signature, issuer or audience, or another client's JWT. Open a new session.",
     check: 'jwt',
   },
   jwt_expired: {
     status: 401,
     message: 'The mail JWT has expired.',
-    hint: 'Start a new session.',
+    hint: 'Open a new session.',
+    check: 'jwt',
+  },
+  session_closed: {
+    status: 401,
+    message: 'The session was closed.',
+    hint: 'This session was closed by the app or an administrator. Open a new session.',
     check: 'jwt',
   },
   secret_invalid: {
@@ -196,7 +205,7 @@ export interface CallOutcome {
   warning: MailWarning | null;
 }
 
-const SUCCESS: Record<CallKind, number> = { session: 200, send: 202, status: 200 };
+const SUCCESS: Record<CallKind, number> = { session: 200, send: 202, status: 200, close: 200 };
 
 /** Maps any client API response (success or error) to what the UI shows. */
 export function describeOutcome(kind: CallKind, status: number, body: unknown, headers: HttpHeaders | null): CallOutcome {
@@ -217,10 +226,12 @@ export function describeOutcome(kind: CallKind, status: number, body: unknown, h
   if (status === SUCCESS[kind]) {
     const hint =
       kind === 'session'
-        ? 'Use the secret and JWT below to send. Reuse them until they expire.'
+        ? 'Use the secret and JWT in step 2 to send. Reuse them until they expire.'
         : kind === 'send'
           ? 'Watching the status until a final state.'
-          : 'Status read.';
+          : kind === 'close'
+            ? 'The secret and JWT stay in step 2, so a refused call can be tested.'
+            : 'Status read.';
     return { ...base, kind: 'ok', message: problem?.message ?? 'OK', hint, warning: warningOf(body) };
   }
   if (status === 0) {

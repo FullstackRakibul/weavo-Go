@@ -36,7 +36,7 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 | **Administration** | `/administration` | Overview stats, System Status, Company Business Unit | Users, Roles & Permissions, Audit Logs, Active Sessions. The backend endpoints and `rbac-api.service.ts` methods for these already exist |
 | **Projects** | `/projects` | None | Task Manager (Board, List, Calendar, Planner) with the Project Co-Worker Agent. See `features/projects/README.md`. Other nav items render the placeholder |
 | **Merchandising** | `/merchandising` | None | Demo shell; pages mirror HCM. Buyer Orders, Costing, T&A and BOM are not built |
-| **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock. The real API is Calcifer `/api/v1/mail` (`backend/v1/Features/MailConsole`), which sends through `msdb.dbo.sp_send_dbmail` | Clients, Templates, Delivery (Database Mail profiles), API Console (client → session → mail with attachments). Limited to `mailConsole.allowedRoles`. Also in Quick Access |
+| **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock. The real API is Calcifer `/api/v1/mail` (`backend/v1/Features/MailConsole`), which sends through `msdb.dbo.sp_send_dbmail` | Clients, Templates, Delivery (Database Mail profiles), API Console (Connect → Verify → Communicate → Close; mail with attachments). Limited to `mailConsole.allowedRoles`. Also in Quick Access |
 
 **Standalone routes** (not sidebar modules): `/todo` opens the Task Manager, and `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`.
 

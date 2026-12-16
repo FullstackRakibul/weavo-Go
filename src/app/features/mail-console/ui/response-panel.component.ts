@@ -137,14 +137,17 @@ interface Step {
                 }
               </ul>
             }
-            @if (t.phase === 'expired') {
+            @if (t.phase === 'expired' || t.phase === 'closed') {
               <div [class]="ui.noteWarn">
                 <lucide-icon [img]="Icons.wait" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <div class="space-y-2">
-                  <p>The JWT expired while checking, so polling stopped. The mail itself is not affected.</p>
+                  <p>
+                    {{ t.phase === 'closed' ? 'The session was closed' : 'The JWT expired' }} while checking, so polling
+                    stopped. The mail itself is not affected.
+                  </p>
                   <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" (click)="resumeSession.emit()">
                     <lucide-icon [img]="Icons.play" class="h-3.5 w-3.5" aria-hidden="true" />
-                    Start a new session to continue
+                    Open a new session to continue
                   </button>
                 </div>
               </div>
@@ -178,7 +181,7 @@ interface Step {
     } @else {
       <div class="space-y-3 text-xs">
         <p class="text-muted-foreground">
-          Start a session, then send. This shows the API's answer, which of its checks passed, and the mail's progress
+          Open a session, then send. This shows the API's answer, which of its checks passed, and the mail's progress
           into Database Mail. Every response has the same shape.
         </p>
         <div class="font-medium text-foreground/80">{{ expected.session.title }}</div>
@@ -236,7 +239,7 @@ export class ResponsePanelComponent {
     const after = (list: string[]) => list.includes(s);
     const final: Step =
       s === 'Accepted'
-        ? { label: 'Accepted by Database Mail', state: 'done', detail: `mailitem_id ${st?.mailitemId ?? '—'}` }
+        ? { label: 'Accepted by Database Mail', state: 'done', detail: `mailitem_id ${st?.mailItemId ?? '—'}` }
         : s === 'Retrying'
           ? { label: `Retrying · attempt ${st?.attempts ?? 1}`, state: 'waiting', detail: st?.lastError ?? null }
           : s === 'Failed'

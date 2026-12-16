@@ -67,9 +67,11 @@ export interface ActiveSession {
   /** As issued, so an edited secret or JWT can be put back. Memory only. */
   issuedSecret: string;
   issuedJwt: string;
+  /** Epoch ms when step 4 closed it; the secret and JWT are kept for testing. */
+  closedAt: number | null;
 }
 
-export type TrackPhase = 'polling' | 'final' | 'stale' | 'error' | 'expired';
+export type TrackPhase = 'polling' | 'final' | 'stale' | 'error' | 'expired' | 'closed';
 export interface Tracking {
   messageId: string;
   status: MessageStatus | null;
@@ -88,7 +90,7 @@ export interface CallRecord {
   label: string;
   to: string[];
   messageId: string | null;
-  mailitemId: number | null;
+  mailItemId: number | null;
   attachments: number;
 }
 
@@ -142,17 +144,23 @@ export class MailConsoleStore {
   /** Ticks every second while Mail Console is open; drives the countdowns. */
   readonly now = signal(Date.now());
 
-  // ── API console: 1 · client ────────────────────────────────────
+  // ── API console: 1 · Connect ───────────────────────────────────
   readonly credentials = signal<ClientCredentials>(EMPTY_CREDENTIALS);
-
-  // ── API console: 2 · session ───────────────────────────────────
-  /** Step 2 inputs. Lifetime is text so an empty field means "not asked". */
+  /** Lifetime is text so an empty field means "not asked". */
   readonly sessionRequest = signal<{ profile: string; lifetimeSeconds: string }>({ profile: '', lifetimeSeconds: '300' });
+  readonly openingSession = signal(false);
+
+  // ── API console: 2 · Verify ────────────────────────────────────
   readonly session = signal<ActiveSession | null>(null);
+  /** The last open-session call, for step 2's checks. Its secret and JWT are masked. */
+  readonly sessionCall = signal<LastCall | null>(null);
   /** Editable on purpose: testing a wrong secret or JWT is what the console is for. */
   readonly sessionSecret = signal('');
   readonly sessionJwt = signal('');
-  readonly startingSession = signal(false);
+
+  // ── API console: 4 · Close ─────────────────────────────────────
+  readonly closingSession = signal(false);
+  readonly sessionClosed = computed(() => (this.session()?.closedAt ?? null) !== null);
 
   readonly sessionRemaining = computed(() => {
     const s = this.session();
@@ -160,7 +168,7 @@ export class MailConsoleStore {
   });
   readonly sessionExpired = computed(() => this.sessionRemaining() === 0);
 
-  // ── API console: 3 · mail ──────────────────────────────────────
+  // ── API console: 3 · Communicate ───────────────────────────────
   /** Single source of truth for the request. Form and JSON both edit it. */
   readonly request = signal<SendRequest>(DEFAULT_REQUEST);
   /** JSON text being edited; null shows the formatted request. */
@@ -177,7 +185,7 @@ export class MailConsoleStore {
   readonly warning = signal<MailWarning | null>(null);
 
   readonly jsonText = computed(() => this.jsonDraft() ?? formatRequest(this.request()));
-  /** A session must have been started; an expired or edited one may still be sent, to test the error. */
+  /** A session must have been opened; an expired, closed or edited one may still be sent, to test the error. */
   readonly canSend = computed(() => !this.sending() && this.jsonError() === null && this.session() !== null);
 
   /** Seconds left of the last 429's Retry-After, or null. */
@@ -209,6 +217,7 @@ export class MailConsoleStore {
     this.pollAuth = null;
     this.credentials.set(EMPTY_CREDENTIALS);
     this.session.set(null);
+    this.sessionCall.set(null);
     this.sessionSecret.set('');
     this.sessionJwt.set('');
     this.attachments.set([]);
@@ -325,6 +334,7 @@ export class MailConsoleStore {
   useCredentials(c: ClientCredentials): void {
     this.credentials.set({ ...c });
     this.session.set(null);
+    this.sessionCall.set(null);
     this.sessionSecret.set('');
     this.sessionJwt.set('');
   }
@@ -348,9 +358,9 @@ export class MailConsoleStore {
 
   // ── Console: session ───────────────────────────────────────────
 
-  /** Starts a session with the client ID and token. Returns true when one was granted. */
-  async startSession(): Promise<boolean> {
-    if (this.startingSession()) return false;
+  /** Step 1: opens a session with the client ID and token. Returns true when one was granted. */
+  async openSession(): Promise<boolean> {
+    if (this.openingSession()) return false;
     const credentials = { ...this.credentials() };
     const form = this.sessionRequest();
     const body: SessionRequest = {};
@@ -358,17 +368,17 @@ export class MailConsoleStore {
     const asked = form.lifetimeSeconds.trim() === '' ? null : Number(form.lifetimeSeconds);
     if (asked !== null) body.lifetimeSeconds = asked;
 
-    this.startingSession.set(true);
+    this.openingSession.set(true);
     this.inspectorTab.set('response');
     const started = performance.now();
     let raw: RawResponse;
     try {
-      raw = await firstValueFrom(this.api.startSession(credentials, body));
+      raw = await firstValueFrom(this.api.openSession(credentials, body));
     } finally {
-      this.startingSession.set(false);
+      this.openingSession.set(false);
     }
     const outcome = describeOutcome('session', raw.status, raw.body, raw.headers);
-    this.lastCall.set({
+    const call: LastCall = {
       kind: 'session',
       at: new Date(),
       status: raw.status,
@@ -379,7 +389,9 @@ export class MailConsoleStore {
       clientId: credentials.clientId,
       request: null,
       files: [],
-    });
+    };
+    this.lastCall.set(call);
+    this.sessionCall.set(call);
 
     const granted = raw.status === 200 ? sessionOf(raw.body) : null;
     if (!granted) return false;
@@ -391,6 +403,7 @@ export class MailConsoleStore {
       expiresAt: Number.isNaN(expiresAt) ? Date.now() + granted.lifetimeSeconds * 1000 : expiresAt,
       issuedSecret: granted.secret,
       issuedJwt: granted.accessToken,
+      closedAt: null,
     });
     this.sessionSecret.set(granted.secret);
     this.sessionJwt.set(granted.accessToken);
@@ -398,10 +411,10 @@ export class MailConsoleStore {
     return true;
   }
 
-  /** After the JWT expired while polling: new session, then keep checking the same message. */
-  async startSessionAndResume(): Promise<void> {
+  /** After the JWT expired or the session closed while polling: new session, then keep checking the same message. */
+  async openSessionAndResume(): Promise<void> {
     const t = this.tracking();
-    const ok = await this.startSession();
+    const ok = await this.openSession();
     if (ok && t) {
       this.startTracking(t.messageId, { clientId: this.credentials().clientId, accessToken: this.sessionJwt() }, t.status);
     }
@@ -413,6 +426,46 @@ export class MailConsoleStore {
     if (!s) return;
     this.sessionSecret.set(s.issuedSecret);
     this.sessionJwt.set(s.issuedJwt);
+  }
+
+  /**
+   * Step 4: closes the session with its secret and JWT. The values stay in
+   * step 2 and the mail form is kept, so a refused call can be tested.
+   */
+  async closeSession(): Promise<void> {
+    if (this.closingSession() || !this.session()) return;
+    const auth = { clientId: this.credentials().clientId, secret: this.sessionSecret(), accessToken: this.sessionJwt() };
+    this.closingSession.set(true);
+    this.inspectorTab.set('response');
+    const started = performance.now();
+    let raw: RawResponse;
+    try {
+      raw = await firstValueFrom(this.api.closeSession(auth));
+    } finally {
+      this.closingSession.set(false);
+    }
+    const outcome = describeOutcome('close', raw.status, raw.body, raw.headers);
+    this.lastCall.set({
+      kind: 'close',
+      at: new Date(),
+      status: raw.status,
+      contentType: raw.contentType,
+      ms: Math.round(performance.now() - started),
+      body: raw.body,
+      outcome,
+      clientId: auth.clientId,
+      request: null,
+      files: [],
+    });
+    // Closed now, or already closed by an earlier call: either way it is over.
+    if (outcome.kind === 'ok' || outcome.code === 'session_closed') {
+      this.session.update((s) => (s ? { ...s, closedAt: Date.now() } : s));
+      const t = this.tracking();
+      if (t && t.phase === 'polling' && this.pollAuth?.accessToken === auth.accessToken) {
+        this.stopPolling();
+        this.tracking.set({ ...t, phase: 'closed', error: null });
+      }
+    }
   }
 
   // ── Console: send and track ────────────────────────────────────
@@ -456,7 +509,7 @@ export class MailConsoleStore {
       label: request.template ?? request.subject ?? '(no subject)',
       to: request.to,
       messageId: accepted?.id ?? null,
-      mailitemId: null,
+      mailItemId: null,
       attachments: files.length,
     };
     this.calls.update((list) => [record, ...list].slice(0, 50));
@@ -509,7 +562,7 @@ export class MailConsoleStore {
       status = read;
       this.warning.set(read.warning ?? outcome.warning);
       this.calls.update((list) =>
-        list.map((c) => (c.messageId === read.id ? { ...c, state: read.status, mailitemId: read.mailitemId } : c)),
+        list.map((c) => (c.messageId === read.id ? { ...c, state: read.status, mailItemId: read.mailItemId } : c)),
       );
     } else {
       error = outcome.detail ?? outcome.message;
@@ -518,9 +571,20 @@ export class MailConsoleStore {
     const final = status !== null && FINAL_STATES.includes(status.status);
     const timedOut = Date.now() - t.startedAt >= POLL_FOR_MS;
     const expired = outcome.code === 'jwt_expired';
+    const closed = outcome.code === 'session_closed';
     // A 4xx on the status route will not fix itself; network errors, 429 and 5xx might.
     const hardError = error !== null && raw.status >= 400 && raw.status < 500 && raw.status !== 429;
-    const phase: TrackPhase = final ? 'final' : expired ? 'expired' : hardError ? 'error' : timedOut ? 'stale' : 'polling';
+    const phase: TrackPhase = final
+      ? 'final'
+      : expired
+        ? 'expired'
+        : closed
+          ? 'closed'
+          : hardError
+            ? 'error'
+            : timedOut
+              ? 'stale'
+              : 'polling';
     this.tracking.set({ ...t, status, phase, error });
     if (phase === 'polling') {
       const wait = raw.status === 429 && outcome.retryAfterSeconds ? outcome.retryAfterSeconds * 1000 : POLL_EVERY_MS;
@@ -614,7 +678,7 @@ function sessionOf(body: unknown): MailSession | null {
     : null;
 }
 
-/** The session body for display: the secret and JWT are shown masked in step 2 only. */
+/** The session body for display: the secret and JWT are shown in step 2 only. */
 function redactSession(body: unknown): unknown {
   if (!isJsonObject(body) || !isJsonObject(body['data'])) return body;
   const data = { ...body['data'] };

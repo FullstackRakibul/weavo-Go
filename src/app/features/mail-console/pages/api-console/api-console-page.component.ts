@@ -18,7 +18,6 @@ import {
   Copy,
   Database,
   Eye,
-  EyeOff,
   FileJson2,
   LucideAngularModule,
   Code2,
@@ -44,7 +43,9 @@ import { renderMail } from '../../lib/mail-template-render';
 import { cleanFileName, extensionOf, isAllowedAttachment } from '../../lib/mail-attachments';
 import { AttachmentPickerComponent } from '../../ui/attachment-picker.component';
 import { DbMailCallComponent, DbMailSource } from '../../ui/dbmail-call.component';
-import { SessionStepComponent } from '../../ui/session-step.component';
+import { ConnectStepComponent } from '../../ui/connect-step.component';
+import { VerifyStepComponent } from '../../ui/verify-step.component';
+import { CloseStepComponent } from '../../ui/close-step.component';
 import { ClientCodeComponent } from '../../ui/client-code.component';
 import { MailFeedback } from '../../ui/feedback';
 import { UI, clock } from '../../ui/mc-ui';
@@ -74,7 +75,9 @@ interface PreviewMail {
     SegmentedComponent,
     ResponsePanelComponent,
     DbMailCallComponent,
-    SessionStepComponent,
+    ConnectStepComponent,
+    VerifyStepComponent,
+    CloseStepComponent,
     AttachmentPickerComponent,
     ClientCodeComponent,
     TemplatePreviewComponent,
@@ -93,8 +96,6 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
   protected readonly clock = clock;
   protected readonly Icons = {
     copy: Copy,
-    eye: Eye,
-    eyeOff: EyeOff,
     send: Send,
     ok: CheckCircle2,
     err: AlertCircle,
@@ -125,9 +126,37 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     { method: 'POST', path: this.api.sessionUrl, headers: 'X-Client-Id · X-Client-Token' },
     { method: 'POST', path: this.api.sendUrl, headers: 'X-Client-Id · X-Client-Secret · Authorization: Bearer <JWT>' },
     { method: 'GET', path: this.api.statusUrl('{id}').replace('%7Bid%7D', '{id}'), headers: 'X-Client-Id · Authorization: Bearer <JWT>' },
+    { method: 'POST', path: this.api.closeUrl, headers: 'X-Client-Id · X-Client-Secret · Authorization: Bearer <JWT>' },
   ] as const;
 
-  protected readonly showToken = signal(false);
+  /** Step 3's one-line status of the tracked mail; the Response tab has the details. */
+  protected readonly statusText = computed(() => {
+    const t = this.store.tracking();
+    if (!t) return '';
+    const state = t.status?.status ?? 'Queued';
+    const label = state === 'Accepted' ? 'Accepted by Database Mail' : state;
+    switch (t.phase) {
+      case 'polling':
+        return `${label} · checking…`;
+      case 'expired':
+        return `${label} · stopped: the JWT expired`;
+      case 'closed':
+        return `${label} · stopped: the session was closed`;
+      case 'stale':
+        return `${label} · still waiting after 2 minutes`;
+      case 'error':
+        return `${label} · could not read the status`;
+      default:
+        return label;
+    }
+  });
+  protected readonly statusClass = computed(() => {
+    const t = this.store.tracking();
+    const state = t?.status?.status;
+    if (state === 'Accepted') return this.ui.ok;
+    if (state === 'Failed') return this.ui.err;
+    return t && t.phase !== 'polling' && t.phase !== 'final' ? this.ui.warn : 'text-muted-foreground';
+  });
 
   // ── Derived request state ──────────────────────────────────────
   protected readonly req = this.store.request;
@@ -195,7 +224,8 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     const r = this.req();
     const session = this.store.session();
     if (!c.clientId) w.push('Client ID is empty.');
-    if (!session) w.push('No session yet. Start one in step 2.');
+    if (!session) w.push('No session yet. Open one in step 1.');
+    else if (this.store.sessionClosed()) w.push('The session is closed, so the API will answer session_closed.');
     else if (this.store.sessionExpired()) w.push('The session has expired, so the API will answer jwt_expired.');
     if (r.profile && session && r.profile !== session.profile) {
       w.push(`Profile ${r.profile} differs from the session's profile ${session.profile}.`);
@@ -255,7 +285,7 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     };
   });
 
-  /** Session body for the code samples: what step 2 asks for. */
+  /** Session body for the code samples: what step 1 asks for. */
   protected readonly snippetSession = computed<SessionRequest>(() => {
     const r = this.store.sessionRequest();
     const out: SessionRequest = {};
@@ -331,11 +361,6 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
   }
 
   // ── Credentials ────────────────────────────────────────────────
-
-  protected setCredential(field: 'clientId' | 'token', event: Event): void {
-    const value = (event.target as HTMLInputElement).value.trim();
-    this.store.credentials.update((c) => ({ ...c, [field]: value }));
-  }
 
   // ── Request editing ────────────────────────────────────────────
 

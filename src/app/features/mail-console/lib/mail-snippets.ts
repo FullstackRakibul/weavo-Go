@@ -1,6 +1,6 @@
 /**
  * Client code samples built from the console's current request. Each one
- * starts a session, then sends. Only the client ID and token come from
+ * opens a session once, sends, then closes the session at the end. Only the client ID and token come from
  * environment variables; the secret and JWT come from the session.
  */
 import { JsonObject, JsonValue, SendRequest, SessionRequest, isJsonObject } from '../data/mail-console.models';
@@ -20,6 +20,7 @@ const ENV = {
 } as const;
 
 const REUSE = 'Reuse the session until it expires; do not start one per mail.';
+const CLOSE = 'Close the session when the app is done: its secret and JWT stop working at once.';
 
 /** What a sample needs besides the mail itself. */
 export interface SnippetOptions {
@@ -138,7 +139,7 @@ function csharp(body: JsonObject, o: SnippetOptions): string {
     `using var http = new HttpClient { BaseAddress = new Uri(${csString(o.baseUrl + '/')}) };`,
     `http.DefaultRequestHeaders.Add("X-Client-Id", Environment.GetEnvironmentVariable("${ENV.id}"));`,
     '',
-    `// 1. Start a session. ${REUSE}`,
+    `// 1. Open a session once. ${REUSE}`,
     'using var start = new HttpRequestMessage(HttpMethod.Post, "mail/session")',
     '{',
     `    Content = JsonContent.Create(${session})`,
@@ -168,6 +169,10 @@ function csharp(body: JsonObject, o: SnippetOptions): string {
   lines.push(
     'Console.WriteLine(await sent.Content.ReadAsStringAsync());',
     '',
+    `// 3. ${CLOSE}`,
+    'using var closed = await http.PostAsync("mail/session/close", null);',
+    'Console.WriteLine(await closed.Content.ReadAsStringAsync());',
+    '',
     'record Envelope<T>(int StatusCode, string Message, T? Data);',
     'record Session(string Secret, string AccessToken, int LifetimeSeconds);',
   );
@@ -185,7 +190,7 @@ function curl(body: JsonObject, o: SnippetOptions): string {
   const json = JSON.stringify(body, null, 2);
   const lines = [
     '# Needs jq to read the session.',
-    `# 1. Start a session. ${REUSE}`,
+    `# 1. Open a session once. ${REUSE}`,
     `session=$(curl -sS -X POST ${shQuote(o.baseUrl + '/mail/session')} \\`,
     `  -H "X-Client-Id: $${ENV.id}" \\`,
     `  -H "X-Client-Token: $${ENV.token}" \\`,
@@ -209,6 +214,14 @@ function curl(body: JsonObject, o: SnippetOptions): string {
   } else {
     lines.push(`  -H 'Content-Type: application/json' \\`, `  --data-raw ${shQuote(json)}`);
   }
+  lines.push(
+    '',
+    `# 3. ${CLOSE}`,
+    `curl -sS -X POST ${shQuote(o.baseUrl + '/mail/session/close')} \\`,
+    `  -H "X-Client-Id: $${ENV.id}" \\`,
+    '  -H "X-Client-Secret: $secret" \\',
+    '  -H "Authorization: Bearer $jwt"',
+  );
   return lines.join('\n');
 }
 
@@ -223,7 +236,7 @@ function node(body: JsonObject, o: SnippetOptions): string {
     `const base = ${JSON.stringify(o.baseUrl)};`,
     `const clientId = process.env.${ENV.id};`,
     '',
-    `// 1. Start a session. ${REUSE}`,
+    `// 1. Open a session once. ${REUSE}`,
     'const started = await fetch(`${base}/mail/session`, {',
     "  method: 'POST',",
     `  headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId, 'X-Client-Token': process.env.${ENV.token} },`,
@@ -253,7 +266,13 @@ function node(body: JsonObject, o: SnippetOptions): string {
       '});',
     );
   }
-  lines.push('console.log(response.status, await response.text());');
+  lines.push(
+    'console.log(response.status, await response.text());',
+    '',
+    `// 3. ${CLOSE}`,
+    "const closed = await fetch(`${base}/mail/session/close`, { method: 'POST', headers: auth });",
+    'console.log(closed.status, await closed.text());',
+  );
   return lines.join('\n');
 }
 
@@ -293,7 +312,7 @@ function python(body: JsonObject, o: SnippetOptions): string {
     `base = ${pyString(o.baseUrl)}`,
     `client_id = os.environ["${ENV.id}"]`,
     '',
-    `# 1. Start a session. ${REUSE}`,
+    `# 1. Open a session once. ${REUSE}`,
     'started = requests.post(',
     '    f"{base}/mail/session",',
     `    headers={"X-Client-Id": client_id, "X-Client-Token": os.environ["${ENV.token}"]},`,
@@ -326,6 +345,12 @@ function python(body: JsonObject, o: SnippetOptions): string {
   } else {
     lines.push('response = requests.post(f"{base}/mail/send", headers=headers, json=mail, timeout=30)');
   }
-  lines.push('print(response.status_code, response.text)');
+  lines.push(
+    'print(response.status_code, response.text)',
+    '',
+    `# 3. ${CLOSE}`,
+    'closed = requests.post(f"{base}/mail/session/close", headers=headers, timeout=30)',
+    'print(closed.status_code, closed.text)',
+  );
   return lines.join('\n');
 }

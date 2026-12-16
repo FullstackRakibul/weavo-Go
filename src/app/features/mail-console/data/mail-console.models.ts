@@ -279,7 +279,7 @@ export interface MessageStatus {
   status: MessageState;
   attempts: number;
   lastError: string | null;
-  mailitemId: number | null;
+  mailItemId: number | null;
   /** Null until the first send attempt. */
   dispatch: DatabaseMailCall | null;
   attachments: AttachmentInfo[];

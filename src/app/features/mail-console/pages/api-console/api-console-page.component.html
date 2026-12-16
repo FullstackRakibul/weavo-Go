@@ -18,70 +18,16 @@
 <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
   <!-- ═════ Left: request ═════ -->
   <div class="min-w-0 space-y-6 lg:col-span-5">
-    <!-- 1 · Client (not a <form>: nothing here is submitted or saved) -->
-    <section [class]="ui.card" aria-labelledby="mc-cred-title">
-      <div [class]="ui.cardHeader">
-        <h3 id="mc-cred-title" [class]="ui.cardTitle">1 · Client</h3>
-        <span [class]="ui.sub">Memory only · cleared when you leave Mail Console</span>
-      </div>
-      <div class="space-y-3 p-5">
-        <div>
-          <label for="mc-cid" [class]="ui.label">Client ID <span class="font-mono font-normal text-muted-foreground">X-Client-Id</span></label>
-          <input
-            id="mc-cid"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            [class]="ui.inputMono"
-            [value]="store.credentials().clientId"
-            (input)="setCredential('clientId', $event)"
-          />
-          @if (client(); as c) {
-            <p class="mt-1 text-xs text-muted-foreground">
-              {{ c.name }} · {{ c.team }} · default profile <span class="font-mono">{{ c.defaultProfile }}</span>
-              @if (!c.enabled) {
-                · <span [class]="ui.warn">disabled</span>
-              }
-            </p>
-          }
-        </div>
-        <div>
-          <label for="mc-token" [class]="ui.label">Token <span class="font-mono font-normal text-muted-foreground">X-Client-Token</span></label>
-          <div class="flex gap-1.5">
-            <input
-              id="mc-token"
-              [type]="showToken() ? 'text' : 'password'"
-              autocomplete="off"
-              spellcheck="false"
-              [class]="ui.inputMono"
-              [value]="store.credentials().token"
-              (input)="setCredential('token', $event)"
-            />
-            <button
-              type="button"
-              [class]="ui.iconBtn + ' h-[34px] w-[34px] border border-input'"
-              [attr.aria-label]="showToken() ? 'Hide token' : 'Show token'"
-              [attr.aria-pressed]="showToken()"
-              (click)="showToken.set(!showToken())"
-            >
-              <lucide-icon [img]="showToken() ? Icons.eyeOff : Icons.eye" class="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <p class="text-xs text-muted-foreground">
-          Filled by <span class="font-medium text-foreground">Use in API console</span> on the Clients screen, or paste them.
-          The token only starts sessions.
-        </p>
-      </div>
-    </section>
+    <!-- 1 · Connect -->
+    <mc-connect-step />
 
-    <!-- 2 · Session -->
-    <mc-session-step />
+    <!-- 2 · Verify -->
+    <mc-verify-step />
 
-    <!-- 3 · Mail -->
+    <!-- 3 · Communicate -->
     <section [class]="ui.card" aria-labelledby="mc-mail-title">
       <div [class]="ui.cardHeader">
-        <h3 id="mc-mail-title" [class]="ui.cardTitle">3 · Mail</h3>
+        <h3 id="mc-mail-title" [class]="ui.cardTitle">3 · Communicate</h3>
         <mc-segmented label="Edit as" [options]="inputModes" [value]="store.inputMode()" (valueChange)="onInputMode($event)" />
       </div>
 
@@ -304,12 +250,21 @@
         }
       </div>
 
+      @if (store.tracking(); as t) {
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-5 py-2.5 text-xs" aria-live="polite">
+          <span class="text-muted-foreground">Status</span>
+          <span class="font-mono text-foreground">{{ t.messageId }}</span>
+          <span [class]="statusClass()">· {{ statusText() }}</span>
+          <button type="button" [class]="ui.link + ' ml-auto'" (click)="store.inspectorTab.set('response')">Details</button>
+        </div>
+      }
+
       <div class="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
         @if (store.sending()) {
           <span class="text-xs text-muted-foreground" aria-live="polite">Sending…</span>
         }
         @if (!store.session()) {
-          <span class="mr-auto text-xs text-muted-foreground">Start a session first.</span>
+          <span class="mr-auto text-xs text-muted-foreground">Open a session first.</span>
         }
         <button type="button" [class]="ui.btnPrimary" [disabled]="!store.canSend()" (click)="store.send()">
           <lucide-icon [img]="Icons.send" class="h-3.5 w-3.5" aria-hidden="true" />
@@ -317,6 +272,9 @@
         </button>
       </div>
     </section>
+
+    <!-- 4 · Close -->
+    <mc-close-step />
   </div>
 
   <!-- ═════ Right: inspector ═════ -->
@@ -333,7 +291,7 @@
             [warning]="store.warning()"
             [retryAfterRemaining]="store.retryAfterRemaining()"
             (checkAgain)="store.checkAgain()"
-            (resumeSession)="store.startSessionAndResume()"
+            (resumeSession)="store.openSessionAndResume()"
           />
         }
         @case ('preview') {
@@ -418,7 +376,7 @@
               <td [class]="ui.td + ' max-w-[220px] truncate font-mono text-muted-foreground'" [title]="c.to.join(', ')">{{ c.to.join(', ') || '—' }}</td>
               <td [class]="ui.td + ' text-right font-mono tabular-nums text-muted-foreground'">{{ c.attachments || '—' }}</td>
               <td [class]="ui.td + ' font-mono text-muted-foreground'">{{ c.messageId ?? '—' }}</td>
-              <td [class]="ui.td + ' font-mono tabular-nums text-foreground'">{{ c.mailitemId ?? '—' }}</td>
+              <td [class]="ui.td + ' font-mono tabular-nums text-foreground'">{{ c.mailItemId ?? '—' }}</td>
             </tr>
           }
         </tbody>

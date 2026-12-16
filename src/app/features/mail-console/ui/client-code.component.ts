@@ -6,7 +6,7 @@ import { MailFeedback } from './feedback';
 import { UI } from './mc-ui';
 import { SegmentedComponent } from './segmented.component';
 
-/** One short file per language: start a session, then send the current request. */
+/** One short file per language: open a session once, send the current request, then close the session. */
 @Component({
   selector: 'mc-client-code',
   standalone: true,

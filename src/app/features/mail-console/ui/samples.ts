@@ -11,7 +11,7 @@ export const EXPECTED: Record<CallKind, { title: string; body: string }> = {
     title: 'A session returns 200',
     body: `{
   "statusCode": 200,
-  "message": "Session started.",
+  "message": "Session opened.",
   "data": {
     "secret": "mcs_…",
     "accessToken": "eyJ…",
@@ -20,6 +20,14 @@ export const EXPECTED: Record<CallKind, { title: string; body: string }> = {
     "lifetimeSeconds": 300,
     "expiresAt": "2026-12-15T15:22:00Z"
   }
+}`,
+  },
+  close: {
+    title: 'Closing a session returns 200',
+    body: `{
+  "statusCode": 200,
+  "message": "Session closed.",
+  "data": null
 }`,
   },
   send: {
@@ -43,7 +51,7 @@ export const EXPECTED: Record<CallKind, { title: string; body: string }> = {
   "data": {
     "id": "msg_7Hq2xK9pLm4a",
     "status": "Accepted",
-    "mailitemId": 41237,
+    "mailItemId": 41237,
     "attachments": [{ "fileName": "report.pdf", "sizeBytes": 48211 }],
     "warning": null
   }

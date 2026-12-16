@@ -163,7 +163,7 @@ export class MailMockBackend extends HttpHandler {
 
   private activeSessions(clientId: string): StoredSession[] {
     const now = Date.now();
-    return [...this.db.sessions.values()].filter((s) => s.clientId === clientId && !s.ended && s.exp > now);
+    return [...this.db.sessions.values()].filter((s) => s.clientId === clientId && !s.ended && !s.closed && s.exp > now);
   }
 
   private endSessions(clientId: string): number {
@@ -398,6 +398,7 @@ export class MailMockBackend extends HttpHandler {
   // ── Client API ─────────────────────────────────────────────────
   private async clientRoute(req: HttpRequest<unknown>, path: string): Promise<MockResult> {
     if (req.method === 'POST' && path === '/session') return this.startSession(req);
+    if (req.method === 'POST' && path === '/session/close') return this.closeSession(req);
     if (req.method === 'POST' && path === '/send') return this.send(req);
     const m = /^\/messages\/([^/]+)$/.exec(path);
     if (req.method === 'GET' && m) return this.status(req, decodeURIComponent(m[1]));
@@ -437,6 +438,7 @@ export class MailMockBackend extends HttpHandler {
       profile: profile.profileName,
       exp: (iat + granted) * 1000,
       ended: false,
+      closed: false,
     };
     this.db.sessions.set(session.sid, session);
     c.lastUsedAt = new Date(now).toISOString();
@@ -460,14 +462,18 @@ export class MailMockBackend extends HttpHandler {
         lifetimeSeconds: granted,
         expiresAt: new Date(session.exp).toISOString(),
       },
-      capped ? `Session started. Lifetime set to ${granted} s by profile ${profile.profileName}.` : 'Session started.',
+      capped ? `Session opened. Lifetime set to ${granted} s by profile ${profile.profileName}.` : 'Session opened.',
       200,
       { 'Cache-Control': 'no-store' },
     );
   }
 
-  /** Check 2 of send and status. */
-  private verifyJwt(h: HttpHeaders, c: StoredClient): { session: StoredSession; claims: MailJwtClaims } | MockResult {
+  /**
+   * Check 2 of send, status and close. A session closed by the app or ended
+   * by an admin answers session_closed, except on close (`allowClosed`),
+   * which answers 200 again for an already closed session.
+   */
+  private verifyJwt(h: HttpHeaders, c: StoredClient, allowClosed = false): { session: StoredSession; claims: MailJwtClaims } | MockResult {
     const invalid = (why: string) => fail(401, why, 'jwt_invalid');
     const m = /^Bearer\s+(\S+)$/.exec(h.get('Authorization') ?? '');
     if (!m) return invalid('Missing Authorization: Bearer <JWT>.');
@@ -481,11 +487,31 @@ export class MailMockBackend extends HttpHandler {
     if (claims.iss !== profile.jwtIssuer || claims.aud !== JWT_AUDIENCE) return invalid('Wrong issuer or audience.');
     if (claims.sub !== c.clientId) return invalid('This JWT belongs to another client.');
     if (typeof claims.exp !== 'number' || Date.now() > claims.exp * 1000 + LIMITS.clockSkewMs) {
-      return fail(401, 'The JWT has expired. Start a new session.', 'jwt_expired');
+      return fail(401, 'The JWT has expired. Open a new session.', 'jwt_expired');
     }
     const session = this.db.sessions.get(claims.sid);
-    if (!session || session.ended || session.clientId !== c.clientId) return invalid('The session has ended.');
+    if (!session || session.clientId !== c.clientId) return invalid('Unknown session.');
+    if ((session.closed || session.ended) && !allowClosed) {
+      return fail(401, 'This session was closed by the app or an administrator. Open a new session.', 'session_closed');
+    }
     return { session, claims };
+  }
+
+  /**
+   * Close: client → JWT → secret. The session's secret and JWT stop working at
+   * once. Closing a session that is already closed (or ended by an admin)
+   * returns 200 with data: null again.
+   */
+  private closeSession(req: HttpRequest<unknown>): MockResult {
+    const c = this.knownClient(req.headers);
+    if (!isClient(c)) return c;
+    const jwt = this.verifyJwt(req.headers, c, true);
+    if (!isVerified(jwt)) return jwt;
+    if (req.headers.get('X-Client-Secret') !== jwt.session.secret) {
+      return fail(401, "The secret does not belong to this JWT's session.", 'secret_invalid');
+    }
+    jwt.session.closed = true;
+    return ok(null, 'Session closed.');
   }
 
   private async send(req: HttpRequest<unknown>): Promise<MockResult> {
@@ -620,7 +646,7 @@ export class MailMockBackend extends HttpHandler {
       dispatch,
       attachments,
       outcome,
-      mailitemId: 40000 + Math.floor(Math.random() * 9999),
+      mailItemId: 40000 + Math.floor(Math.random() * 9999),
     });
     return ok({ id, status: 'Queued', statusUrl: `/mail/messages/${id}`, warning }, 'Mail queued.', 202);
   }
@@ -690,7 +716,10 @@ interface StoredSession {
   profile: string;
   /** Epoch ms. */
   exp: number;
+  /** Ended by an admin (end sessions, disable, revoke). */
   ended: boolean;
+  /** Closed by the app with POST /mail/session/close. */
+  closed: boolean;
 }
 
 interface StoredProfile {
@@ -710,7 +739,7 @@ interface StoredMessage {
   dispatch: DatabaseMailCall;
   attachments: AttachmentInfo[];
   outcome: 'ok' | 'fail' | 'retry';
-  mailitemId: number;
+  mailItemId: number;
 }
 
 const COUNTER_WORDS: Record<MailWarningCounter, string> = {
@@ -802,7 +831,7 @@ function messageStatus(m: StoredMessage): Omit<MessageStatus, 'warning'> {
   let status: MessageState = 'Queued';
   let attempts = 0;
   let lastError: string | null = null;
-  let mailitemId: number | null = null;
+  let mailItemId: number | null = null;
   if (t >= 1500) {
     status = 'Forwarding';
     attempts = 1;
@@ -810,7 +839,7 @@ function messageStatus(m: StoredMessage): Omit<MessageStatus, 'warning'> {
   if (t >= 3500) {
     if (m.outcome === 'ok') {
       status = 'Accepted';
-      mailitemId = m.mailitemId;
+      mailItemId = m.mailItemId;
     } else {
       status = 'Retrying';
       attempts = 1 + Math.floor((t - 3500) / 4000);
@@ -827,7 +856,7 @@ function messageStatus(m: StoredMessage): Omit<MessageStatus, 'warning'> {
     status,
     attempts,
     lastError,
-    mailitemId,
+    mailItemId,
     dispatch: t >= 1500 ? m.dispatch : null,
     attachments: m.attachments,
   };

@@ -26,6 +26,7 @@ export interface SessionAuth {
  * 1. `POST /mail/session` with X-Client-Id + X-Client-Token
  * 2. `POST /mail/send` with X-Client-Id + X-Client-Secret + the mail JWT
  * 3. `GET /mail/messages/{id}` with X-Client-Id + the mail JWT
+ * 4. `POST /mail/session/close` with X-Client-Id + X-Client-Secret + the mail JWT
  *
  * No app interceptors (see MailHttp). Values are passed per call and never
  * stored here. Empty values are left out, so a missing header can be tested.
@@ -36,12 +37,13 @@ export class MailClientService {
   readonly baseUrl = environment.mailConsole.apiBaseUrl.replace(/\/$/, '');
   readonly sessionUrl = `${this.baseUrl}/mail/session`;
   readonly sendUrl = `${this.baseUrl}/mail/send`;
+  readonly closeUrl = `${this.baseUrl}/mail/session/close`;
 
   statusUrl(messageId: string): string {
     return `${this.baseUrl}/mail/messages/${encodeURIComponent(messageId)}`;
   }
 
-  startSession(credentials: ClientCredentials, body: SessionRequest): Observable<RawResponse> {
+  openSession(credentials: ClientCredentials, body: SessionRequest): Observable<RawResponse> {
     const headers = headersOf({ 'X-Client-Id': credentials.clientId, 'X-Client-Token': credentials.token });
     return this.http
       .post(this.sessionUrl, body, { headers, observe: 'response' })
@@ -67,6 +69,16 @@ export class MailClientService {
       body = form;
     }
     return this.http.post(this.sendUrl, body, { headers, observe: 'response' }).pipe(map(toRaw), catchError(errorToRaw));
+  }
+
+  /** Ends the session: its secret and JWT stop working at once. */
+  closeSession(auth: SessionAuth): Observable<RawResponse> {
+    const headers = headersOf({
+      'X-Client-Id': auth.clientId,
+      'X-Client-Secret': auth.secret,
+      Authorization: auth.accessToken ? `Bearer ${auth.accessToken}` : '',
+    });
+    return this.http.post(this.closeUrl, null, { headers, observe: 'response' }).pipe(map(toRaw), catchError(errorToRaw));
   }
 
   status(auth: Pick<SessionAuth, 'clientId' | 'accessToken'>, messageId: string): Observable<RawResponse> {

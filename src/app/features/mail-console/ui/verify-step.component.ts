@@ -1,27 +1,31 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Copy, Eye, EyeOff, LucideAngularModule, Pencil, Play, RotateCcw, Timer } from 'lucide-angular';
+import { CheckCircle2, Circle, Copy, Eye, EyeOff, LucideAngularModule, Pencil, Timer, XCircle } from 'lucide-angular';
 import { MailConsoleStore } from '../data/mail-console.store';
+import { CheckState, checkStates, checksFor } from '../data/mail-problems';
 import { splitJwt } from '../lib/mail-jwt';
 import { MailFeedback } from './feedback';
 import { UI } from './mc-ui';
 
 /**
- * API console step 2: start a session with the client ID and token, then
- * show its secret (masked) and JWT (three colours, decoded claims) with a
- * live countdown. Both stay editable: sending a wrong or expired one is how
- * the errors are tested. Nothing here is stored outside the store's memory.
+ * API console step 2: the checks of the last "Open session" call, then the
+ * session's secret (masked) and JWT (three colours, decoded claims) with a
+ * live countdown. Both stay editable, and stay after the session expires or
+ * is closed: sending a wrong, expired or closed one is how the errors are
+ * tested. Nothing here is stored outside the store's memory.
  */
 @Component({
-  selector: 'mc-session-step',
+  selector: 'mc-verify-step',
   standalone: true,
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [class]="ui.card" aria-labelledby="mc-ses-title">
+    <section [class]="ui.card" aria-labelledby="mc-ver-title">
       <div [class]="ui.cardHeader">
-        <h3 id="mc-ses-title" [class]="ui.cardTitle">2 · Session</h3>
+        <h3 id="mc-ver-title" [class]="ui.cardTitle">2 · Verify</h3>
         @if (store.session()) {
-          @if (store.sessionExpired()) {
+          @if (store.sessionClosed()) {
+            <span [class]="'text-xs font-medium ' + ui.err">Session closed</span>
+          } @else if (store.sessionExpired()) {
             <span [class]="'text-xs font-medium ' + ui.err">Session expired</span>
           } @else {
             <span [class]="'inline-flex items-center gap-1 font-mono text-xs tabular-nums ' + (urgent() ? ui.warn : 'text-muted-foreground')" aria-live="off">
@@ -35,44 +39,54 @@ import { UI } from './mc-ui';
       </div>
 
       <div class="space-y-4 p-5">
-        <div class="grid gap-3 sm:grid-cols-2">
+        @if (store.sessionCall(); as call) {
+          <!-- The checks of the open-session call, in the API's order -->
           <div>
-            <label for="mc-ses-prof" [class]="ui.label">Profile <span class="font-normal text-muted-foreground">(optional)</span></label>
-            <select id="mc-ses-prof" [class]="ui.inputMono" (change)="onProfile($event)">
-              <option value="" [selected]="!store.sessionRequest().profile">Client default{{ client() ? ': ' + client()!.defaultProfile : '' }}</option>
-              @for (p of profileOptions(); track p.name) {
-                <option [value]="p.name" [selected]="store.sessionRequest().profile === p.name">
-                  {{ p.name }}{{ p.allowed === false ? ' (not allowed for this client)' : '' }}
-                </option>
+            <div class="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span class="font-medium text-foreground/80">Checks</span>
+              <span [class]="call.outcome.kind === 'ok' ? ui.ok : ui.err">
+                <span class="font-mono">{{ call.status || 'no response' }}</span> · {{ call.outcome.message }}
+              </span>
+            </div>
+            <ol class="space-y-1.5" aria-label="Open session checks">
+              @for (check of checks; track check.id) {
+                @let s = states()[check.id];
+                <li class="flex items-start gap-2 text-xs">
+                  <lucide-icon
+                    [img]="s === 'passed' ? Icons.ok : s === 'failed' ? Icons.fail : Icons.idle"
+                    [class]="'mt-0.5 h-3.5 w-3.5 shrink-0 ' + (s === 'passed' ? ui.ok : s === 'failed' ? ui.err : 'text-muted-foreground/50')"
+                    aria-hidden="true"
+                  />
+                  <span [class]="s === 'not_reached' ? 'text-muted-foreground' : 'text-foreground'">
+                    {{ check.label }}
+                    <span [class]="s === 'passed' ? ui.ok : s === 'failed' ? ui.err : 'text-muted-foreground'">· {{ stateLabel(s) }}</span>
+                    @if (s === 'failed' && call.outcome.detail) {
+                      <span class="block text-muted-foreground">{{ call.outcome.detail }}</span>
+                    }
+                  </span>
+                </li>
               }
-            </select>
+            </ol>
+            @if (call.outcome.kind !== 'ok' && call.outcome.hint) {
+              <p class="mt-2 text-xs text-muted-foreground">{{ call.outcome.hint }}</p>
+            }
           </div>
-          <div>
-            <label for="mc-ses-life" [class]="ui.label">Lifetime <span class="font-normal text-muted-foreground">(seconds, optional)</span></label>
-            <input id="mc-ses-life" type="number" min="1" inputmode="numeric" placeholder="profile default"
-              [class]="ui.inputMono + ' tabular-nums'" [value]="store.sessionRequest().lifetimeSeconds" (input)="onLifetime($event)" />
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-muted-foreground">Sends <span class="font-mono text-foreground">X-Client-Id</span> and <span class="font-mono text-foreground">X-Client-Token</span>.</p>
-          <button type="button" [class]="store.session() ? ui.btnSoft : ui.btnPrimary" [disabled]="store.startingSession()" (click)="store.startSession()">
-            <lucide-icon [img]="store.sessionExpired() ? Icons.again : Icons.play" class="h-3.5 w-3.5" aria-hidden="true" />
-            {{ store.startingSession() ? 'Starting…' : store.sessionExpired() ? 'Start again' : store.session() ? 'Start a new session' : 'Start session' }}
-          </button>
-        </div>
+        }
 
         @if (store.session(); as s) {
-          @if (store.sessionExpired()) {
+          @if (store.sessionClosed()) {
             <div [class]="ui.noteErr" role="status">
-              Session expired. The mail form is kept; start again to send. You can still send with the expired JWT to see the
-              error.
+              Session closed. The secret and JWT are kept below, so you can send with them to see session_closed. Open a new
+              session in step 1 to continue.
+            </div>
+          } @else if (store.sessionExpired()) {
+            <div [class]="ui.noteErr" role="status">
+              Session expired. The mail form is kept; open a new session in step 1 to send. You can still send with the expired
+              JWT to see the error.
             </div>
           }
           @if (s.requestedSeconds !== null && s.requestedSeconds !== s.lifetimeSeconds) {
-            <div [class]="ui.noteInfo">
-              Asked for {{ s.requestedSeconds }} s; profile {{ s.profile }} granted {{ s.lifetimeSeconds }} s.
-            </div>
+            <div [class]="ui.noteInfo">Asked for {{ s.requestedSeconds }} s; profile {{ s.profile }} granted {{ s.lifetimeSeconds }} s.</div>
           }
 
           <dl class="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1 text-xs">
@@ -135,33 +149,38 @@ import { UI } from './mc-ui';
               <p [class]="'mt-1 text-xs ' + ui.err">The middle part is not base64url JSON, so the claims cannot be read.</p>
             }
           </div>
-        } @else {
+        } @else if (!store.sessionCall()) {
           <p class="text-xs text-muted-foreground">
-            The session returns a secret and a JWT. Send uses both; status reads use the JWT. Reuse them until they expire.
+            Open a session in step 1. This shows the API's checks, then the secret and JWT it returns. Send uses both; status
+            reads use the JWT. Reuse them until they expire.
           </p>
         }
       </div>
     </section>
   `,
 })
-export class SessionStepComponent {
+export class VerifyStepComponent {
   protected readonly store = inject(MailConsoleStore);
   protected readonly feedback = inject(MailFeedback);
   protected readonly ui = UI;
-  protected readonly Icons = { copy: Copy, eye: Eye, eyeOff: EyeOff, edit: Pencil, play: Play, again: RotateCcw, timer: Timer };
+  protected readonly Icons = {
+    copy: Copy,
+    eye: Eye,
+    eyeOff: EyeOff,
+    edit: Pencil,
+    timer: Timer,
+    ok: CheckCircle2,
+    fail: XCircle,
+    idle: Circle,
+  };
 
+  protected readonly checks = checksFor('session');
   protected readonly showSecret = signal(false);
   protected readonly editJwt = signal(false);
 
-  protected readonly client = computed(
-    () => this.store.clients().data.find((c) => c.clientId === this.store.credentials().clientId) ?? null,
-  );
-  protected readonly profileOptions = computed(() => {
-    const allowed = this.client()?.profiles ?? null;
-    return this.store.profiles().data.map((p) => ({
-      name: p.profileName,
-      allowed: allowed === null ? null : allowed.includes(p.profileName),
-    }));
+  protected readonly states = computed<Record<string, CheckState>>(() => {
+    const c = this.store.sessionCall();
+    return c ? checkStates('session', c.outcome) : {};
   });
 
   protected readonly jwt = computed(() => splitJwt(this.store.sessionJwt()));
@@ -180,14 +199,8 @@ export class SessionStepComponent {
   });
   protected readonly urgent = computed(() => (this.store.sessionRemaining() ?? 0) <= 30);
 
-  protected onProfile(event: Event): void {
-    const profile = (event.target as HTMLSelectElement).value;
-    this.store.sessionRequest.update((r) => ({ ...r, profile }));
-  }
-
-  protected onLifetime(event: Event): void {
-    const lifetimeSeconds = (event.target as HTMLInputElement).value;
-    this.store.sessionRequest.update((r) => ({ ...r, lifetimeSeconds }));
+  protected stateLabel(s: CheckState): string {
+    return s === 'passed' ? 'passed' : s === 'failed' ? 'failed' : 'not reached';
   }
 
   protected onSecret(event: Event): void {
