@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="utf-8">
+  <title>WeavoGo shell redesign</title>
+  <meta name="claude:search"
+    content="Interactive UI demo of the WeavoGo ERP shell: a compact black and white sidebar with quick access tiles, fixed-width Chrome-style tabs grouped by module, tab search, and a module changer that unfolds in place, a flat top bar, a Ctrl+K search palette and matching icon buttons. Click through modules, pages, panels and light or dark theme.">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400..700&display=swap" rel="stylesheet">
+  <style>
+    /* Existing WeavoGo tokens (src/styles.css), then the new shell tokens */
+    :root {
+      color-scheme: light;
+      --background: 0 0% 100%;
+      --foreground: 240 10% 3.9%;
+      --muted: 240 4.8% 95.9%;
+      --muted-foreground: 240 3.8% 46.1%;
+      --border: 240 5.9% 90%;
+      --primary: 240 5.9% 10%;
+      --primary-foreground: 0 0% 98%;
+      --shell: 210 16.7% 97.6%;
+      --shell-tile: 200 12% 95%;
+      --shell-hover: 200 12% 95%;
+      --shell-active: 216 12% 92%;
+      --shell-foreground: 206 6% 25%;
+      --shell-label: 213 5% 39%;
+      --shell-raised: 0 0% 100%;
+      --strip: 216 12% 92%;
+      --pop-shadow: 0 16px 40px -12px hsl(240 10% 10%/.22)
+    }
+
+    .dark {
+      color-scheme: dark;
+      --background: 240 10% 3.9%;
+      --foreground: 0 0% 98%;
+      --muted: 240 3.7% 15.9%;
+      --muted-foreground: 240 5% 64.9%;
+      --border: 240 3.7% 15.9%;
+      --primary: 0 0% 98%;
+      --primary-foreground: 240 5.9% 10%;
+      --shell: 0 0% 10%;
+      --shell-tile: 0 0% 15%;
+      --shell-hover: 0 0% 14%;
+      --shell-active: 0 0% 19%;
+      --shell-foreground: 0 0% 76%;
+      --shell-label: 0 0% 60%;
+      --shell-raised: 0 0% 15%;
+      --strip: 0 0% 16%;
+      --pop-shadow: 0 20px 48px -12px hsl(0 0% 0%/.7)
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      background: hsl(var(--background));
+      color: hsl(var(--foreground));
+      font: 13px/1.45 "Ubuntu Sans", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit
+    }
+
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      text-align: left
+    }
+
+    svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    :focus-visible {
+      outline: 2px solid hsl(var(--foreground)/.55);
+      outline-offset: -2px
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: hsl(var(--shell-active)) transparent
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+
+    /* Shared row: sidebar items, opener, module list, palette, menus */
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: hsl(var(--shell-foreground));
+      transition: background-color .14s, color .14s
+    }
+
+    .row>span {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .row:hover {
+      background: hsl(var(--shell-hover));
+      color: hsl(var(--foreground))
+    }
+
+    .row.on {
+      background: hsl(var(--shell-active));
+      color: hsl(var(--foreground));
+      font-weight: 500
+    }
+
+    .row small {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: hsl(var(--shell-label));
+      font-weight: 400
+    }
+
+    .row:hover small,
+    .row.on small,
+    .row:hover em,
+    .row.on em {
+      color: hsl(var(--shell-foreground)) !important
+    }
+
+    .label {
+      display: flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 4px 0 8px;
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: hsl(var(--shell-label))
+    }
+
+    .label>span {
+      flex: 1
+    }
+
+    /* Shared icon button */
+    .ib {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      flex: none;
+      border-radius: 8px;
+      color: hsl(var(--shell-foreground));
+      transition: background-color .14s, color .14s
+    }
+
+    .ib:hover,
+    .ib[aria-expanded=true] {
+      background: hsl(var(--shell-active));
+      color: hsl(var(--foreground))
+    }
+
+    .ib.sm {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px
+    }
+
+    .ib.sm svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .ib.fill {
+      background: hsl(var(--shell-active));
+      color: hsl(var(--foreground))
+    }
+
+    .n {
+      position: absolute;
+      top: 0;
+      right: -1px;
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 6px;
+      background: hsl(var(--primary));
+      color: hsl(var(--primary-foreground));
+      box-shadow: 0 0 0 2px hsl(var(--shell));
+      font: 700 10px/14px "Ubuntu Sans", sans-serif;
+      text-align: center;
+      font-variant-numeric: tabular-nums
+    }
+  </style>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-activity" viewBox="0 0 24 24">
+      <path
+        d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+    </symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </symbol>
+    <symbol id="i-anchor" viewBox="0 0 24 24">
+      <path d="M12 6v16" />
+      <path d="m19 13 2-1a9 9 0 0 1-18 0l2 1" />
+      <path d="M9 11h6" />
+      <circle cx="12" cy="4" r="2" />
+    </symbol>
+    <symbol id="i-arrow-right-left" viewBox="0 0 24 24">
+      <path d="m16 3 4 4-4 4" />
+      <path d="M20 7H4" />
+      <path d="m8 21-4-4 4-4" />
+      <path d="M4 17h16" />
+    </symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24">
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </symbol>
+    <symbol id="i-award" viewBox="0 0 24 24">
+      <path
+        d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" />
+      <circle cx="12" cy="8" r="6" />
+    </symbol>
+    <symbol id="i-badge-check" viewBox="0 0 24 24">
+      <path
+        d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+      <path d="m9 12 2 2 4-4" />
+    </symbol>
+    <symbol id="i-bar-chart-2" viewBox="0 0 24 24">
+      <path d="M5 21v-6" />
+      <path d="M12 21V3" />
+      <path d="M19 21V9" />
+    </symbol>
+    <symbol id="i-bar-chart-3" viewBox="0 0 24 24">
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M18 17V9" />
+      <path d="M13 17V5" />
+      <path d="M8 17v-3" />
+    </symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24">
+      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <path
+        d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+    </symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24">
+      <path d="M12 7v14" />
+      <path
+        d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    </symbol>
+    <symbol id="i-box" viewBox="0 0 24 24">
+      <path
+        d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </symbol>
+    <symbol id="i-boxes" viewBox="0 0 24 24">
+      <path
+        d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
+      <path d="m7 16.5-4.74-2.85" />
+      <path d="m7 16.5 5-3" />
+      <path d="M7 16.5v5.17" />
+      <path
+        d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
+      <path d="m17 16.5-5-3" />
+      <path d="m17 16.5 4.74-2.85" />
+      <path d="M17 16.5v5.17" />
+      <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
+      <path d="M12 8 7.26 5.15" />
+      <path d="m12 8 4.74-2.85" />
+      <path d="M12 13.5V8" />
+    </symbol>
+    <symbol id="i-building" viewBox="0 0 24 24">
+      <path d="M12 10h.01" />
+      <path d="M12 14h.01" />
+      <path d="M12 6h.01" />
+      <path d="M16 10h.01" />
+      <path d="M16 14h.01" />
+      <path d="M16 6h.01" />
+      <path d="M8 10h.01" />
+      <path d="M8 14h.01" />
+      <path d="M8 6h.01" />
+      <path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+      <rect x="4" y="2" width="16" height="20" rx="2" />
+    </symbol>
+    <symbol id="i-calculator" viewBox="0 0 24 24">
+      <rect width="16" height="20" x="4" y="2" rx="2" />
+      <line x1="8" x2="16" y1="6" y2="6" />
+      <line x1="16" x2="16" y1="14" y2="18" />
+      <path d="M16 10h.01" />
+      <path d="M12 10h.01" />
+      <path d="M8 10h.01" />
+      <path d="M12 14h.01" />
+      <path d="M8 14h.01" />
+      <path d="M12 18h.01" />
+      <path d="M8 18h.01" />
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <path d="M8 2v4" />
+      <path d="M16 2v4" />
+      <rect width="18" height="18" x="3" y="4" rx="2" />
+      <path d="M3 10h18" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M20 6 9 17l-5-5" />
+    </symbol>
+    <symbol id="i-check-square" viewBox="0 0 24 24">
+      <path d="M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344" />
+      <path d="m9 11 3 3L22 4" />
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6" />
+    </symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24">
+      <path d="m18 15-6-6-6 6" />
+    </symbol>
+    <symbol id="i-chevrons-up-down" viewBox="0 0 24 24">
+      <path d="m7 15 5 5 5-5" />
+      <path d="m7 9 5-5 5 5" />
+    </symbol>
+    <symbol id="i-circle-alert" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" x2="12" y1="8" y2="12" />
+      <line x1="12" x2="12.01" y1="16" y2="16" />
+    </symbol>
+    <symbol id="i-clipboard-check" viewBox="0 0 24 24">
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="m9 14 2 2 4-4" />
+    </symbol>
+    <symbol id="i-clipboard-list" viewBox="0 0 24 24">
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="M12 11h4" />
+      <path d="M12 16h4" />
+      <path d="M8 11h.01" />
+      <path d="M8 16h.01" />
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v6l4 2" />
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </symbol>
+    <symbol id="i-credit-card" viewBox="0 0 24 24">
+      <rect width="20" height="14" x="2" y="5" rx="2" />
+      <line x1="2" x2="22" y1="10" y2="10" />
+    </symbol>
+    <symbol id="i-database" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5" rx="9" ry="3" />
+      <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+      <path d="M3 12A9 3 0 0 0 21 12" />
+    </symbol>
+    <symbol id="i-dollar-sign" viewBox="0 0 24 24">
+      <line x1="12" x2="12" y1="2" y2="22" />
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </symbol>
+    <symbol id="i-factory" viewBox="0 0 24 24">
+      <path d="M12 16h.01" />
+      <path d="M16 16h.01" />
+      <path
+        d="M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z" />
+      <path d="M8 16h.01" />
+    </symbol>
+    <symbol id="i-file-check" viewBox="0 0 24 24">
+      <path
+        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="m9 15 2 2 4-4" />
+    </symbol>
+    <symbol id="i-file-input" viewBox="0 0 24 24">
+      <path
+        d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M2 15h10" />
+      <path d="m9 18 3-3-3-3" />
+    </symbol>
+    <symbol id="i-file-spreadsheet" viewBox="0 0 24 24">
+      <path
+        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M8 13h2" />
+      <path d="M14 13h2" />
+      <path d="M8 17h2" />
+      <path d="M14 17h2" />
+    </symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24">
+      <path
+        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M10 9H8" />
+      <path d="M16 13H8" />
+      <path d="M16 17H8" />
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="19" cy="5" r="1" />
+      <circle cx="5" cy="5" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+      <circle cx="12" cy="19" r="1" />
+      <circle cx="19" cy="19" r="1" />
+      <circle cx="5" cy="19" r="1" />
+    </symbol>
+    <symbol id="i-house" viewBox="0 0 24 24">
+      <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+      <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    </symbol>
+    <symbol id="i-key-round" viewBox="0 0 24 24">
+      <path
+        d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" />
+      <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+    </symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24">
+      <path
+        d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+      <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+      <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+    </symbol>
+    <symbol id="i-layout-grid" viewBox="0 0 24 24">
+      <rect width="7" height="7" x="3" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="3" rx="1" />
+      <rect width="7" height="7" x="14" y="14" rx="1" />
+      <rect width="7" height="7" x="3" y="14" rx="1" />
+    </symbol>
+    <symbol id="i-layout-template" viewBox="0 0 24 24">
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <rect width="9" height="7" x="3" y="14" rx="1" />
+      <rect width="5" height="7" x="16" y="14" rx="1" />
+    </symbol>
+    <symbol id="i-list-indent-increase" viewBox="0 0 24 24">
+      <path d="M21 5H11" />
+      <path d="M21 12H11" />
+      <path d="M21 19H11" />
+      <path d="m3 8 4 4-4 4" />
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24">
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </symbol>
+    <symbol id="i-log-out" viewBox="0 0 24 24">
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24">
+      <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+    </symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24">
+      <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+      <circle cx="12" cy="10" r="3" />
+    </symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24">
+      <path d="M4 5h16" />
+      <path d="M4 12h16" />
+      <path d="M4 19h16" />
+    </symbol>
+    <symbol id="i-message-circle" viewBox="0 0 24 24">
+      <path
+        d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" />
+    </symbol>
+    <symbol id="i-message-square" viewBox="0 0 24 24">
+      <path
+        d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
+    </symbol>
+    <symbol id="i-package" viewBox="0 0 24 24">
+      <path
+        d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+      <path d="M12 22V12" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <path d="m7.5 4.27 9 5.15" />
+    </symbol>
+    <symbol id="i-package-minus" viewBox="0 0 24 24">
+      <path d="M16 16h6" />
+      <path
+        d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+      <path d="m7.5 4.27 9 5.15" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <line x1="12" x2="12" y1="22" y2="12" />
+    </symbol>
+    <symbol id="i-package-plus" viewBox="0 0 24 24">
+      <path d="M16 16h6" />
+      <path d="M19 13v6" />
+      <path
+        d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14" />
+      <path d="m7.5 4.27 9 5.15" />
+      <polyline points="3.29 7 12 12 20.71 7" />
+      <line x1="12" x2="12" y1="22" y2="12" />
+    </symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24">
+      <path
+        d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" />
+      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+    </symbol>
+    <symbol id="i-pie-chart" viewBox="0 0 24 24">
+      <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" />
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24">
+      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+      <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+      <path d="M12 17.5v-11" />
+    </symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24">
+      <path
+        d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" />
+      <path d="m14.5 12.5 2-2" />
+      <path d="m11.5 9.5 2-2" />
+      <path d="m8.5 6.5 2-2" />
+      <path d="m17.5 15.5 2-2" />
+    </symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24">
+      <path d="M12 3v18" />
+      <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />
+      <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />
+      <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />
+      <path d="M7 21h10" />
+    </symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24">
+      <circle cx="6" cy="6" r="3" />
+      <path d="M8.12 8.12 12 12" />
+      <path d="M20 4 8.12 15.88" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M14.8 14.8 20 20" />
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <path d="m21 21-4.34-4.34" />
+      <circle cx="11" cy="11" r="8" />
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24">
+      <path
+        d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+      <path d="m21.854 2.147-10.94 10.939" />
+    </symbol>
+    <symbol id="i-server" viewBox="0 0 24 24">
+      <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+      <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+      <line x1="6" x2="6.01" y1="6" y2="6" />
+      <line x1="6" x2="6.01" y1="18" y2="18" />
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path
+        d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+      <circle cx="12" cy="12" r="3" />
+    </symbol>
+    <symbol id="i-settings-2" viewBox="0 0 24 24">
+      <path d="M14 17H5" />
+      <path d="M19 7h-9" />
+      <circle cx="17" cy="17" r="3" />
+      <circle cx="7" cy="7" r="3" />
+    </symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24">
+      <path
+        d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+      <path d="m9 12 2 2 4-4" />
+    </symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24">
+      <path d="M12 10.189V14" />
+      <path d="M12 2v3" />
+      <path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6" />
+      <path d="M19.38 20A11.6 11.6 0 0 0 21 14l-8.188-3.639a2 2 0 0 0-1.624 0L3 14a11.6 11.6 0 0 0 2.81 7.76" />
+      <path
+        d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
+    </symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24">
+      <path
+        d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+    </symbol>
+    <symbol id="i-shopping-cart" viewBox="0 0 24 24">
+      <circle cx="8" cy="21" r="1" />
+      <circle cx="19" cy="21" r="1" />
+      <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+    </symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24">
+      <path
+        d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+      <path d="M20 2v4" />
+      <path d="M22 4h-4" />
+      <circle cx="4" cy="20" r="2" />
+    </symbol>
+    <symbol id="i-square-terminal" viewBox="0 0 24 24">
+      <path d="m7 11 2-2-2-2" />
+      <path d="M11 13h4" />
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+    </symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24">
+      <path
+        d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+      <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <line x1="10" x2="14" y1="2" y2="2" />
+      <line x1="12" x2="15" y1="14" y2="11" />
+      <circle cx="12" cy="14" r="8" />
+    </symbol>
+    <symbol id="i-trending-up" viewBox="0 0 24 24">
+      <path d="M16 7h6v6" />
+      <path d="m22 7-8.5 8.5-5-5L2 17" />
+    </symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24">
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24">
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+      <path d="M15 18H9" />
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+      <circle cx="17" cy="18" r="2" />
+      <circle cx="7" cy="18" r="2" />
+    </symbol>
+    <symbol id="i-user-circle" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="10" r="3" />
+      <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+    </symbol>
+    <symbol id="i-user-minus" viewBox="0 0 24 24">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <line x1="22" x2="16" y1="11" y2="11" />
+    </symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <line x1="19" x2="19" y1="8" y2="14" />
+      <line x1="22" x2="16" y1="11" y2="11" />
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <circle cx="9" cy="7" r="4" />
+    </symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24">
+      <path
+        d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+      <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24">
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </symbol>
+  </svg>
+
+  <style>
+    #app {
+      display: flex;
+      height: 100dvh
+    }
+
+    #side {
+      width: 256px;
+      flex: none;
+      overflow: hidden;
+      background: hsl(var(--shell));
+      transition: width .26s cubic-bezier(.2, .8, .2, 1), visibility .26s
+    }
+
+    .inner {
+      width: 256px;
+      height: 100%;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column
+    }
+
+    .closed #side {
+      width: 0;
+      visibility: hidden
+    }
+
+    .top {
+      flex: none;
+      padding: 0 8px 10px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      height: 44px;
+      padding-left: 8px
+    }
+
+    .mark {
+      width: 116px;
+      height: 22px;
+      background: currentColor;
+      margin-right: auto;
+      -webkit-mask: url(data:image/png;base64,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) left center/contain no-repeat;
+      mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAY4AAABMCAYAAAB6U1B3AAAhZ0lEQVR4Xu3dB7A1TVEG4DbngFkBA0bEhFkxK4oZVEARM2BARRRMCAJmRRREfxURFbMoJhQVs2LAnHOOmHMO9dzaqX9ra8/u9Oyec8+937xVXxHung2zs9Pdb7/dE9HR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dFxM56pD0ZHR8c1xPNGxBtHxH/OPNszR8Q/RcTTr+FznwTdcHR0dLxARLxaRDxHRPzvZDisEf8TEX84/Ds3uL+XjYh3HZ7h9SLiNRI3+a8R8f0R8csR8dMR8d0HjE3HhojDC3mhxAh6qX8UEb8/MyHXcIeIeLa1g0Zw7I9ExH+s/Oa5I+K1ho/k/1aOhWeJiD+NiN+NiP+qOH6M142I5088uw/3JyPiH4aT3D4ibpH4/bHwrBHxjIj47Yj4t50v4r3dNiJeLCL+u+LcjreIeR8WtCW8fMTFvzmvcw7O/SfDc9bcy54wz9zryzTMszGc568j4tcOnMcce82IeOuIeMuIeINhjtbAOP5SRPxARHxPRPzQJc1N89Fa9F4R8Z4Rcauam6+EZ/zxiHhsRDxx47voGPBZw8dtwa39Z8F5noYR/JlhUtZex3GfEBHPtXKtT4mIf0ncv/M+OuLCK8vAx8lgZu7fsa8/XOSNhsUx+/tjHW+hsLDtDQvZtyXHyb28YsWNPDR5XmP3KxHxphXn3huvExE/23C/0/f9ZxFxj5mbs7h+ZkT8wQ7XKNf8m4iLNeHl9h6MA7COMBQM17Hm+fi86KxPjYgXPNHzXVu86uC9ZV/am0Rc8IoZvF9E/HNygnjRL7lwEdHGHyfPOV7MM/jYIXLIjNXTRh/h5wzefeb3xzz2WIYDfJzZe3+fipfxzkN0kj33R1Sce298UMMYTJ/LgvrqkxtjkL5jh3MvjaHo7PuG6OUYePaIePdLdKSsKw+P6NT+FvxmQyTwjRWRwBQMze80TPilqOMBQ1Iss5A8NSJeomHAfrDh3j864iIMBxFX5j6PfezehuNtIuINh2e1uP188nm/OiJeZOW9oJ6+Jnle4/i1CfpmD3iOr2q4z/E7f9wksn+piIv/79jzYnx+jp7o/IX3GJQBaOUfO/FzHBozax9qr6MBH9ZAV+ENn6/hWh/ZQCstRR342eyH9LYN9/1mDZGNpKScBrxHxAXlkL3XYx6/t+H4hoj49oiLBQ6yC6dcxB0r3o3ILzsuvxcRb1dx7r0gn/cbDffpuXxb6NcCeUVU1V80ni87VnPHy0FJVm+B9eLBl/gMh8ZBMp1x7MKiJHzoJmt2ggn/M8lu8HL2ijru00AdkeuVhS2DT2+g2URlhWb7uobxzb6P7PF7Gg6U588Nz/guw8DebUhMZ+5rvGAeglwTCjBzXsfKj5wKHKTs/RWj8bDRTfL0LWot59r7N38fEQ9qHMCXHpLve9/TXucjkqG+2jMpf0OAt0jRknkROFA5hiweERH/nryWqGO64P9C8hye7V4RF/xqFqR9mbFxrIUTTMZfbfh99nrZ4/c0HJ84qFXcw2cMz0184GPM3BfjQ365hkclz+sePO8pkr7e9zc33B/nbWw0OB0otsz4HftYC+wXrb2cCdReiFiOfW97nN932uJY3rAQCrdEHTyJLCgaqDeyL9riVBRWdxokiplz/OUgjcwCTYVGyVzr70ZJzftHxN8mf5+5VuuxexkOKioUVbkPstGS65CAzN7fh1S8IEbZ+8yc+88j4s4V594KdFuLYOMrRhc+R6NRxprxuKlykHw7voXMe7rsYxmPW1Y+3w0PsrgWDrWFroKWqEOirngDH9xAU1nEVJ9mIWnrY8lM6M8dJWNFZpnfnurYvQwH7b26mPF9f9QwyK89orBqn+tbI+LWKy/JwvrkhnH9guzLbwC6rfZZy3FPGSWgzfFzizSmz1NjPN7iChqNsfPTjUclvrghSa6ArGUxFnX8VcMHJurg4WZluIrcblM5DmNQRPGgswtBScCr3ZCYzf7+FMfvZTi+dOb5LOqqf4EnnXkeBZ93r3hXD0me1z0oKL1dxblboRbFuGae1/yyyAIHroWGy1xvr2MVJRLWzMHzyInsda1Tn4ccmeS5owIWOR9t9iWp+GxRJHx2Q65jHHVkCv8+r6HgD9QNoDgyY6JKtSyan9wgF85ca8uxexgOSXFtHebuo+R47tpA9X3+SMZ8CKqkfz35btCx6iuOBc+a/YbUvBSIpLe801P/llP0VpPBfIWhW8Je96LrwpdFxAdGXESwzzm5HoHOKw/fqoiypUh37l45m4QJHRXwIZKRZl46WkYUkIX8SGuuQyRgstTSayZcC8bcfe2YMBZlchelUe1vT3ncHoZDIvzQPfvoCBHU7zwpOafo6/Hja5iLdtbG0CKUVQPWwJx8ZPI5UVSl5Y/n3SuJzNkxNveOuHAIRQBvPizyCi2NQdYhOjSuBBDFcXzxhghz7rw8frUe2qhk35UWLVoDEfxkKebpvYgGbwjKqhSbtUKrCEV1Br8W7xtxsViu9ZSaQs8rzcjuUuFdjnHfiPjyiIvF5XuHlgVLk4vCxQeZBSnkqyR/xOgaQ6oxCfwXTf6+9NPx+2xlfgalV5XaklYYHx/oISgIVAj4E8O/d0q851cazo1aWgJlnUUmM+8l7i2ma+fOQmFboZxqoE0OSo9wAkWlkrpFbFJAFckZEImLAqfNDcd4wvCNW5g/beU9rqEIP8xX9Uo6RLTCM+jtRvb7w40ncQ7FtuhO0Y8WKu+WPJfvD8Wq+Bjl1rECScesVJaV5i21LHRorhbF0T2H57Cwr0UdFrAWKu1DG+7tu0ZacJGYcHfNAx7//eNnQvFzhaT4WlGjynkQHaLwMmPBKWBAlmBh0Akgc17HqrPYGzz5zH3w1Eu0gdbL/HZ6rH5Vej61QFSIvmtRP+kD5t0CJ+IfNzyHnKdvbm9gQz4gcV+/NTgWHUnwELN0ldB3rRnhISiUy4aUQkhhMahQPsQrUzTp0tqCFpoKD1u83+tuOGqUPwxpqZ3AP2cXRx/8GuSvsuel3GppO3MIBCJfkrgPuTqRM1BRoVWyz1COZ2D3aFYpEsu0xVFxLVoBtStZOnL8vL8YcdH/7ljg1Gp0ueTocPLM0RYns2NobZxN8Fn4s91mC0QdLbmO0hRP1HFoQljIWwr+KLC0+c58zCIneyAUXGfDob+Pj71mfIonjIrJ1sNwSNZa27xDQ4dYCVRU4l4QcaNOa8bDMSrfCw26JdpATU2TxVuAbuNx1zyHXmSlM8I7Vv5m7rwi0czWDltgrZnmdlBbnGVCj2NDCkC3bLknogiUIUpOH7zxP1G0pqici2OqAHeFyIE3UTN5xsfgNjNc8xhf3xB1SOSXqAMfOTV2egW1JrZwm9QcmTGQjBw36bvOhgNvXDs2jx/VtGQrqtWHrC3wFq+WbrE+zL2gaLF2PBxnboDcRmtLES3bp51z94CeXmuU0zjaQCf+VPL5y1hJgJ/KaIBoghqvXN83ns3pZsFxfe+IC2Ylu/2D+8T+oPGUS3CSzhraCkg6Zj4Gi0JLCxIQprZwrCXqwLNOow4J+5Z9Q+BHk89unORSxriuhoNxJGqonRtEED5WeGCDg1BamCxBLqX2fsYUT0ttzxQEEJmOvaIusl1AD7XUCYluj5EPAM7f2njKbZT8E4cxO/aO99xrhZ7HgJwHQY8k/DG9eZGgrhHZDgdLY8mIiGxr6pwuBbyOFrrKbmetaMmtjKMOoV7JzeArW+9FR1uLXeZj0KV3ughdV8OhPc1aUnw6dkVpg57JJsnROhobLgF1lpU+8zZ5gluh2DNDwdljoyyY2YR6GVeqwmPCt7MUxZX2KPJXGSei3L+WLGuR5FUFhScVlwLJzBqSObYYkLffa5BalE1zwJ3KO2TAU9ELKKu7LpBoEyJnYCEqVdo62JZ7tjOaF9cC1jy7/8A3DZ7FjQDdb5c215oCZYg3B/+dIciAdHatDgdVQoKagS2AnXsrqIkylKixsHCaYyUSy0C3BsKEY4J8HcU4B0V/BCkgpzctAFwD1SbaRg3LdYN8nHHDvmTXkAxQbiI+xl3n7VZm5SiwEGfVTryPLQ/RGnWUhcyeySx32QejBS2dbOcWNl6wthiURXMJMHUEPiDjjFZTSY+ya80TnQJ0/5kksHfhQxp/RDxNi1/Gw1Ibs1bjgH7I5qVQkmNBQxYiBwqt2mfR5bmoqcxRbf5rf3uqaKNA1DGnLBQxwS0i4gsb7p9y6zoqlyjb9irgzMwJ0QfH6RTJ/Srw5rN1CB64tNtogSKxllxHKbzi/djop3VPYdW104Z9ay9Rgm9tUbsuyCTFy7jN1RdoHLk2ruO/mxNrRVw+3JaGkqUhYwtEX5n5ai+aQi8woFk1IUXQHvRaLabb34riS25Fu/TMO3Ss3Mz9ai9+haBH2WUYjfH4y6Xc9lzGDK2Q3aeD99zSgqQAB56tI0GtrW07WgMUV1b5oNbgnKOEvcAhyG75KdKa84SokHjfmYWH0VpDS2dafP0WejXzDOZ2keG29KUa90E7BSTv1ZyUZ6TkKkpGnbEzz+7Y6xhtMBrZnGh23GqPZzyaEv575TgKvnJQV2Ug4bfFcKBuUA4ZyHOgHLaEwBYPOZqMMoxR9TFRoE2hcyiDRpNtYmUNcO1kWTvOJlQcAAvvlk1qCCayHo1np56ZgpBBHUgGIo61lh6eUxV1BnT1vOcscMw1m06NoX1FafPSouiSX8g+3xaQgaLTCrwzi5NnL4rGWojM1C2Yr9cFjAZ6PqMO8/zGkMOypeXPHCj8CCe2pAt2gerarAdecgxbFvGWPMPWqMOeymvtS6aLNG31oSRYi6pqzQhs+bsWFy2LVYE8Q+b6Qvel5G8L7YWGXALjn23j7pm0689Cy5Ws8rDsnufDfkxyPHn+H5O9yY0gIFDvYow4P2XfcZRuZi44Vl+x1iLhc4Qcz3c2jAO6zm/BfKU4bGnzdGj8Oai6GKSwd8RhIZX8czMZGIwtUYekmw8lg61RBy4+S3dRhmTVZ1cRalSy0QadfFFTzUGSFeefAfHAUj6JmMMClQVKJqMUA1XIma4EolIV6yDxnC3e4/1nx2srjGdROnIEOA8i8qwM1LNL4GaZhHMFB4yiScX8FhhfCjXKvL3eLRuAPk9F0cfg2k0W7SIyHXOFsXIdLGkG9PqiDZ4ZDjXbnVbFt9/7yDJg+XVyzTwjysC1bgSgqYTlGfDGCA0OQYRoMdGosBb2RzEfH7fwA/SYXMAdak86tIHwoZFR1sA85XVnYOFFG7bCXiKi/1OCOEZrESgbG6FlshJczz7eGncrGC/iAguucTkFePiK+jhRS12h1yDa/KRR9Oi8Ciq1rdEry1q7FeyAHm6UnZeKTIFTCaHQFNkIaJzcod5Ya30wF66Z1FmajJQzW7BDPrsUel8XqkpSPFu0hxfX92gNLUlyHO5a/yqOR5ZKKW1AapDptlrug1EqEQrBAOFA5h4JE7YoFlsh70fIUBbLccuO2vvP1u6sgcd/rjtr1oyJfM8cbWx+PDg5Lw5dj0GtbhyZXahrwcubSwAvQcSQ6ZhL344q8jtW+aahUCoLrcmzlBOaKluww6O+LqH3EnhANUZgDF4/L2oNLUlyXU7XktISlpyQDFBPNV1meXPZ8fDtoO6Kd4xuy9aPyKdk6ds98Iwh4UoRJeeRrfi2SOpF13EzdFN+xMyAmB9a7HBks2zNFNiTaunzsQxHi7pKIi3DAdtjw/2TKRaVgtCNt5PBHQf+uDbqYGTKngK14P0Vvvq6QwidUZpZ4BRy1jgaiglFMxmgttZoIh6uhToDii1zZw0ozbXrT6ElTSmcu2qgiuPEgTxQlqZieDgSHTeD82GuzYlHfDd6n/m7sWuFtVS0yEit4liGQzuH0ma8FuXGazTyCv/GyVcb7Yg6qJa0Z8gCzVWUC2sQbWQ7dKr43vJSrwpMvLU+UVOITnmntRC51UQnY8i5LHn9CuWyhqM2kkAzZceEjJVs+yqChFirGJDQz/L7ugQwPujFs6luPgNY3w7Ro+rYOKc6UiwJTNbAefYNr+JYhgNk/6kAMpDMrFFXiTbG2mML/5aowxaWtU0OtSrOVJpTmKFYslvlXkVQz9SOY4G2Lxl9urYfJQFbC0m/NbpK1DFXQ7IENR1LCUWLXybpDnJnxmQMcyeb6PYdVXmPRwIqNxttoKlU84Pv2Xd96TUGZwKLOvHP0mZlxCWiW73wWuAa2eh4d9hJb1xFWpMEcswab4zvpYKank+Cs3wo2TYgzkV5sxZ1oB1ENLXP4jjqkppCuuuSHD8FtNGYmwNL78WueUu7O4p0JdIz79axZbvbOaCzajc6KtflOU7VgS3JcbTetHX/KcGgZqv9RSolyrCAqQXZoz3PVU+Oj+ckyntNDctpsN9Pdi6LXIrhXsQxIw7UDE87W9Oxluv48AOeFO+kTDI5FtLADOz+V7YtPQQedbYoya50GY+6Yx088mzUga6SKD8E0XFtrmUMNNQhelVCOytLlsMpVM8WiHZKu49Tg8gF556NeMY0lffl/kV1HTdD3og8dwkiVJ0oSoPMWlRHHGuWayvQVbyeTL0DuuqxC3rr91/Y/lKugwdom0VFhRmVFjBKqm2FzHNAU61JO8dQ9Vm7CNgL2nUtQjyFywSPRR7h0DhMwZO/y2C4s/RkLcwhdM23DF68bsE1yekCBl/h3lLtBXUVZydzXp6x43U1HkM7h2p54wAydrUqU1DMZKkq18/UvOwJMuBSNV4L30rxdkXo5hPHNltIet1BQGRsH7ryoJLmKsLlnDiv2bXwUmERzIarFk2U0JzKycK+1tKkhLqMR8uWtof2cnBP2foUbTJIEq87RHs+/Gxo3HJ8aSMid6BALnMOSee1CtnSMiNz3jkPEE2VbQf/xAPKwpaWI+6fKOMyMO2SWzOW8kvFSBC/lN9kRQtzODeqiiPASE73Dh//b6o6uQp1GoyEf4qkfWsZ1SLja87XroUcv1Xp97EjDjehAlThVuZa2k+rsp5qk1WYr1nOEnXY6Ekiae34KQ5FHS00lX5P2c2mriJEYmv5ob0g4eqDQumgq1Yn+QhqL1AfSwVmog61KGu05RiMhNqDcRsIkUjW4yfDnats5iwpYMvCgml8siq0LbD4t2xTa0dGO3SKXsfV0CInG2ihEVth0TS21JAUn3PUIkfVOJtXc2UB/o4C0qLGcXOOLWOHovcc5wJ5C8bXmE6j4jl4roz452gQxmf36ZAAmt48Cqt2451jRB0opxrPqRxjgmUqdy0+dmqrFRRYYBjGGvnyMaHnV9azzozj3LGl06okuQ81c74nryi/NOp8UvKcigfvNhpkuba5TY2W7tPivpSDIQPPPKdjRYHqnE4FzqH9SrL3afzKdsFk09PvnLChox2iDo5vzXtBcWUp1qMBpZDdM2NKVwm7a3cYVM8hvBdttCisqGvGHjQvl9a/ZuDLMTqoZqSEFp7sNVS964dzmdDjJjMuexyLu7VI8U71sMqck8FVabuElr0jHjU6oY80O+9sVrUEXjc6J/OsjlUncyr4ZrP7y7vHQkdxgh4484yirT227b0RIYIQBdbOHWvsrdYG6piqqjF0zM0mTdFVpaZDbYBtSGvpLp6oZKhIB1WWVVjx5Mey4BaaSqFaNqF51aDA6zJ036IzC4loQw+nDCxOfrs0l9Ai2QI8dSKoMOCwZHhoUSYZ7hJIU1uaHqLmTrELoIQ2YUq2a7AcqOgMRGpzOzeiDR+eeckdFyiRhrlcKzJgyOVyF3Eqw9FSDMhYFDVW6UdVCzLA8mw2eqpVB40hZC40EJoskytRu5HtuHsVwaBm26/sARsDochAEjG7oKJPlwyeSvYsp85wtIb4kvYSo0sQwWTvCVBvqL1jR6bG9B4NL1fX6NIJV+0H5dsc/P+Sw6cEx9U9cVQuY55vgbULI4GazaxdVTiV4cCBs3roqlpIZpUoJbtfh6S0hBjw+k3M8r8zcH39YbK1GzjZ6244ilY/41nvCe+FF4XmkFjNQDS5tjugRTojbBi3ICGpVeFeC9+Ggr01EAOIPLIQrdtC4FhQc6FPXBbELxK26K1brrQI5wzeq2Fvj1boSSfnaH4x6iXHaR0hnaeKQok/ZNjYy14bl96WfABnQf8qAqEMRBvZCP7oINGrTZIzMKUfFJXUmgR3yvuSao5VD8LoLPdaCrfUlGR2btMyIlv0BVctxyFPkN0BMcvPrx1fkuQ83WyS3GKwFL6jR7L5E2qaYpB4x2v37+86EczRM3PQxqOlut115M+y27fWgBCF4at51ukxBCQMBtQmbwln1iTVW0FVxUhln2m6KRjGRKRi90flAUVW6z8fFnGxAZ16pKksV4ErscTc9dVlHOrMXaS3WSFPuY5ibXL0swKPrHa/DBFC8WTJ5zKJdQNOwjcFukxitGYy8CZ4HO65NGus+Z1jtD5pkaZeNcPBoNaOybGOk1DmiXpX2UXePa3JRn3g2Xt/wDDxaus4eK+rycgRzJPsPZXj9zYet9tgNDiRWoID46Gws/a5RPMW9mPAN8+Q195LOY4S7D6TG2I4RCLZcx06nuLJOM3BfXMMaus15q7h/Gpozg4l17E2kNQZIEFea2zKOYXkc5we77LWQy46ctWr2Z5I8iEtuEqGQ1IcPbT2Ho/9d0m8kuugYsteT8HdUlsOFEx2AyDnNP/Qm2o71u5prX3EFKJnVOjaeQ/93dbF92+ZoBOIEFqKe8t9jfM1tdHG+JkskKiiPfl7i69vPzu2HNtD1CSxwJZxGt+LtfD2M+9O/kp1ePa+p8dXd/CuVSntBdJAnWiXrivckxOBmoK/MahTDqmo0Ai8O3r4pdoHvGvhzIWYmejBvcvNXHeoT0GxoBDX9tEQ/vIofejC7D3yat6f7UUZ9bI5Fm7W2BdlUw1QmlRHZZvTKSxuOO5MMaA24trsOCel1N0XbsQ8F1FngHLVNmVcN5IBChgdIZn9oIaeXyTQaDi9kFoh0W9HTDA37t1wIgZDjYr2G5xFyk3zqxXesXyFlkZZoKfJiOdgTZJv2FpPY5FXYDrt0caRsK5m29dPwfidUrqdhg9+yTKS9DEsFqdsGwseyFIvqZqog8eo+LCFphJ6t7YYaYk40GgWTMqipfYFW/+G/ltLJp8DWvh/dShLaKnp0GoGKLeWuuOKwFuA497Dw2T0qW4olpYMOkNNMSZZvNV7Jjh5zOihGe+tnrLfWyt8f85XuyEc43PXYQwyeczx/aLcHr3yEuWBtj4jA4QBKfBO5H+3UFPje0LjZyjTk8MgH8o18E5LUlybcd5/ZsCnSfE5+FiXJskWmirT/mKKFsORGZstxzJQV6FLKWpzzTGZjgOP/1B/MsDjZ/f7ZqhL1wCFgXNjbwHdQhnZaTH7rEtzQOQmUcsgiURQaL5V0Td6a8v8Gf/WeI+dO7J7OcW9zu88FlPKNh40CnPc64nSiAHcg2rlpdeokDwvp3bLMzLYlIREP5iYWtq95prWXUW1Zw39ew611Xj8wFkanGxSGi1Qsw+4qOOQwor3UGgJleo8spqBd4wJVBQiLThnw+G9lFyA7sHGmvKjJpJBH9WqhrZCpJhtF+LdLe2pAYcW/0NzA1dcKCrFpHPHPf0AX50B+qN2fp7DcSTHcxtqMdy17YTO4TnKPeinV7PXDuwRdXA20OF7j4H5umXtOhkUPM0ppUriR91GVoKrkWLN7oEgDzIXdaAtqLmoshQmZV4Qzrf2+nM4Z8NREv7yB9mJyxhLfp4Kip4y782xagmW+orh0bPtYHjuQOgxN2Y22tkKdCoPOvu8l3G8PMBSXgQVqlD3Mu6t5Zr6a2XqNqwN1qiWax3zN4xRS+HmpYDXOqWhhI4lhFW5m5HgUhtkNq2xw9pc1FF2TLvfkGirfWGot9qS/kM4V8NBLVJ2pLMoZw26xGC2DcUW2FhJQrv23TlOUpVo4hAYFUWlmXNKrBfqEvc+/i0Pb682IDxe1Evm3k597JrRAEawpR37qZ/F9by/oubLQESsFdFl3PPcNcueHVcGdPfT0FRXTQm6ue6YawPtw8xWME+jDpxh2UEQ55oxXE84UDuSwbkaDm3mC3jma+9i+neLwamhsCp7nyKAJbWf+ozMOXlyZeyo88Z5PbSmtil7gWE+V+NRYzTGkLs558gD3ZaJNKbAZmS3n87Mu9pjS7v1TCPWswD5XMkhSM4U2au9v2sL9coglTbqGUyjjkeOaKps0lGRz1aco+EQjhMcANGAdhe1E9Nx1FhbZYItaEmSy6kt7fxHVXSomvfQmIi2QN5snAAm/Ngb52g8GI21Iss5yINkN+nKzMuWY61Rcnu1OY0l6CyRXWNa7vnQb4rRyDrbZwEJ00J7SL4qYmE8shJcoV/rxiPjqEPrdEBTZRJ1Po7shj1zOEfD4b2IDkGVdnbyMsaX4dGYD2odsvdLx38IohFRSeacWj+UeWUnN79lfLPbqtaCRJMiKnOPxzqWIaYCaoV6EUqfY91f5rxUWuO2+XsA/UnFlrmPPY7lrFN4ZfeDPxv4EEsCuiTF0VVZXTIaYKmgbwmiDgu/XjslR5KlqXTfzexDfgjnaDhKUlzeIJsUN8nvfImzzRaz2Q9NHmMpSU4hlY2G5YVATQc6VM7o2AqWlor37FgtebOlFmortOxAXV3GAuv5RBnyZVuoqSXw+PWwaq0hyb4zuRkJ+isPHTUlEcvCK0GeyS2IDDJJ8TmY5CpPRTz4x2wI2dpKe4pzMxw+1pIUZxxrN9Eqk/mpl9yKmrEzt7If130XviqUKBly5pyMkXlFVSOCE4WdAr4pEVRGUp55rrljUXnHiKYYELsjntKAaDWjov3Y3TXkdakVs/Mq8658uzedwGE5GUyGwoELa7NVqRa0rTydhHiJWEQ8GZqKobv1TqN1bobj44bnsuCpTM9MVMeWZn+XCY5J9r5RckvV/1n5K0dEzgXkITLbCe8B0Q2Zucg6Oxa1x6vV0Uro2GBAVLmr1REN1N5f7XGiSW2JRGynhjVIg8EWivXQ8zEYmq7ukZc5W+h/k6kUJ6FsaV++BIn5TNiYqR1ZwzkZDrmnstHRnRqKMU/R+roGdvrLUmwUT6rFD4FkO1uceg6713GwFCU+badFV58whpnDt0f/sSw0kaTYI0DI5kXHCy1q3GJ9z8oC4mND8TMWReT7lIVi6Tljga3xXjTBROEfLY8x3rOio6PjxoAFRdKeU6DTsXqTJYEJhw51Y99qORptQ9RarTW4PBX0prrNQI1iMfRc4mWLSsawsFIKKkDm3MhtcgLOGaIsRaSoV89V8j7GXiuYoj7T/FDOGF14dHTD0dHRAaIGNJrdEVEcFij1FBYiFE5HR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR8eJ8f8NUSZMtL9o7QAAAABJRU5ErkJggg==) left center/contain no-repeat
+    }
+
+    /* Quick access: soft tiles as wide as their name, each with its own icon colour */
+    .qh {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 26px;
+      padding-left: 8px;
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: hsl(var(--shell-label))
+    }
+
+    .weave {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px
+    }
+
+    .tile {
+      --c: hsl(var(--foreground));
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 5px 0 4px;
+      border-radius: 8px;
+      white-space: nowrap;
+      letter-spacing: -.01em;
+      font-size: 12px;
+      font-weight: 500;
+      color: hsl(var(--foreground));
+      background: hsl(var(--shell-tile));
+      transition: background-color .14s
+    }
+
+    .tile .chip {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      flex: none;
+      border-radius: 6px;
+      color: var(--c);
+      background: color-mix(in srgb, var(--c) 9%, transparent)
+    }
+
+    .tile svg {
+      width: 13px;
+      height: 13px;
+      stroke-width: 2
+    }
+
+    .tile small {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--c)
+    }
+
+    button.tile:hover {
+      background: color-mix(in srgb, var(--c) 7%, hsl(var(--shell-tile)))
+    }
+
+    button.tile:active {
+      background: color-mix(in srgb, var(--c) 14%, hsl(var(--shell-tile)))
+    }
+
+    .tile.on,
+    button.tile.on:hover {
+      background: color-mix(in srgb, var(--c) 15%, hsl(var(--shell-tile)));
+      font-weight: 600
+    }
+
+    .tile.on .chip {
+      background: var(--c);
+      color: hsl(var(--shell-raised))
+    }
+
+    .tile[draggable=true] {
+      cursor: grab
+    }
+
+    .tile.over {
+      box-shadow: inset 3px 0 0 var(--c)
+    }
+
+    .tile.drag {
+      opacity: .4
+    }
+
+    .tile .x {
+      margin: 0 -3px 0 auto;
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      color: hsl(var(--shell-label))
+    }
+
+    .tile .x:hover {
+      background: hsl(var(--shell-active));
+      color: hsl(var(--foreground))
+    }
+
+    .hint {
+      margin: 10px 0 6px;
+      padding-left: 8px;
+      font-size: 12px;
+      color: hsl(var(--shell-label))
+    }
+
+    .add .tile {
+      background: hsl(var(--shell-hover))
+    }
+
+    .add .tile>svg {
+      margin-left: auto;
+      color: hsl(var(--shell-label))
+    }
+
+    .flip {
+      transform: scaleX(-1)
+    }
+
+    #opener {
+      width: auto;
+      height: 42px;
+      margin: 0 8px 2px;
+      padding: 0 10px 0 7px;
+      background: hsl(var(--shell-raised));
+      color: hsl(var(--foreground));
+      font-weight: 600;
+      flex: none
+    }
+
+    #opener:hover,
+    #opener[aria-expanded=true] {
+      background: hsl(var(--shell-active))
+    }
+
+    #opener.has {
+      background: color-mix(in srgb, var(--m) 9%, hsl(var(--shell)))
+    }
+
+    #opener.has:hover,
+    #opener.has[aria-expanded=true] {
+      background: color-mix(in srgb, var(--m) 18%, hsl(var(--shell-raised)))
+    }
+
+    #opener small {
+      color: hsl(var(--shell-foreground));
+      font-size: 12px
+    }
+
+    #opener .chev {
+      width: 14px;
+      height: 14px;
+      color: hsl(var(--shell-foreground))
+    }
+
+    .mc {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      flex: none;
+      background: var(--m);
+      color: hsl(var(--background))
+    }
+
+    .mc svg {
+      width: 15px;
+      height: 15px
+    }
+
+    .row>.mc {
+      flex: none
+    }
+
+    .mc.s {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      color: var(--m);
+      background: color-mix(in srgb, var(--m) 9%, transparent)
+    }
+
+    .mc.s svg {
+      width: 13px;
+      height: 13px
+    }
+
+    #body .row.on {
+      background: hsl(var(--shell-active))
+    }
+
+    #body .row.on>svg {
+      color: var(--m)
+    }
+
+    #body .row.on .mc.s {
+      background: var(--m);
+      color: hsl(var(--background))
+    }
+
+    /* Module picker: changer + list become one panel */
+    .picking #opener.row[aria-expanded] {
+      height: 54px;
+      margin-bottom: 0;
+      padding: 0 8px;
+      gap: 10px;
+      border-radius: 12px 12px 0 0;
+      background: hsl(var(--shell-tile))
+    }
+
+    .picking #opener .mc {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px
+    }
+
+    .picking #opener .mc svg {
+      width: 18px;
+      height: 18px
+    }
+
+    #opener em {
+      display: block;
+      font-style: normal;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 400;
+      color: hsl(var(--shell-label));
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    #opener .who {
+      flex: 1;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    #opener .end {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px
+    }
+
+    .picking #opener.row:hover .end {
+      background: hsl(var(--foreground)/.08)
+    }
+
+    .picking #body {
+      margin: 0 8px;
+      padding: 0 6px 6px;
+      border-radius: 0 0 12px 12px;
+      background: hsl(var(--shell-tile))
+    }
+
+    .picking #body .field {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin: 0 2px;
+      background: color-mix(in srgb, hsl(var(--foreground)) 7%, hsl(var(--shell-tile)));
+      box-shadow: 0 0 0 2px hsl(var(--shell-tile)), 0 6px 0 2px hsl(var(--shell-tile))
+    }
+
+    .picking #body .row {
+      height: 30px;
+      padding: 0 6px;
+      color: hsl(var(--foreground))
+    }
+
+    .picking #body .row.two {
+      height: 42px
+    }
+
+    .picking #body .row:hover,
+    .picking #body .row.hot {
+      background: hsl(var(--foreground)/.07)
+    }
+
+    .picking #body .row small {
+      opacity: 0
+    }
+
+    .picking #body .row:hover small,
+    .picking #body .row.hot small {
+      opacity: 1
+    }
+
+    .picking #body .row.two .cnt {
+      display: grid;
+      place-items: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 6px;
+      flex: none;
+      background: hsl(var(--foreground)/.09);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums
+    }
+
+    .picking #body .mc.s {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px
+    }
+
+    .picking #body .mc.s svg {
+      width: 14px;
+      height: 14px
+    }
+
+    .picking #body .two b {
+      font-weight: 500
+    }
+
+    .picking #body .two em {
+      font-size: 12px;
+      line-height: 1.3
+    }
+
+    .picking #body mark {
+      background: none;
+      color: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px
+    }
+
+    .picking .foot {
+      padding-top: 10px
+    }
+
+    #where .mc {
+      width: 24px;
+      height: 24px
+    }
+
+    .scroll {
+      flex: 1 1 0;
+      min-height: 180px;
+      overflow-y: auto;
+      padding: 6px 8px 10px
+    }
+
+    .in {
+      animation: in .18s ease-out
+    }
+
+    @keyframes in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px)
+      }
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      color: hsl(var(--shell-label));
+      cursor: text
+    }
+
+    .field:hover,
+    .field:focus-within {
+      background: hsl(var(--shell-hover))
+    }
+
+    .field input {
+      flex: 1;
+      width: 0;
+      background: none;
+      border: 0;
+      outline: 0;
+      color: hsl(var(--foreground));
+      padding: 0
+    }
+
+    .field input::placeholder {
+      color: hsl(var(--shell-label));
+      opacity: 1
+    }
+
+    .sec {
+      margin-top: 8px
+    }
+
+    .none {
+      padding: 14px 8px;
+      color: hsl(var(--shell-label))
+    }
+
+    .foot {
+      flex: none;
+      padding: 6px 16px 7px;
+      font-size: 11px;
+      color: hsl(var(--shell-label));
+    }
+
+    #scrim {
+      display: none
+    }
+  </style>
+  <div id="app">
+    <aside id="side" aria-label="Main navigation">
+      <div class="inner">
+        <div class="top">
+          <div class="brand">
+            <div class="mark" role="img" aria-label="WeavoGo"></div>
+            <button class="ib" id="collapse" aria-label="Collapse sidebar" title="Collapse sidebar"><svg class="flip">
+                <use href="#i-list-indent-increase" />
+              </svg></button>
+          </div>
+          <nav id="quick" aria-label="Quick access"></nav>
+        </div>
+        <button class="row" id="opener" aria-expanded="false" aria-controls="body"></button>
+        <div class="scroll" id="body"></div>
+        <div class="foot">WeavoGo © 2026 RAS Tech Co.</div>
+      </div>
+    </aside>
+    <div id="scrim"></div>
+
+    <style>
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        height: 44px;
+        padding: 0 10px 0 16px;
+        background: hsl(var(--shell));
+        flex: none;
+        position: relative;
+        z-index: 5
+      }
+
+      #menu {
+        display: none;
+        margin-right: 10px
+      }
+
+      .closed #menu {
+        display: grid
+      }
+
+      .closed header {
+        padding-left: 8px
+      }
+
+      #where {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap
+      }
+
+      #where b {
+        font-weight: 600;
+        font-size: 14px
+      }
+
+      #where i {
+        font-style: normal;
+        color: hsl(var(--shell-label));
+        overflow: hidden;
+        text-overflow: ellipsis
+      }
+
+      #where i::before {
+        content: "";
+        display: inline-block;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        margin-right: 8px;
+        vertical-align: middle
+      }
+
+      #find {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: clamp(170px, 22vw, 280px);
+        height: 30px;
+        margin-right: 6px;
+        padding: 0 5px 0 10px;
+        border-radius: 8px;
+        background: hsl(var(--shell-hover));
+        color: hsl(var(--shell-label));
+        flex: none;
+        transition: background-color .14s, color .14s
+      }
+
+      #find:hover {
+        background: hsl(var(--shell-active));
+        color: hsl(var(--foreground))
+      }
+
+      #find span {
+        flex: 1
+      }
+
+      kbd {
+        font: 500 11px/20px "Ubuntu Sans", sans-serif;
+        padding: 0 5px;
+        border-radius: 6px;
+        background: hsl(var(--shell));
+        color: hsl(var(--shell-label))
+      }
+
+      #find2 {
+        display: none
+      }
+
+      #me {
+        width: 28px;
+        height: 28px;
+        margin-left: 6px;
+        border-radius: 8px;
+        background: hsl(var(--foreground));
+        color: hsl(var(--background));
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        flex: none
+      }
+
+      #me:hover,
+      #me[aria-expanded=true] {
+        box-shadow: 0 0 0 2px hsl(var(--shell-active))
+      }
+
+      #strip {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        height: 38px;
+        padding: 0 6px 0 8px;
+        background: hsl(var(--strip));
+        flex: none
+      }
+
+      #ts {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 26px;
+        margin: 0 2px 6px 0;
+        padding: 0 5px 0 8px;
+        border-radius: 8px;
+        background: hsl(var(--shell)/.75);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: hsl(var(--shell-foreground));
+        flex: none;
+        position: relative;
+        z-index: 3
+      }
+
+      #ts:hover,
+      #ts[aria-expanded=true] {
+        background: hsl(var(--shell));
+        color: hsl(var(--foreground))
+      }
+
+      #ts svg {
+        width: 13px;
+        height: 13px
+      }
+
+      #strip.left #ts::after {
+        content: "";
+        position: absolute;
+        left: 100%;
+        top: -6px;
+        bottom: -6px;
+        width: 22px;
+        margin-left: 2px;
+        pointer-events: none;
+        background: linear-gradient(90deg, hsl(var(--strip)), transparent)
+      }
+
+      #tabs {
+        flex: 1;
+        display: flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 38px;
+        padding: 0 0 0 8px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none
+      }
+
+      .tab {
+        flex: 0 0 176px;
+        height: 32px;
+        position: relative;
+        font-size: 12px;
+        color: hsl(var(--shell-foreground))
+      }
+
+      @media(hover:hover) {
+        .tab:not(.on):not(:hover):not(:focus-within) .c {
+          display: none
+        }
+      }
+
+      .tab.pin {
+        flex-basis: 40px
+      }
+
+      .tab.pin .t {
+        padding: 0;
+        justify-content: center
+      }
+
+      .tab>div {
+        position: absolute;
+        inset: 0 0 4px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        transition: background-color .14s
+      }
+
+      .tab:not(.on):hover>div {
+        background: hsl(var(--shell)/.8);
+        color: hsl(var(--foreground))
+      }
+
+      .tab::after {
+        content: "";
+        position: absolute;
+        right: -2px;
+        top: 6px;
+        width: 1px;
+        height: 16px;
+        background: hsl(var(--shell-label)/.45)
+      }
+
+      .tab:hover::after,
+      .tab.on::after,
+      .tab:has(+.on)::after,
+      .tab:has(+.tab:hover)::after,
+      .tab:has(+:not(.tab))::after {
+        opacity: 0
+      }
+
+      .tab .t {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        height: 100%;
+        padding-left: 11px;
+        overflow: hidden;
+        white-space: nowrap;
+        border-radius: 8px
+      }
+
+      .tab .t span {
+        flex: 1;
+        overflow: hidden;
+        -webkit-mask: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+        mask: linear-gradient(90deg, #000 calc(100% - 14px), transparent)
+      }
+
+      .tab svg {
+        width: 14px;
+        height: 14px
+      }
+
+      .tab .c {
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        margin-right: 6px;
+        border-radius: 50%;
+        flex: none
+      }
+
+      .tab .c:hover {
+        background: hsl(var(--shell-label)/.28)
+      }
+
+      .tab .c svg {
+        width: 11px;
+        height: 11px;
+        stroke-width: 2.25
+      }
+
+      /* Active tab: joins the page, with Chrome's curved feet */
+      .tab.on {
+        height: 34px;
+        z-index: 2;
+        border-radius: 10px 10px 0 0;
+        background: hsl(var(--background));
+        color: hsl(var(--foreground));
+        font-weight: 600
+      }
+
+      .tab.on>div {
+        inset: 0
+      }
+
+      .tab.on::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        right: -8px;
+        bottom: 0;
+        height: 8px;
+        pointer-events: none;
+        background: radial-gradient(circle at 0 0, transparent 7.5px, hsl(var(--background)) 8px) left/8px 8px no-repeat, radial-gradient(circle at 100% 0, transparent 7.5px, hsl(var(--background)) 8px) right/8px 8px no-repeat
+      }
+
+      /* Module group */
+      .gc {
+        position: relative;
+        flex: none;
+        height: 32px;
+        margin: 0 4px 0 6px;
+        padding-bottom: 4px
+      }
+
+      .gc b {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 22px;
+        margin-top: 3px;
+        padding: 0 8px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--m) 14%, transparent);
+        color: hsl(var(--foreground));
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap
+      }
+
+      .gc.cur b {
+        background: var(--m);
+        color: hsl(var(--background))
+      }
+
+      .gc b i {
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+        opacity: .85
+      }
+
+      .gc:not(.cur):hover b {
+        background: color-mix(in srgb, var(--m) 22%, transparent)
+      }
+
+      #new {
+        position: sticky;
+        right: 0;
+        z-index: 3;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 26px;
+        margin: 0 0 6px 4px;
+        border-radius: 8px;
+        flex: none;
+        background: hsl(var(--strip));
+        box-shadow: 0 0 0 8px hsl(var(--strip));
+        color: hsl(var(--shell-foreground))
+      }
+
+      #new:hover {
+        background: hsl(var(--shell));
+        color: hsl(var(--foreground))
+      }
+
+      #new svg {
+        width: 15px;
+        height: 15px
+      }
+
+      #strip.right #new::before {
+        content: "";
+        position: absolute;
+        right: 100%;
+        top: -6px;
+        bottom: -6px;
+        width: 22px;
+        pointer-events: none;
+        background: linear-gradient(270deg, hsl(var(--strip)), transparent)
+      }
+
+      #tsp {
+        position: absolute;
+        top: 36px;
+        left: 8px;
+        z-index: 12;
+        width: 320px;
+        max-width: calc(100vw - 16px);
+        max-height: min(460px, calc(100dvh - 110px));
+        display: flex;
+        flex-direction: column;
+        border-radius: 12px;
+        background: hsl(var(--shell-raised));
+        box-shadow: var(--pop-shadow);
+        animation: in .16s ease-out;
+        overflow: hidden
+      }
+
+      #tsp .field {
+        margin: 6px;
+        height: 34px;
+        background: hsl(var(--shell-hover));
+        flex: none
+      }
+
+      #tsl {
+        flex: 1;
+        overflow: auto;
+        padding: 0 6px 6px
+      }
+
+      #tsl .label {
+        gap: 7px;
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 12px;
+        font-weight: 600;
+        color: hsl(var(--foreground));
+        margin-top: 6px
+      }
+
+      #tsl .label small {
+        font-weight: 400;
+        color: hsl(var(--shell-label))
+      }
+
+      .tr {
+        display: flex;
+        align-items: center;
+        position: relative
+      }
+
+      .tr .row {
+        height: 32px;
+        padding-right: 34px
+      }
+
+      .tr .c {
+        position: absolute;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        color: hsl(var(--shell-label));
+        opacity: .0
+      }
+
+      .tr:hover .c,
+      .tr .c:focus-visible {
+        opacity: 1
+      }
+
+      .tr .c:hover {
+        background: hsl(var(--shell-active));
+        color: hsl(var(--foreground))
+      }
+
+      .tr .c svg {
+        width: 13px;
+        height: 13px
+      }
+
+      #tsf {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 6px 6px 14px;
+        font-size: 12px;
+        color: hsl(var(--shell-label))
+      }
+
+      #tsf button {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font-weight: 500;
+        color: hsl(var(--foreground))
+      }
+
+      #tsf button:hover {
+        background: hsl(var(--shell-active))
+      }
+
+      #tsf .bad,
+      #tsf .bad:hover {
+        background: hsl(var(--primary));
+        color: hsl(var(--primary-foreground))
+      }
+
+      .demo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin-top: 18px;
+        font-size: 12px;
+        color: hsl(var(--muted-foreground))
+      }
+
+      .demo button {
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 8px;
+        border: 1px solid hsl(var(--border))
+      }
+
+      .demo button:hover {
+        background: hsl(var(--muted))
+      }
+
+      #page {
+        flex: 1;
+        overflow: auto;
+        padding: 18px 20px 32px
+      }
+
+      #page h1 {
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 600;
+        letter-spacing: -.015em;
+        margin: 0 0 4px
+      }
+
+      #page p {
+        margin: 0;
+        color: hsl(var(--muted-foreground))
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px
+      }
+
+      th {
+        font-weight: 500;
+        text-align: left;
+        color: hsl(var(--muted-foreground))
+      }
+
+      th,
+      td {
+        padding: 7px 12px 7px 0;
+        border-bottom: 1px solid hsl(var(--border));
+        white-space: nowrap
+      }
+
+      td:first-child {
+        font-variant-numeric: tabular-nums;
+        color: hsl(var(--muted-foreground))
+      }
+
+      #page .note {
+        margin-top: 14px;
+        font-size: 13px
+      }
+
+      .blank {
+        margin-top: 16px;
+        padding: 40px 20px;
+        border-radius: 8px;
+        background: hsl(var(--muted)/.5);
+        text-align: center
+      }
+    </style>
+    <main>
+      <header>
+        <button class="ib fill" id="menu" aria-label="Open sidebar" title="Open sidebar"><svg>
+            <use href="#i-menu" />
+          </svg></button>
+        <div id="where"></div>
+        <button id="find" aria-label="Search, Control K"><svg>
+            <use href="#i-search" />
+          </svg><span>Search</span><kbd>Ctrl K</kbd></button>
+        <button class="ib" id="find2" aria-label="Search"><svg>
+            <use href="#i-search" />
+          </svg></button>
+        <button class="ib" data-p="ai" aria-label="Ask AI" title="Ask AI"><svg>
+            <use href="#i-sparkles" />
+          </svg></button>
+        <button class="ib wide" data-p="help" aria-label="Help and resources" title="Help and resources"><svg>
+            <use href="#i-book-open" />
+          </svg></button>
+        <button class="ib" data-p="msg" aria-label="Resolution board, 4 unread" title="Resolution board"><svg>
+            <use href="#i-message-circle" />
+          </svg><span class="n">4</span></button>
+        <button class="ib" data-p="bell" aria-label="Notifications, 3 unread" title="Notifications"><svg>
+            <use href="#i-bell" />
+          </svg><span class="n">3</span></button>
+        <button class="ib wide" data-p="apps" aria-label="All modules" title="All modules"><svg>
+            <use href="#i-grip" />
+          </svg></button>
+        <button id="me" data-p="me" aria-label="Profile">DU</button>
+        <div id="pop" role="dialog" hidden></div>
+      </header>
+      <div id="strip"><button id="ts" aria-expanded="false"></button>
+        <div id="tabs" role="tablist" aria-label="Open pages"></div>
+        <div id="tsp" role="dialog" aria-label="Search open tabs" hidden></div>
+      </div>
+      <section id="page"></section>
+    </main>
+  </div>
+
+  <style>
+    #pop {
+      position: absolute;
+      top: 42px;
+      right: 10px;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 76px);
+      overflow: auto;
+      padding: 5px;
+      border-radius: 12px;
+      background: hsl(var(--shell-raised));
+      box-shadow: var(--pop-shadow);
+      animation: in .16s ease-out
+    }
+
+    #pop.w {
+      width: 332px
+    }
+
+    #pop h2 {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0;
+      padding: 6px 8px 7px
+    }
+
+    #pop .row.two,
+    #pal .two {
+      height: auto;
+      padding: 6px 8px;
+      align-items: flex-start
+    }
+
+    .two em {
+      display: block;
+      font-style: normal;
+      font-size: 12px;
+      font-weight: 400;
+      color: hsl(var(--shell-label));
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .two b {
+      display: block;
+      font-weight: 500;
+      color: hsl(var(--foreground));
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      padding: 6px;
+      border-radius: 10px;
+      background: hsl(var(--shell))
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 4px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.25;
+      text-align: center;
+      color: hsl(var(--foreground));
+      position: relative
+    }
+
+    .app:hover {
+      background: hsl(var(--shell-active))
+    }
+
+    .app.on {
+      background: hsl(var(--shell-active));
+      font-weight: 600
+    }
+
+    .app .mc {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      color: var(--m);
+      background: color-mix(in srgb, var(--m) 9%, transparent)
+    }
+
+    .app .mc svg {
+      width: 20px;
+      height: 20px
+    }
+
+    .app.on .mc {
+      background: var(--m);
+      color: hsl(var(--background))
+    }
+
+    .app u {
+      position: absolute;
+      top: 6px;
+      left: calc(50% + 12px);
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: hsl(var(--foreground));
+      color: hsl(var(--background));
+      font-size: 10px;
+      line-height: 16px;
+      font-weight: 700;
+      text-decoration: none
+    }
+
+    .adm {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 2px;
+      padding-top: 4px
+    }
+
+    .seg {
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: hsl(var(--shell-active))
+    }
+
+    .seg button {
+      padding: 0 10px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: hsl(var(--shell-foreground))
+    }
+
+    .seg .on {
+      background: hsl(var(--shell-raised));
+      color: hsl(var(--foreground))
+    }
+
+    .set {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 36px;
+      padding: 0 4px 0 8px;
+      color: hsl(var(--shell-foreground))
+    }
+
+    .hr {
+      height: 6px
+    }
+
+    .ask {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 3px;
+      padding: 2px 2px 2px 10px;
+      border-radius: 8px;
+      background: hsl(var(--shell-active))
+    }
+
+    .ask input {
+      flex: 1;
+      background: none;
+      border: 0;
+      outline: 0;
+      height: 30px
+    }
+
+    #pal {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      justify-items: center;
+      align-items: start;
+      padding: 12vh 16px 16px;
+      background: hsl(240 5% 4%/.5)
+    }
+
+    #pal>div {
+      width: min(600px, 100%);
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      background: hsl(var(--shell-raised));
+      box-shadow: var(--pop-shadow);
+      animation: in .16s ease-out;
+      overflow: hidden
+    }
+
+    #pal label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 10px 0 14px;
+      flex: none
+    }
+
+    #pal input {
+      flex: 1;
+      background: none;
+      border: 0;
+      outline: 0;
+      font-size: 15px
+    }
+
+    #res {
+      overflow: auto;
+      padding: 5px
+    }
+
+    #res .label {
+      margin-top: 4px
+    }
+
+    #pal kbd {
+      background: hsl(var(--shell-active));
+      color: hsl(var(--shell-foreground))
+    }
+
+    .ask input::placeholder {
+      color: hsl(var(--shell-foreground));
+      opacity: 1
+    }
+
+    @media(max-width:1023px) {
+
+      #side,
+      .closed #side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 20;
+        width: min(304px, 86vw);
+        visibility: visible;
+        transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility .26s
+      }
+
+      .inner {
+        width: 100%
+      }
+
+      .closed #side {
+        transform: translateX(-100%);
+        visibility: hidden
+      }
+
+      #app:not(.closed) #scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        background: hsl(240 5% 4%/.5)
+      }
+
+      #menu {
+        display: grid
+      }
+
+      header {
+        height: 52px;
+        padding-left: 8px
+      }
+
+      #pop {
+        top: 50px
+      }
+
+      #side .row,
+      #side .field,
+      .tile,
+      .picking #body .row {
+        height: 44px
+      }
+
+      .picking #opener {
+        height: 58px !important
+      }
+
+      .picking #body .row.two {
+        height: 50px
+      }
+
+      .picking #body .row small {
+        opacity: 1
+      }
+
+      .ib {
+        width: 44px;
+        height: 44px
+      }
+
+      .brand {
+        height: 52px
+      }
+
+      .ib.sm,
+      .tile .x {
+        width: 36px;
+        height: 36px
+      }
+
+      .qh {
+        height: 36px
+      }
+
+      .n {
+        top: 6px;
+        right: 5px
+      }
+
+      .tile {
+        font-size: 13px
+      }
+    }
+
+    @media(max-width:767px) {
+      header {
+        gap: 0;
+        padding: 0 8px
+      }
+
+      #menu {
+        margin-right: 8px
+      }
+
+      #find,
+      .wide,
+      #where i {
+        display: none !important
+      }
+
+      #find2 {
+        display: grid
+      }
+
+      main {
+        flex-direction: column
+      }
+
+      #strip {
+        order: 3;
+        height: 52px;
+        align-items: center;
+        padding: 0 8px;
+      }
+
+      #ts,
+      #new {
+        height: 40px;
+        min-width: 40px;
+        margin-bottom: 0;
+        margin-top: 0
+      }
+
+      #tabs {
+        height: 52px;
+        align-items: center
+      }
+
+      .tab,
+      .tab.on {
+        flex: 0 0 140px;
+        height: 40px;
+        border-radius: 8px
+      }
+
+      .tab.pin,
+      .tab.on.pin {
+        flex-basis: 40px
+      }
+
+      .tab>div {
+        inset: 0
+      }
+
+      .tab.on::before {
+        display: none
+      }
+
+      .tab::after {
+        top: 12px
+      }
+
+      .gc {
+        height: 40px;
+        padding: 0
+      }
+
+      .gc b {
+        height: 30px;
+        margin-top: 5px
+      }
+
+      .tab .c {
+        width: 26px;
+        height: 30px;
+        margin-right: 2px
+      }
+
+      .tr .row {
+        height: 44px
+      }
+
+      .tr .c {
+        opacity: 1;
+        width: 36px;
+        height: 36px
+      }
+
+      #tsp {
+        top: auto;
+        bottom: 56px
+      }
+
+      #page {
+        padding: 20px 16px
+      }
+
+      .opt {
+        display: none
+      }
+
+      .field input {
+        font-size: 16px
+      }
+    }
+  </style>
+  <div id="pal" role="dialog" aria-modal="true" aria-label="Search modules and pages" hidden>
+    <div>
+      <label><svg>
+          <use href="#i-search" />
+        </svg><input id="pq" placeholder="Search modules and pages" autocomplete="off"
+          aria-label="Search modules and pages"><kbd>Esc</kbd></label>
+      <div id="res"></div>
+    </div>
+  </div>
+
+  <script>{
+      const { M, Q, A } = { "M": [{ "id": "hcm", "l": "HCM", "d": "HR, Payroll & Attendance", "i": "users", "n": [{ "id": "hcm-overview", "l": "Overview & Features", "d": "Key features and module capabilities", "i": "book-open" }, { "id": "workforce", "l": "Workforce", "i": "users", "c": [{ "id": "employees", "l": "Employee Database", "d": "Centralized employee records and history", "i": "user-circle" }, { "id": "performance", "l": "Performance", "d": "Track KPIs and employee efficiency metrics", "i": "trending-up" }, { "id": "onboarding", "l": "Onboarding", "d": "New hire processing and documentation", "i": "user-plus" }, { "id": "exit-mgmt", "l": "Exit Management", "d": "Resignation and clearance workflow", "i": "user-minus" }] }, { "id": "payroll", "l": "Payroll & Benefits", "i": "dollar-sign", "c": [{ "id": "salary", "l": "Salary Processing", "d": "Monthly salary calculation and disbursement", "i": "wallet" }, { "id": "loans", "l": "Loans & Advances", "d": "Employee loan requests and tracking", "i": "file-text" }, { "id": "tax", "l": "Taxation", "d": "Tax deductions and reporting", "i": "receipt" }] }, { "id": "attendance-leave", "l": "Time & Attendance", "i": "clock", "c": [{ "id": "attendance", "l": "Daily Attendance", "d": "Daily punch records and exceptions", "i": "clipboard-list" }, { "id": "shifts", "l": "Shift Roster", "d": "Shift scheduling and planning", "i": "calendar" }, { "id": "leaves", "l": "Leave Management", "d": "Leave applications and balances", "i": "file-check" }] }] }, { "id": "merchandising", "l": "Merchandising", "d": "T&A, Costing & Orders", "i": "shirt", "n": [{ "id": "merch-overview", "l": "Overview & Features", "d": "Merchandising module capabilities", "i": "book-open" }, { "id": "orders", "l": "Order Management", "i": "shopping-cart", "c": [{ "id": "buyer-orders", "l": "Buyer Orders", "d": "Purchase order tracking", "i": "file-text" }, { "id": "order-costing", "l": "Order Costing", "d": "Cost breakdown and analysis", "i": "calculator" }, { "id": "tna", "l": "Time & Action", "d": "T&A calendar and milestone tracking", "i": "calendar" }] }, { "id": "bom", "l": "Bill of Materials", "i": "clipboard-list", "c": [{ "id": "fabric-bom", "l": "Fabric BOM", "d": "Fabric consumption and booking", "i": "layers" }, { "id": "trims-bom", "l": "Trims BOM", "d": "Trims and accessories booking", "i": "tag" }, { "id": "packing-bom", "l": "Packing BOM", "d": "Packing materials and specs", "i": "package" }] }] }, { "id": "sample_development", "l": "Sample Development", "d": "Design, Tech Packs & Samples", "i": "scissors", "n": [{ "id": "sample-overview", "l": "Overview & Features", "d": "Sample development capabilities", "i": "book-open" }, { "id": "design", "l": "Design Studio", "i": "palette", "c": [{ "id": "tech-pack", "l": "Tech Pack", "d": "Technical specifications and details", "i": "file-text" }, { "id": "patterns", "l": "Patterns", "d": "Pattern making and grading", "i": "ruler" }, { "id": "colorways", "l": "Colorways", "d": "Color management and approvals", "i": "palette" }] }, { "id": "samples", "l": "Sample Tracking", "i": "scissors", "c": [{ "id": "proto", "l": "Proto Samples", "d": "Prototype sample tracking", "i": "layers" }, { "id": "fit", "l": "Fit Samples", "d": "Fit and sizing samples", "i": "ruler" }, { "id": "pp-sample", "l": "PP Samples", "d": "Pre-production sample tracking", "i": "check-square" }] }] }, { "id": "production", "l": "Production", "d": "Cutting, Sewing, Finishing", "i": "factory", "n": [{ "id": "prod-overview", "l": "Overview & Features", "d": "Production module capabilities", "i": "book-open" }, { "id": "planning", "l": "Production Planning", "i": "calendar", "c": [{ "id": "capacity", "l": "Capacity Planning", "d": "Line capacity and allocation", "i": "bar-chart-3" }, { "id": "scheduling", "l": "Scheduling", "d": "Production schedule management", "i": "calendar" }, { "id": "work-order", "l": "Work Orders", "d": "Work order creation and tracking", "i": "file-text" }] }, { "id": "shop-floor", "l": "Shop Floor", "i": "factory", "c": [{ "id": "cutting", "l": "Cutting", "d": "Cutting room operations and tracking", "i": "scissors" }, { "id": "sewing", "l": "Sewing", "d": "Sewing line management and output", "i": "activity" }, { "id": "finishing", "l": "Finishing", "d": "Finishing, packing, and dispatch", "i": "package" }] }] }, { "id": "inventory", "l": "Inventory", "d": "Fabrics, Trims & Accessories", "i": "package", "n": [{ "id": "inv-overview", "l": "Overview & Features", "d": "Inventory module capabilities", "i": "book-open" }, { "id": "stock", "l": "Stock Management", "i": "package", "c": [{ "id": "fabric-stock", "l": "Fabric Store", "d": "Fabric inventory and movements", "i": "layers" }, { "id": "trims-stock", "l": "Trims Store", "d": "Trims and accessories inventory", "i": "boxes" }, { "id": "finished-goods", "l": "Finished Goods", "d": "Finished goods warehouse", "i": "box" }] }, { "id": "movements", "l": "Stock Movements", "i": "arrow-right-left", "c": [{ "id": "grn", "l": "Goods Receipt", "d": "Goods receipt notes", "i": "package-plus" }, { "id": "issue", "l": "Issues", "d": "Material issue and consumption", "i": "package-minus" }, { "id": "transfer", "l": "Transfers", "d": "Inter-store transfers", "i": "arrow-right-left" }] }] }, { "id": "supply_chain", "l": "Supply Chain", "d": "Sourcing & Procurement", "i": "truck", "n": [{ "id": "sc-overview", "l": "Overview & Features", "d": "Supply chain capabilities", "i": "book-open" }, { "id": "procurement", "l": "Procurement", "i": "shopping-cart", "c": [{ "id": "purchase-req", "l": "Purchase Requisitions", "d": "Material requests and approvals", "i": "file-input" }, { "id": "purchase-order", "l": "Purchase Orders", "d": "PO creation and tracking", "i": "file-text" }, { "id": "vendor-mgmt", "l": "Vendor Management", "d": "Supplier database and ratings", "i": "users" }] }, { "id": "logistics", "l": "Logistics", "i": "truck", "c": [{ "id": "shipment-track", "l": "Shipment Tracking", "d": "Inbound/outbound shipment tracking", "i": "map-pin" }, { "id": "delivery", "l": "Delivery Schedule", "d": "Delivery planning and ETAs", "i": "calendar" }] }] }, { "id": "quality", "l": "Quality", "d": "Inspections & Audits", "i": "clipboard-check", "n": [{ "id": "qc-overview", "l": "Overview & Features", "d": "Quality control capabilities", "i": "book-open" }, { "id": "inspections", "l": "Inspections", "i": "clipboard-check", "c": [{ "id": "fabric-insp", "l": "Fabric Inspection", "d": "4-point inspection system", "i": "layers" }, { "id": "inline-insp", "l": "Inline Inspection", "d": "In-process quality checks", "i": "activity" }, { "id": "final-insp", "l": "Final Inspection", "d": "AQL-based final inspection", "i": "badge-check" }] }, { "id": "compliance-qc", "l": "Compliance & Audits", "i": "shield-check", "c": [{ "id": "test-reports", "l": "Test Reports", "d": "Lab test results and tracking", "i": "file-spreadsheet" }, { "id": "defect-track", "l": "Defect Tracking", "d": "Defect analysis and trending", "i": "alert-triangle" }] }] }, { "id": "finance", "l": "Finance", "d": "GL, AP, AR & Budgeting", "i": "dollar-sign", "n": [{ "id": "fin-overview", "l": "Overview & Features", "d": "Finance module capabilities", "i": "book-open" }, { "id": "general-ledger", "l": "General Ledger", "i": "book-open", "c": [{ "id": "chart-accounts", "l": "Chart of Accounts", "d": "Account structure and setup", "i": "database" }, { "id": "journal", "l": "Journal Entries", "d": "Manual and auto journal entries", "i": "file-text" }, { "id": "trial-balance", "l": "Trial Balance", "d": "Period-end trial balance", "i": "scale" }] }, { "id": "payables", "l": "Accounts Payable", "i": "credit-card", "c": [{ "id": "vendor-bills", "l": "Vendor Bills", "d": "Bill processing and matching", "i": "receipt" }, { "id": "payments", "l": "Payments", "d": "Payment processing and scheduling", "i": "dollar-sign" }] }, { "id": "receivables", "l": "Accounts Receivable", "i": "wallet", "c": [{ "id": "invoicing", "l": "Invoicing", "d": "Customer invoice management", "i": "file-text" }, { "id": "collections", "l": "Collections", "d": "Payment collection and aging", "i": "dollar-sign" }] }] }, { "id": "ie", "l": "IE", "d": "Time Study & Line Balancing", "i": "timer", "n": [{ "id": "ie-overview", "l": "Overview & Features", "d": "IE module capabilities", "i": "book-open" }, { "id": "time-study", "l": "Time Study", "i": "timer", "c": [{ "id": "sam-analysis", "l": "SAM Analysis", "d": "Standard allowed minutes", "i": "clock" }, { "id": "method-study", "l": "Method Study", "d": "Operation method analysis", "i": "target" }, { "id": "line-balancing", "l": "Line Balancing", "d": "Line efficiency optimization", "i": "bar-chart-2" }] }, { "id": "efficiency", "l": "Efficiency Tracking", "i": "trending-up", "c": [{ "id": "daily-efficiency", "l": "Daily Efficiency", "d": "Daily output and efficiency", "i": "bar-chart-3" }, { "id": "operator-skill", "l": "Operator Skills", "d": "Multi-skill matrix and assessment", "i": "award" }] }] }, { "id": "sales", "l": "Commercial", "d": "Export, Import & Documentation", "i": "ship", "n": [{ "id": "sales-overview", "l": "Overview & Features", "d": "Commercial module capabilities", "i": "book-open" }, { "id": "export", "l": "Export Documentation", "i": "ship", "c": [{ "id": "lc-mgmt", "l": "LC Management", "d": "Letter of credit processing", "i": "file-text" }, { "id": "commercial-inv", "l": "Commercial Invoice", "d": "Export invoice preparation", "i": "receipt" }, { "id": "packing-list", "l": "Packing List", "d": "Shipment packing details", "i": "clipboard-list" }] }, { "id": "shipping", "l": "Shipping", "i": "truck", "c": [{ "id": "booking", "l": "Booking", "d": "Container and vessel booking", "i": "anchor" }, { "id": "bill-lading", "l": "Bill of Lading", "d": "B/L preparation and tracking", "i": "file-text" }, { "id": "tracking", "l": "Shipment Tracking", "d": "Real-time shipment monitoring", "i": "globe" }] }] }, { "id": "compliance", "l": "Compliance", "d": "Social & Technical Audits", "i": "shield-check", "n": [{ "id": "comp-overview", "l": "Overview & Features", "d": "Compliance module capabilities", "i": "book-open" }, { "id": "social", "l": "Social Compliance", "i": "users", "c": [{ "id": "audit-schedule", "l": "Audit Schedule", "d": "Social audit planning", "i": "calendar" }, { "id": "cap-mgmt", "l": "CAP Management", "d": "Corrective action plans", "i": "clipboard-check" }, { "id": "cert-tracker", "l": "Certifications", "d": "Certificate tracking and renewal", "i": "badge-check" }] }, { "id": "technical", "l": "Technical Compliance", "i": "shield-check", "c": [{ "id": "building-safety", "l": "Building Safety", "d": "Structural and fire safety", "i": "alert-triangle" }, { "id": "env-compliance", "l": "Environmental", "d": "ETP and environmental audits", "i": "globe" }] }] }, { "id": "mis", "l": "MIS", "d": "Executive Dashboards & Reports", "i": "bar-chart-3", "n": [{ "id": "mis-overview", "l": "Overview & Features", "d": "MIS module capabilities", "i": "book-open" }, { "id": "dashboards", "l": "Executive Dashboards", "i": "pie-chart", "c": [{ "id": "kpi-dashboard", "l": "KPI Dashboard", "d": "Key performance indicators", "i": "target" }, { "id": "prod-dashboard", "l": "Production Dashboard", "d": "Real-time production metrics", "i": "bar-chart-3" }, { "id": "finance-dashboard", "l": "Finance Dashboard", "d": "Financial overview and trends", "i": "dollar-sign" }] }, { "id": "reports", "l": "Reports", "i": "file-spreadsheet", "c": [{ "id": "custom-reports", "l": "Custom Reports", "d": "Build and schedule custom reports", "i": "file-text" }, { "id": "export-reports", "l": "Export Reports", "d": "Export data in various formats", "i": "copy" }] }] }, { "id": "projects", "l": "Projects", "d": "Project Tracking & Planning", "i": "target", "n": [{ "id": "task-manager", "l": "Task Manager", "d": "Board, planner and the Co-Worker Agent", "i": "check-square" }, { "id": "projects-overview", "l": "Overview & Features", "d": "Projects module capabilities", "i": "book-open" }, { "id": "project-dashboard", "l": "Project Dashboard", "d": "Project overview and metrics", "i": "bar-chart-3" }, { "id": "project-list", "l": "Project List", "d": "List of all projects", "i": "file-text" }, { "id": "project-details", "l": "Project Details", "d": "Detailed project information", "i": "file-text" }] }, { "id": "office_docs", "l": "Office Docs", "d": "Document Management & Sharing", "i": "file-text", "n": [{ "id": "office-docs-overview", "l": "Overview & Features", "d": "Office Docs module capabilities", "i": "book-open" }, { "id": "document-management", "l": "Document Management", "d": "Document storage and management", "i": "file-text" }, { "id": "document-versioning", "l": "Document Versioning", "d": "Document version control", "i": "file-text" }, { "id": "document-sharing", "l": "Document Sharing", "d": "Document sharing and collaboration", "i": "file-text" }] }, { "id": "administration", "l": "Administration", "d": "System Settings & User Management", "i": "settings", "n": [{ "id": "overview-stats", "l": "Overview & Features", "d": "Administration capabilities", "i": "book-open" }, { "id": "users", "l": "User Management", "i": "users", "c": [{ "id": "user-mgmt", "l": "User Accounts", "d": "Account creation and management", "i": "user-circle" }, { "id": "role-perms", "l": "Roles & Permissions", "d": "Role-based access control", "i": "shield-check" }] }, { "id": "system", "l": "System", "i": "settings", "c": [{ "id": "status", "l": "Status", "d": "System-wide settings", "i": "settings" }, { "id": "audit-logs", "l": "Audit Logs", "d": "System activity tracking", "i": "file-text" }, { "id": "backup", "l": "Backup & Restore", "d": "Data backup management", "i": "database" }] }, { "id": "hierarchy-units", "l": "Hierarchy", "d": "Hierarchy", "i": "building", "c": [{ "id": "company-business-unit", "l": "Company Business Unit", "d": "Company Business Unit", "i": "factory" }, { "id": "positions", "l": "Positions", "d": "Positions", "i": "layers" }] }] }, { "id": "mail_console", "l": "Mail Console", "d": "Mail Clients, Templates & Mailing API", "i": "mail", "n": [{ "id": "clients", "l": "Clients", "d": "Issue the client ID, token and secret an app uses to send mail", "i": "key-round" }, { "id": "templates", "l": "Templates", "d": "Edit, preview and publish the templates clients send with", "i": "layout-template" }, { "id": "delivery", "l": "Mailing API", "d": "Where mail-api forwards mail, how it signs, and the Database Mail profiles", "i": "server" }, { "id": "console", "l": "API Console", "d": "Send a request exactly client app does, and follow it", "i": "square-terminal" }] }], "Q": [{ "id": "hcm/attendance", "l": "Dashboard", "d": "Monitor daily attendance logs and shift timings", "i": "calendar" }, { "id": "ftp-clients", "l": "FTP Clients", "d": "Upload files to the file server and share their links", "i": "server" }, { "id": "mail_console/clients", "l": "Mail Console", "d": "Issue mail clients, edit templates and test a send", "i": "mail" }, { "id": "approvals", "l": "Approvals", "d": "Review and approve pending requests", "i": "shield-check", "b": "4" }, { "id": "hcm/employees", "l": "Employee Directory", "d": "Employee directory and contact information", "i": "user-circle" }, { "id": "todo", "l": "Task Manager", "d": "Manage your tasks and priorities", "i": "check-square", "b": "12" }, { "id": "performance", "l": "Performance", "d": "Track KPIs and employee efficiency metrics", "i": "trending-up" }], "A": [{ "id": "leaves", "l": "Apply Leave", "d": "Apply for leave", "i": "send" }, { "id": "payslips", "l": "Payslips", "d": "View salary slips", "i": "receipt" }, { "id": "directory", "l": "Directory", "d": "Employee search", "i": "user-circle" }, { "id": "ticket", "l": "IT Support", "d": "Raise a ticket", "i": "message-square" }, { "id": "visitors", "l": "Visitor Pass", "d": "Create visitor pass", "i": "user-plus" }, { "id": "expenses", "l": "Expenses", "d": "Claim expenses", "i": "receipt" }, { "id": "requisitions", "l": "Purchase Reqs", "d": "Raise purchase request", "i": "shopping-cart" }, { "id": "help", "l": "Help Center", "d": "Access documentation", "i": "book-open" }] };
+      const $ = s => document.querySelector(s), app = $('#app'), pop = $('#pop'), pal = $('#pal');
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+      const I = (n, c = '') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+      const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('wg-' + k); localStorage.setItem('wg-' + k, v) } catch { } };
+      const leaves = m => m.n.flatMap(x => x.c || [x]);
+      const S = { mod: M[0], id: 'employees', open: false, q: '', mq: '', edit: false, quick: [...Q], tabs: [], shut: new Set, from: null };
+      const home = { id: 'home', l: 'Home', i: 'house', d: 'Pick a module from the sidebar to start' };
+      const people = [['001548', 'Nusrat Jahan', 'Sewing Line 12', 'Line supervisor', 'Present'], ['001553', 'Tanvir Hasan', 'Cutting', 'Cutter master', 'Present'], ['001561', 'Shirin Akter', 'Quality', 'Inline inspector', 'On leave'], ['001570', 'Imran Kabir', 'Maintenance', 'Boiler operator', 'Present'], ['001582', 'Farzana Haque', 'Finishing', 'Packing lead', 'Present'], ['001590', 'Rezaul Karim', 'Washing plant', 'Shift in-charge', 'Absent'], ['001604', 'Mitu Begum', 'Sewing Line 7', 'Operator', 'Present'], ['001611', 'Sabbir Ahmed', 'IE', 'Work study officer', 'Present']];
+
+      const mv = () => '--m:hsl(var(--foreground))', chip = (m, c = '') => `<span class="mc ${c}" style="${mv(m.id)}">${I(m.i)}</span>`;
+      const openIn = id => S.tabs.filter(t => t.m === id).length;
+      const row = (x, a, extra = '') => `<button class="row ${x.id === S.id && a === 'go' ? 'on' : ''}" ${x.id === S.id && a === 'go' ? 'aria-current="page"' : ''} data-${a}="${esc(x.id)}" title="${esc(x.d || x.l)}">${I(x.i)}<span>${esc(x.l)}</span>${extra}</button>`;
+      function opener() {
+        const o = $('#opener'), m = S.mod, n = m ? openIn(m.id) : 0; o.setAttribute('aria-expanded', S.open); o.setAttribute('aria-label', m ? 'Switch module. Current: ' + m.l : 'Choose a module');
+        o.className = 'row' + (m ? ' has' : ''); o.style = m ? mv(m.id) : '--m:hsl(var(--foreground))'; $('#body').style = o.getAttribute('style');
+        const pk = S.open || !m; $('.inner').classList.toggle('picking', pk);
+        o.innerHTML = (m ? chip(m) : `<span class="mc" style="--m:hsl(var(--foreground))">${I('layout-grid')}</span>`) + `<span class="who">${esc(m ? m.l : 'Choose a module')}${pk ? `<em>${esc(m ? m.d : M.length + ' modules')}</em>` : ''}</span>` + (n && !pk ? `<small>${n} open</small>` : '') + (m ? `<span class="end">${I(pk ? 'x' : 'chevrons-up-down', 'chev')}</span>` : '')
+      }
+      const hit = (t, q) => { const i = q ? t.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<mark>${esc(t.slice(i, i + q.length))}</mark>` + esc(t.slice(i + q.length)) };
+      const mrow = (m, q) => `<button class="row" style="${mv(m.id)}" data-mod="${m.id}" title="${esc(m.d)}">${chip(m, 's')}<span>${hit(m.l, q)}</span><small>${leaves(m).length} pages</small></button>`;
+      const orow = (m, q) => { const t = S.tabs.filter(t => t.m === m.id); return `<button class="row two" style="${mv(m.id)}" data-mod="${m.id}" title="${esc(t.map(x => x.l).join(', '))}">${chip(m, 's')}<span><b>${hit(m.l, q)}</b><em>${esc(t.map(x => x.l).join(', '))}</em></span><i class="cnt" style="font-style:normal" aria-label="${t.length} tabs open">${t.length}</i></button>` };
+      function list() {
+        if (S.open || !S.mod) {
+          const q = S.mq.toLowerCase().trim(), f = M.filter(m => (m !== S.mod || q) && (m.l + ' ' + m.d).toLowerCase().includes(q)), now = f.filter(m => openIn(m.id) && m !== S.mod), all = f.filter(m => !now.includes(m)); if (q) all.sort((a, b) => b.l.toLowerCase().includes(q) - a.l.toLowerCase().includes(q));
+          return (now.length ? `<div class="sec"><div class="label"><span>Switch back to</span></div>${now.map(m => orow(m, q)).join('')}</div>` : '') + (all.length ? `<div class="sec"><div class="label"><span>${q ? 'Results' : 'All modules'}</span></div>${all.map(m => mrow(m, q)).join('')}</div>` : '') || `<div class="none">No module matches “${esc(S.mq)}”. Try a shorter word.</div>`
+        }
+        const q = S.q.toLowerCase().trim(); let h = '';
+        const loose = [], secs = [];
+        for (const x of S.mod.n) {
+          if (!x.c) { if (x.l.toLowerCase().includes(q)) loose.push(x); continue }
+          const c = x.l.toLowerCase().includes(q) ? x.c : x.c.filter(y => y.l.toLowerCase().includes(q)); if (c.length) secs.push([x.l, c])
+        }
+        if (loose.length) h += `<div class="sec">${q ? '' : `<div class="label"><span>${esc(S.mod.l)}</span></div>`}${loose.map(x => row(x, 'go')).join('')}</div>`;
+        h += secs.map(([l, c]) => `<div class="sec"><div class="label"><span>${esc(l)}</span></div>${c.map(x => row(x, 'go')).join('')}</div>`).join('');
+        return h + (!loose.length && !secs.length ? `<div class="none">No page matches “${esc(S.q)}”.</div>` : '')
+      }
+      const fixed = ['attendance', 'approvals'];
+      const tile = (x, tag, at, end, c = '') => `<${tag} class="tile ${c}" ${at}><span class="chip">${I(x.i)}</span><span>${esc(x.l)}</span>${end}</${tag}>`;
+      function quick() {
+        const on = x => x.id === S.id, rest = [...Q, ...A].filter(x => !S.quick.some(q => q.id === x.id));
+        $('#quick').innerHTML = `<div class="qh"><span>Quick access</span><button class="ib sm" data-edit aria-label="${S.edit ? 'Finish editing' : 'Edit quick access'}" title="${S.edit ? 'Done' : 'Edit'}">${I(S.edit ? 'check' : 'settings-2')}</button></div><div class="weave">` +
+          S.quick.map((x, i) => S.edit ? tile(x, 'div', `draggable="true" data-i="${i}"`, fixed.includes(x.id) ? '' : `<button class="x" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.l)}" title="Remove">${I('x')}</button>`) : tile(x, 'button', `data-go="${esc(x.id)}" title="${esc(x.d)}" ${on(x) ? 'aria-current="page"' : ''}`, x.b ? `<small>${x.b}</small>` : '', on(x) ? 'on' : '')).join('') + '</div>' +
+          (S.edit ? `<p class="hint">Drag to reorder${rest.length ? '. Select one to add it:' : '.'}</p><div class="weave add">${rest.map(x => tile(x, 'button', `data-add="${esc(x.id)}" aria-label="Add ${esc(x.l)}"`, I('plus'))).join('')}</div>` : '')
+      }
+      function side(anim) { quick(); opener(); $('#body').innerHTML = `<div class="${anim ? 'in' : ''}"><label class="field">${I('search')}<input id="q" placeholder="${S.open || !S.mod ? 'Find a module' : 'Filter menu'}" aria-label="${S.open || !S.mod ? 'Find a module' : 'Filter menu'}" value="${esc(S.open || !S.mod ? S.mq : S.q)}" autocomplete="off"></label><div id="list">${list()}</div></div>`; if (anim) $('#body').scrollTop = 0 }
+      const groups = () => { const o = []; for (const t of S.tabs) { if (!t.m) { o.push({ t: [t] }); continue } const g = o.find(x => x.m?.id === t.m); g ? g.t.push(t) : o.push({ m: M.find(m => m.id === t.m), t: [t] }) } return o };
+      const tab = (t, m) => `<div class="tab ${t.id === S.id ? 'on' : ''} ${m ? 'g' : ''} ${t.id === 'home' ? 'pin' : ''}" style="${m ? mv(m.id) : '--m:hsl(var(--foreground))'}" data-tab="${esc(t.id)}" title="${esc(t.l)}${m ? ' in ' + esc(m.l) : ''}"><div><button class="t" role="tab" aria-label="${esc(t.l)}" aria-selected="${t.id === S.id}" tabindex="${t.id === S.id ? 0 : -1}" data-go="${esc(t.id)}">${I(t.i)}${t.id === 'home' ? '' : `<span>${esc(t.l)}</span>`}</button>${t.id === 'home' ? '' : `<button class="c" tabindex="-1" data-close="${esc(t.id)}" aria-label="Close ${esc(t.l)}">${I('x')}</button>`}</div></div>`;
+      function strip() {
+        const el = $('#tabs'), x = el.scrollLeft;
+        el.innerHTML = groups().map(({ m, t }) => {
+          if (!m) return tab(t[0]); const shut = S.shut.has(m.id), v = shut ? t.filter(y => y.id === S.id) : t;
+          return `<button class="gc ${m === S.mod ? 'cur' : ''}" style="${mv(m.id)}" data-group="${m.id}" aria-expanded="${!shut}" aria-label="${esc(m.l)} tabs, ${t.length}" title="${shut ? 'Show' : 'Hide'} ${esc(m.l)} tabs"><b>${esc(m.l)}${shut ? `<i>${t.length}</i>` : ''}</b></button>` + v.map(y => tab(y, m)).join('')
+        }).join('') + `<button id="new" aria-label="Open a page" title="Open a page">${I('plus')}</button>`;
+        $('#ts').innerHTML = S.tabs.length + I('chevron-down'); $('#ts').setAttribute('aria-label', `Search ${S.tabs.length} open tabs`); $('#ts').title = 'Search tabs';
+        el.scrollLeft = x; const on = el.querySelector('.on'); if (on) { const a = on.offsetLeft - el.offsetLeft, w = el.clientWidth - 40; if (a - 12 < el.scrollLeft) el.scrollLeft = a - 70; else if (a + on.offsetWidth + 12 > el.scrollLeft + w) el.scrollLeft = a + on.offsetWidth + 12 - w } edges()
+      }
+      function edges() { const e = $('#tabs'); $('#strip').classList.toggle('left', e.scrollLeft > 3); $('#strip').classList.toggle('right', e.scrollLeft + e.clientWidth < e.scrollWidth - 3) }
+      let tq = '', sure = false;
+      function tsl() {
+        const q = tq.toLowerCase(), g = groups().map(x => ({ ...x, t: x.t.filter(t => (t.l + ' ' + (x.m?.l || '')).toLowerCase().includes(q)) })).filter(x => x.t.length);
+        const li = (t, m) => `<div class="tr" style="${m ? mv(m.id) : '--m:hsl(var(--foreground))'}"><button class="row ${t.id === S.id ? 'on' : ''}" data-go="${esc(t.id)}">${I(t.i)}<span>${esc(t.l)}</span></button>${t.id === 'home' ? '' : `<button class="c" data-close="${esc(t.id)}" aria-label="Close ${esc(t.l)}">${I('x')}</button>`}</div>`;
+        $('#tsl').innerHTML = g.filter(x => !x.m).map(x => li(x.t[0])).join('') + g.filter(x => x.m).map(x => `<div class="label" style="${mv(x.m.id)}"><span>${esc(x.m.l)} <small>${x.t.length}</small></span></div>` + x.t.map(t => li(t, x.m)).join('')).join('') || `<div class="none">No open tab matches “${esc(tq)}”.</div>`;
+        const n = S.tabs.length - 1; $('#tsf').innerHTML = sure ? `<span>Close ${n} tabs?</span><span><button data-ca="no">Keep them</button> <button class="bad" data-ca="yes">Close all</button></span>` : `<span>${n + 1} open</span>${n ? '<button data-ca="ask">Close all tabs</button>' : ''}`
+      }
+      function tabs(o) { const p = $('#tsp'); if (o === !p.hidden) return; p.hidden = !o; $('#ts').setAttribute('aria-expanded', o); if (o) { tq = ''; sure = false; p.innerHTML = `<label class="field">${I('search')}<input id="tq" placeholder="Search tabs" aria-label="Search tabs" autocomplete="off"></label><div id="tsl"></div><div id="tsf"></div>`; tsl(); if (!small()) $('#tq').focus() } }
+      function closeTab(id) { const o = groups().flatMap(g => g.t), i = o.findIndex(t => t.id === id); S.tabs = S.tabs.filter(t => t.id !== id); if (S.id === id) { const n = o[i + 1] || o[i - 1]; S.id = n.id; if (n.m) S.mod = M.find(m => m.id === n.m) } side(); rest(); if (!$('#tsp').hidden) tsl() }
+      function rest() {
+        const T = S.tabs.find(t => t.id === S.id) || home, m = S.mod;
+        $('#where').innerHTML = m ? `${chip(m)}<b>${esc(m.l)}</b><i>${esc(m.d)}</i>` : `<b>Home</b><i>Dashboard and module launcher</i>`; strip();
+        $('#page').innerHTML = `<h1>${esc(T.l)}</h1><p>${esc(T.d || '')}</p>` + (T.id === 'employees' ? `<table><thead><tr><th>ID</th><th>Name</th><th>Department</th><th class="opt">Role</th><th class="opt">Today</th></tr></thead><tbody>${people.map(p => `<tr>${p.map((v, i) => `<td${i > 2 ? ' class="opt"' : ''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">Sample people, for the demo only.</p>` : `<div class="blank"><p>This demo covers the shell only. Page content stays as it is in the app.</p></div>`) + `<div class="demo">Try it: <button data-demo="many">Open 10 more tabs</button><button data-demo="none">No module chosen</button></div>`
+      }
+      const owner = id => M.find(m => leaves(m).some(x => x.id === id));
+      const mk = (id, from) => { const q = [...Q, ...A].find(t => t.id === id), m = from && leaves(from).some(x => x.id === id) ? from : q ? (M.find(m => id.startsWith(m.id + '/'))) : owner(id), x = (m && leaves(m).find(x => x.id === id)) || q; return x && { ...x, m: m?.id } };
+      const small = () => innerWidth < 1024;
+      function go(id, from) {
+        let x = S.tabs.find(t => t.id === id); if (!x) { x = mk(id, from); if (!x) return; S.tabs.push(x) } if (x.m) { S.mod = M.find(m => m.id === x.m); S.shut.delete(x.m) }
+        S.id = id; S.open = false; if (small()) setSide(true); const y = $('#body').scrollTop; side(); $('#body').scrollTop = y; rest()
+      }
+      function pick(id) { S.mod = M.find(m => m.id === id); S.open = false; S.q = S.mq = ''; side(true); rest() }
+      function setSide(c, focus) { app.classList.toggle('closed', c); if (!small()) store('closed', c ? 1 : 0); if (focus) (c ? $('#menu') : $('#collapse')).focus({ preventScroll: true }) }
+      function theme(t) { document.documentElement.classList.toggle('dark', t === 'dark'); store('theme', t) }
+
+      const two = (i, b, e) => `<button class="row two">${I(i)}<span><b>${b}</b><em>${e}</em></span></button>`;
+      const P = {
+        ai: () => `<h2>Ask AI</h2>${two('clipboard-list', 'Summarise open orders on hold', 'Uses the current module')}${two('calendar', 'Who is absent today?', 'HCM')}<div class="ask"><input aria-label="Ask a question" placeholder="Ask about your data"><button class="ib fill" aria-label="Send">${I('arrow-up')}</button></div>`,
+        help: () => `<h2>Help and resources</h2>${two('book-open', 'User guide', 'How each module works')}${two('message-square', 'IT support', 'Raise a ticket')}`,
+        msg: () => `<h2>Resolution board</h2>${two('triangle-alert', 'PO-2024-1847 on hold', 'Shade variation, batch dyeing')}${two('triangle-alert', 'PO-2024-1940 stopped', 'Gas pressure drop, stenter machine')}${two('circle-alert', 'PO-2024-1915 in review', 'Reject rate spike, line 7')}`,
+        bell: () => `<h2>Notifications</h2>${two('shield-check', '4 approvals are waiting', 'Leave and purchase requests')}${two('wallet', 'Salary sheet is ready', 'Review before disbursement')}${two('server', 'Upload finished', 'Note Sheet Register.pdf')}`,
+        apps: () => `<h2>Modules</h2><div class="grid">${M.map(m => `<button class="app ${m === S.mod ? 'on' : ''}" style="${mv(m.id)}" data-mod="${m.id}" title="${esc(m.d)}">${chip(m)}<span>${esc(m.l)}</span>${openIn(m.id) ? `<u aria-label="${openIn(m.id)} tabs open">${openIn(m.id)}</u>` : ''}</button>`).join('')}</div><div class="label" style="margin-top:6px"><span>Administration</span></div><div class="adm">${[['users', 'User Mgmt'], ['lock', 'Access Control'], ['database', 'System Config'], ['timer', 'Audit Logs']].map(([i, l]) => `<button class="row">${I(i)}<span>${l}</span></button>`).join('')}</div>`,
+        me: () => `<h2>Demo user<em class="two" style="display:block;font-style:normal;font-weight:400;color:hsl(var(--shell-label))">Administrator</em></h2><div class="hr"></div><div class="set">Theme<div class="seg">${['light', 'dark'].map(t => `<button data-theme-set="${t}" class="${document.documentElement.classList.contains('dark') === (t === 'dark') ? 'on' : ''}">${t === 'light' ? 'Light' : 'Dark'}</button>`).join('')}</div></div><button class="row" data-help>${I('book-open')}<span>Help and resources</span></button><div class="hr"></div><button class="row">${I('log-out')}<span>Sign out</span></button>`
+      };
+      let cur = null;
+      function panel(p) {
+        const b = cur && $(`[data-p=${cur}]`); if (b) b.setAttribute('aria-expanded', false);
+        if (!p || p === cur) { cur = null; pop.hidden = true; return }
+        cur = p; pop.hidden = true; pop.className = p === 'apps' ? 'w' : ''; pop.innerHTML = P[p](); pop.hidden = false; const t = $(`[data-p=${p}]`); t.setAttribute('aria-expanded', true); pop.setAttribute('aria-label', t.getAttribute('aria-label'))
+      }
+      function results() {
+        const q = $('#pq').value.toLowerCase().trim(), ms = M.filter(m => (m.l + ' ' + m.d).toLowerCase().includes(q)).slice(0, q ? 5 : 6), seen = new Set, ps = M.flatMap(m => leaves(m).map(x => ({ ...x, m }))).filter(x => x.l.toLowerCase().includes(q) && !seen.has(x.id) && seen.add(x.id)).slice(0, q ? 8 : 0);
+        $('#res').innerHTML = (ms.length ? `<div class="label"><span>Modules</span></div>` + ms.map(m => `<button class="row" data-mod="${m.id}">${I(m.i)}<span>${esc(m.l)}</span><small>${esc(m.d)}</small></button>`).join('') : '') + (ps.length ? `<div class="label"><span>Pages</span></div>` + ps.map(x => `<button class="row" data-go="${esc(x.id)}">${I(x.i)}<span>${esc(x.l)}</span><small>${esc(x.m.l)}</small></button>`).join('') : '') || `<div class="none">Nothing matches “${esc(q)}”. Check the spelling or try the module name.</div>`;
+        const f = $('#res .row'); if (f) f.classList.add('on')
+      }
+      function palette(o) { if (o) { panel(); S.from = document.activeElement; pal.hidden = false; $('#pq').value = ''; results(); $('#pq').focus() } else if (!pal.hidden) { pal.hidden = true; S.from?.focus?.() } }
+
+      document.addEventListener('click', e => {
+        const t = e.target, c = s => t.closest(s); let x;
+        if (x = c('[data-p]')) { tabs(false); return panel(x.dataset.p) }
+        if (x = c('[data-theme-set]')) { theme(x.dataset.themeSet); const k = cur; panel(); return panel(k) }
+        if (c('[data-help]')) { pop.innerHTML = P.help(); return }
+        if (x = c('[data-mod]')) { pick(x.dataset.mod); panel(); return palette(false) }
+        if (x = c('[data-go]')) { const inSide = x.closest('#list'); go(x.dataset.go, inSide ? S.mod : null); tabs(false); return palette(false) }
+        if (x = c('[data-close]')) return closeTab(x.dataset.close);
+        if (x = c('[data-group]')) { const g = x.dataset.group; S.shut.has(g) ? S.shut.delete(g) : S.shut.add(g); strip(); $(`[data-group=${g}]`).focus(); return }
+        if (x = c('[data-ca]')) { const a = x.dataset.ca; if (a === 'yes') { S.tabs = [home]; S.id = 'home'; side(); rest(); return tabs(false) } sure = a === 'ask'; return tsl() }
+        if (c('#ts')) { panel(); return tabs($('#tsp').hidden) }
+        if (c('#new')) { tabs(false); return palette(true) }
+        if (x = c('[data-demo]')) { if (x.dataset.demo === 'many') { const pool = ['merchandising', 'finance', 'quality', 'inventory', 'ie'].flatMap(i => { const m = M.find(m => m.id === i); return leaves(m).map(y => ({ ...y, m: i })) }).filter(y => !S.tabs.some(t => t.id === y.id)); S.tabs.push(...pool.slice(0, 10)); side(); return rest() } S.mod = null; S.open = false; S.tabs = S.tabs.filter(t => !t.m); S.id = 'home'; side(true); return rest() }
+        if (c('[data-edit]')) { S.edit = !S.edit; quick(); $('[data-edit]').focus(); return }
+        if (x = c('[data-add]')) { S.quick.push([...Q, ...A].find(q => q.id === x.dataset.add)); return quick() }
+        if (x = c('[data-rm]')) { S.quick = S.quick.filter(q => q.id !== x.dataset.rm); quick(); return }
+        if (c('#opener')) { S.open = !S.open; S.mq = ''; side(true); if (S.open && !small()) $('#q').focus(); return }
+        if (c('#collapse')) return setSide(true, true); if (c('#menu')) { panel(); return setSide(false, true) } if (c('#scrim')) return setSide(true);
+        if (c('#find') || c('#find2')) return palette(true);
+        if (t === pal) return palette(false);
+        if (!c('#tsp')) tabs(false); if (cur && !c('#pop')) panel()
+      });
+      document.addEventListener('auxclick', e => { const t = e.target.closest('[data-tab]'); if (e.button === 1 && t && t.dataset.tab !== 'home') { e.preventDefault(); closeTab(t.dataset.tab) } });
+      $('#tabs').addEventListener('wheel', e => { if (!e.deltaX) { $('#tabs').scrollLeft += e.deltaY; e.preventDefault() } }, { passive: false }); $('#tabs').addEventListener('scroll', edges); addEventListener('resize', strip);
+      $('#tabs').addEventListener('keydown', e => { if (!/^Arrow(Left|Right)$/.test(e.key) || !e.target.matches('.t')) return; const b = [...document.querySelectorAll('#tabs .t')], n = b[(b.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : -1) + b.length) % b.length]; go(n.dataset.go); $('#tabs .on .t').focus() });
+      let dragI = null;
+      for (const ev of ['dragstart', 'dragover', 'dragleave', 'drop', 'dragend']) $('#quick').addEventListener(ev, e => {
+        const t = e.target.closest?.('[data-i]');
+        if (ev === 'dragend') { dragI = null; return quick() } if (!t) return;
+        if (ev === 'dragstart') { dragI = +t.dataset.i; t.classList.add('drag'); e.dataTransfer.setData('text/plain', dragI) }
+        if (dragI === null) return;
+        if (ev === 'dragover') { e.preventDefault(); t.classList.add('over') } if (ev === 'dragleave') t.classList.remove('over');
+        if (ev === 'drop') { e.preventDefault(); const [m] = S.quick.splice(dragI, 1); S.quick.splice(+t.dataset.i, 0, m); dragI = null; quick() }
+      });
+      document.addEventListener('input', e => { if (e.target.id === 'q') { S[S.open || !S.mod ? 'mq' : 'q'] = e.target.value; $('#list').innerHTML = list(); if (S.mq && $('.inner').classList.contains('picking')) $('#list .row')?.classList.add('hot') } if (e.target.id === 'tq') { tq = e.target.value; tsl() } if (e.target.id === 'pq') results() });
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return palette(pal.hidden) }
+        if (e.key === 'Escape') { if (!pal.hidden) return palette(false); if (!$('#tsp').hidden) { tabs(false); return $('#ts').focus() } if (cur) { const b = $(`[data-p=${cur}]`); panel(); return b.focus() } if (S.open) { S.open = false; side(true); return $('#opener').focus() } if (small() && !app.classList.contains('closed')) setSide(true, true) }
+        if (e.target.id === 'tq' && e.key === 'Enter') $('#tsl [data-go]')?.click();
+        if ((e.target.id === 'q' || e.target.closest?.('#list')) && $('.inner').classList.contains('picking') && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...document.querySelectorAll('#list .row')], i = l.findIndex(x => x.classList.contains('hot')), n = l[(i < 0 && e.key === 'ArrowUp' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length)]; l[i]?.classList.remove('hot'); n?.classList.add('hot'); n?.scrollIntoView({ block: 'nearest' }) }
+        if (e.target.id === 'q' && e.key === 'Enter') ($('#list .hot') || $('#list [data-mod],#list [data-go]'))?.click();
+        if (!pal.hidden) {
+          const r = [...document.querySelectorAll('#res .row')], i = r.findIndex(x => x.classList.contains('on'));
+          if (/Arrow(Up|Down)/.test(e.key) && r.length) { e.preventDefault(); r[i]?.classList.remove('on'); const n = r[(i + (e.key === 'ArrowDown' ? 1 : -1) + r.length) % r.length]; n.classList.add('on'); n.scrollIntoView({ block: 'nearest' }) }
+          if (e.key === 'Enter') { e.preventDefault(); r[i]?.click() }
+          if (e.key === 'Tab') { e.preventDefault(); $('#pq').focus() }
+        }
+      });
+      matchMedia('(max-width:1023px)').addEventListener('change', e => setSide(e.matches));
+      S.tabs = [home, mk('clients', M.find(m => m.id === 'mail_console')), mk('templates', M.find(m => m.id === 'mail_console')), mk('employees'), ...leaves(M[0]).filter(x => /Attendance|Leave|Salary/.test(x.l)).map(x => mk(x.id, M[0])), ...leaves(M[1]).slice(1, 4).map(x => mk(x.id, M[1])), mk('approvals')];
+      theme(store('theme') === 'light' ? 'light' : 'dark'); setSide(small() || store('closed') === '1'); side(); rest();
+    }</script>
+</body>
+
+</html>

@@ -287,7 +287,7 @@ export const MODULES: Module[] = [
     id: 'mail_console',
     name: 'MAIL CONSOLE',
     label: 'Mail Console',
-    description: 'Mail Clients, Templates & Mailing API',
+    description: 'Mail Clients, Templates & Delivery',
     icon: Mail,
     routePath: '/mail_console',
     order: 16,

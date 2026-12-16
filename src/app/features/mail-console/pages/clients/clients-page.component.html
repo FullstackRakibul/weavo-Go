@@ -2,7 +2,7 @@
 <form [formGroup]="form" (ngSubmit)="issue()" [class]="ui.card" aria-labelledby="mc-issue-title" novalidate>
   <div [class]="ui.cardHeader">
     <h3 id="mc-issue-title" [class]="ui.cardTitle">Issue a client</h3>
-    <span [class]="ui.sub">The app gets a client ID, a token and a secret.</span>
+    <span [class]="ui.sub">The app gets a client ID and a token, and starts sessions with them.</span>
   </div>
   <div class="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-12">
     <div class="xl:col-span-3">
@@ -31,7 +31,7 @@
       />
     </div>
     <div class="xl:col-span-2">
-      <label for="mc-rate" [class]="ui.label">Rate per minute</label>
+      <label for="mc-rate" [class]="ui.label">Mails per minute</label>
       <input
         id="mc-rate"
         type="number"
@@ -42,7 +42,19 @@
         [attr.aria-invalid]="invalid('ratePerMinute')"
       />
     </div>
-    <div class="xl:col-span-4">
+    <div class="xl:col-span-2">
+      <label for="mc-rcpt" [class]="ui.label">Recipients per minute</label>
+      <input
+        id="mc-rcpt"
+        type="number"
+        min="1"
+        max="100000"
+        formControlName="recipientsPerMinute"
+        [class]="(invalid('recipientsPerMinute') ? ui.inputMonoInvalid : ui.inputMono) + ' tabular-nums'"
+        [attr.aria-invalid]="invalid('recipientsPerMinute')"
+      />
+    </div>
+    <div class="sm:col-span-2 xl:col-span-2">
       <label for="mc-default" [class]="ui.label">Default profile</label>
       <select id="mc-default" formControlName="defaultProfile" [class]="ui.inputMono" [attr.disabled]="allowed().length ? null : ''">
         @for (p of allowed(); track p) {
@@ -79,7 +91,7 @@
               </label>
             } @empty {
               <span [class]="ui.sub">
-                {{ store.profiles().state === 'ready' ? 'No profiles yet. Add one on the Mailing API screen.' : 'Loading profiles…' }}
+                {{ store.profiles().state === 'ready' ? 'No profiles yet. Add one on the Delivery screen.' : 'Loading profiles…' }}
               </span>
             }
           </div>
@@ -129,9 +141,9 @@
                 <th scope="col" [class]="ui.th">Client</th>
                 <th scope="col" [class]="ui.th">Client ID</th>
                 <th scope="col" [class]="ui.th">Token</th>
-                <th scope="col" [class]="ui.th">Secret</th>
+                <th scope="col" [class]="ui.th + ' text-right'">Active sessions</th>
                 <th scope="col" [class]="ui.th">Profiles</th>
-                <th scope="col" [class]="ui.th + ' text-right'">Rate</th>
+                <th scope="col" [class]="ui.th + ' text-right'">Limits</th>
                 <th scope="col" [class]="ui.th">Last used</th>
                 <th scope="col" [class]="ui.th + ' text-right'">Actions</th>
               </tr>
@@ -168,8 +180,8 @@
                   <td [class]="ui.td + ' font-mono text-muted-foreground'" [attr.aria-label]="'Token ending ' + c.tokenLast4">
                     ••••{{ c.tokenLast4 }}
                   </td>
-                  <td [class]="ui.td + ' font-mono text-muted-foreground'" [attr.aria-label]="'Secret ending ' + c.secretLast4">
-                    ••••{{ c.secretLast4 }}
+                  <td [class]="ui.td + ' text-right font-mono tabular-nums ' + (c.activeSessions ? 'text-foreground' : 'text-muted-foreground')">
+                    {{ c.activeSessions }}
                   </td>
                   <td [class]="ui.td + ' font-mono'">
                     @for (p of c.profiles; track p; let last = $last) {
@@ -179,12 +191,15 @@
                       }
                     }
                   </td>
-                  <td [class]="ui.td + ' text-right font-mono tabular-nums text-foreground'">{{ c.ratePerMinute }}/min</td>
+                  <td [class]="ui.td + ' whitespace-nowrap text-right font-mono tabular-nums text-foreground'">
+                    {{ c.ratePerMinute }} mails/min
+                    <span class="block text-muted-foreground">{{ c.recipientsPerMinute }} recipients/min</span>
+                  </td>
                   <td [class]="ui.td + ' whitespace-nowrap text-muted-foreground'">{{ ago(c.lastUsedAt) }}</td>
                   <td [class]="ui.td + ' text-right'">
                     <div class="inline-flex flex-wrap justify-end gap-1">
-                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="rotate(c, 'token')">Rotate token</button>
-                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="rotate(c, 'secret')">Rotate secret</button>
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="rotate(c)">Rotate token</button>
+                      <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy || !c.activeSessions" (click)="endSessions(c)">End sessions</button>
                       <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" [disabled]="isBusy" (click)="toggleEnabled(c)">
                         {{ c.enabled ? 'Disable' : 'Enable' }}
                       </button>

@@ -1,8 +1,9 @@
 /**
- * Client code samples built from the console's current request.
- * Credentials always come from environment variables, never inline.
+ * Client code samples built from the console's current request. Each one
+ * starts a session, then sends. Only the client ID and token come from
+ * environment variables; the secret and JWT come from the session.
  */
-import { JsonObject, JsonValue, SendRequest, isJsonObject } from '../data/mail-console.models';
+import { JsonObject, JsonValue, SendRequest, SessionRequest, isJsonObject } from '../data/mail-console.models';
 
 export type SnippetLang = 'csharp' | 'curl' | 'node' | 'python';
 
@@ -16,8 +17,21 @@ export const SNIPPET_LANGS: readonly { id: SnippetLang; label: string }[] = [
 const ENV = {
   id: 'MAIL_CLIENT_ID',
   token: 'MAIL_CLIENT_TOKEN',
-  secret: 'MAIL_CLIENT_SECRET',
 } as const;
+
+const REUSE = 'Reuse the session until it expires; do not start one per mail.';
+
+/** What a sample needs besides the mail itself. */
+export interface SnippetOptions {
+  baseUrl: string;
+  session: SessionRequest;
+  /** Attached file names; each becomes a placeholder path. */
+  fileNames: readonly string[];
+}
+
+function placeholderPath(name: string): string {
+  return './files/' + name;
+}
 
 /** The request as sent: empty optional lists and blank strings dropped. */
 export function compactRequest(req: SendRequest): JsonObject {
@@ -32,17 +46,18 @@ export function compactRequest(req: SendRequest): JsonObject {
   return out;
 }
 
-export function buildSnippet(lang: SnippetLang, req: SendRequest, baseUrl: string): string {
+export function buildSnippet(lang: SnippetLang, req: SendRequest, opts: SnippetOptions): string {
   const body = compactRequest(req);
+  const o = { ...opts, baseUrl: opts.baseUrl.replace(/\/$/, '') };
   switch (lang) {
     case 'csharp':
-      return csharp(body, baseUrl);
+      return csharp(body, o);
     case 'curl':
-      return curl(body, baseUrl);
+      return curl(body, o);
     case 'node':
-      return node(body, baseUrl);
+      return node(body, o);
     case 'python':
-      return python(body, baseUrl);
+      return python(body, o);
   }
 }
 
@@ -110,19 +125,53 @@ function csValue(v: JsonValue, indent: string): string {
   return `new\n${indent}{\n${parts.map((p) => `${indent}    ${p}`).join(',\n')}\n${indent}}`;
 }
 
-function csharp(body: JsonObject, baseUrl: string): string {
+function csharp(body: JsonObject, o: SnippetOptions): string {
   const value = csValue(body, '');
-  return [
+  const session = Object.keys(o.session).length ? csValue(o.session as JsonObject, '') : 'new { }';
+  const files = o.fileNames;
+  const lines = [
+    'using System.Net.Http.Headers;',
     'using System.Net.Http.Json;',
+    ...(files.length ? ['using System.Text.Json;'] : []),
     '',
-    `using var http = new HttpClient { BaseAddress = new Uri(${csString(baseUrl)}) };`,
+    '// The trailing slash matters: routes below are relative to it.',
+    `using var http = new HttpClient { BaseAddress = new Uri(${csString(o.baseUrl + '/')}) };`,
     `http.DefaultRequestHeaders.Add("X-Client-Id", Environment.GetEnvironmentVariable("${ENV.id}"));`,
-    `http.DefaultRequestHeaders.Add("X-Client-Token", Environment.GetEnvironmentVariable("${ENV.token}"));`,
-    `http.DefaultRequestHeaders.Add("X-Client-Secret", Environment.GetEnvironmentVariable("${ENV.secret}"));`,
     '',
-    `var response = await http.PostAsJsonAsync("/mail/v1/send", ${value});`,
-    'Console.WriteLine($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");',
-  ].join('\n');
+    `// 1. Start a session. ${REUSE}`,
+    'using var start = new HttpRequestMessage(HttpMethod.Post, "mail/session")',
+    '{',
+    `    Content = JsonContent.Create(${session})`,
+    '};',
+    `start.Headers.Add("X-Client-Token", Environment.GetEnvironmentVariable("${ENV.token}"));`,
+    'using var started = await http.SendAsync(start);',
+    'started.EnsureSuccessStatusCode();',
+    'var session = (await started.Content.ReadFromJsonAsync<Envelope<Session>>())!.Data!;',
+    '',
+    '// 2. Send the mail.',
+    'http.DefaultRequestHeaders.Add("X-Client-Secret", session.Secret);',
+    'http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);',
+  ];
+  if (files.length) {
+    lines.push(
+      `var mail = ${value};`,
+      'using var form = new MultipartFormDataContent();',
+      'form.Add(new StringContent(JsonSerializer.Serialize(mail)), "mail");',
+      ...files.map(
+        (f) => `form.Add(new StreamContent(File.OpenRead(${csString(placeholderPath(f))})), "files", ${csString(f)});`,
+      ),
+      'using var sent = await http.PostAsync("mail/send", form);',
+    );
+  } else {
+    lines.push(`using var sent = await http.PostAsJsonAsync("mail/send", ${value});`);
+  }
+  lines.push(
+    'Console.WriteLine(await sent.Content.ReadAsStringAsync());',
+    '',
+    'record Envelope<T>(int StatusCode, string Message, T? Data);',
+    'record Session(string Secret, string AccessToken, int LifetimeSeconds);',
+  );
+  return lines.join('\n');
 }
 
 // ── cURL (POSIX shell) ───────────────────────────────────────────
@@ -132,34 +181,80 @@ function shQuote(s: string): string {
   return "'" + s.replace(/'/g, `'\\''`) + "'";
 }
 
-function curl(body: JsonObject, baseUrl: string): string {
-  return [
-    `curl -sS -X POST ${shQuote(baseUrl.replace(/\/$/, '') + '/mail/v1/send')} \\`,
+function curl(body: JsonObject, o: SnippetOptions): string {
+  const json = JSON.stringify(body, null, 2);
+  const lines = [
+    '# Needs jq to read the session.',
+    `# 1. Start a session. ${REUSE}`,
+    `session=$(curl -sS -X POST ${shQuote(o.baseUrl + '/mail/session')} \\`,
     `  -H "X-Client-Id: $${ENV.id}" \\`,
     `  -H "X-Client-Token: $${ENV.token}" \\`,
-    `  -H "X-Client-Secret: $${ENV.secret}" \\`,
     `  -H 'Content-Type: application/json' \\`,
-    `  --data-raw ${shQuote(JSON.stringify(body, null, 2))}`,
-  ].join('\n');
+    `  --data-raw ${shQuote(JSON.stringify(o.session))})`,
+    `secret=$(printf '%s' "$session" | jq -r '.data.secret')`,
+    `jwt=$(printf '%s' "$session" | jq -r '.data.accessToken')`,
+    '',
+    '# 2. Send the mail.',
+    `curl -sS -X POST ${shQuote(o.baseUrl + '/mail/send')} \\`,
+    `  -H "X-Client-Id: $${ENV.id}" \\`,
+    '  -H "X-Client-Secret: $secret" \\',
+    '  -H "Authorization: Bearer $jwt" \\',
+  ];
+  if (o.fileNames.length) {
+    // --form-string never reads a file or parses ;type= out of the JSON.
+    lines.push(`  --form-string ${shQuote('mail=' + json)}${o.fileNames.length ? ' \\' : ''}`);
+    o.fileNames.forEach((f, i) => {
+      lines.push(`  -F ${shQuote('files=@' + placeholderPath(f))}${i < o.fileNames.length - 1 ? ' \\' : ''}`);
+    });
+  } else {
+    lines.push(`  -H 'Content-Type: application/json' \\`, `  --data-raw ${shQuote(json)}`);
+  }
+  return lines.join('\n');
 }
 
 // ── Node.js (18+, global fetch) ──────────────────────────────────
 
-function node(body: JsonObject, baseUrl: string): string {
-  const literal = JSON.stringify(body, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  return [
-    `const response = await fetch(${JSON.stringify(baseUrl.replace(/\/$/, '') + '/mail/v1/send')}, {`,
+function node(body: JsonObject, o: SnippetOptions): string {
+  const literal = (v: JsonObject) =>
+    JSON.stringify(v, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const files = o.fileNames;
+  const lines = [
+    ...(files.length ? ["import { openAsBlob } from 'node:fs'; // Node 20+", ''] : []),
+    `const base = ${JSON.stringify(o.baseUrl)};`,
+    `const clientId = process.env.${ENV.id};`,
+    '',
+    `// 1. Start a session. ${REUSE}`,
+    'const started = await fetch(`${base}/mail/session`, {',
     "  method: 'POST',",
-    '  headers: {',
-    "    'Content-Type': 'application/json',",
-    `    'X-Client-Id': process.env.${ENV.id},`,
-    `    'X-Client-Token': process.env.${ENV.token},`,
-    `    'X-Client-Secret': process.env.${ENV.secret},`,
-    '  },',
-    `  body: JSON.stringify(${literal.replace(/\n/g, '\n  ')}),`,
+    `  headers: { 'Content-Type': 'application/json', 'X-Client-Id': clientId, 'X-Client-Token': process.env.${ENV.token} },`,
+    `  body: JSON.stringify(${JSON.stringify(o.session)}),`,
     '});',
-    'console.log(response.status, await response.text());',
-  ].join('\n');
+    'if (!started.ok) throw new Error(`Session refused: ${started.status} ${await started.text()}`);',
+    'const { data: session } = await started.json();',
+    '',
+    '// 2. Send the mail.',
+    `const mail = ${literal(body)};`,
+    "const auth = { 'X-Client-Id': clientId, 'X-Client-Secret': session.secret, Authorization: `Bearer ${session.accessToken}` };",
+  ];
+  if (files.length) {
+    lines.push(
+      'const form = new FormData();',
+      "form.append('mail', JSON.stringify(mail));",
+      ...files.map((f) => `form.append('files', await openAsBlob(${JSON.stringify(placeholderPath(f))}), ${JSON.stringify(f)});`),
+      '// No Content-Type header: fetch sets the multipart boundary.',
+      "const response = await fetch(`${base}/mail/send`, { method: 'POST', headers: auth, body: form });",
+    );
+  } else {
+    lines.push(
+      'const response = await fetch(`${base}/mail/send`, {',
+      "  method: 'POST',",
+      "  headers: { ...auth, 'Content-Type': 'application/json' },",
+      '  body: JSON.stringify(mail),',
+      '});',
+    );
+  }
+  lines.push('console.log(response.status, await response.text());');
+  return lines.join('\n');
 }
 
 // ── Python (requests) ────────────────────────────────────────────
@@ -188,21 +283,49 @@ function pyValue(v: JsonValue, indent: string): string {
   return flat.length <= 80 && !flat.includes('\n') ? flat : `{\n${items.map((i) => inner + i).join(',\n')},\n${indent}}`;
 }
 
-function python(body: JsonObject, baseUrl: string): string {
-  return [
+function python(body: JsonObject, o: SnippetOptions): string {
+  const files = o.fileNames;
+  const lines = [
+    ...(files.length ? ['import json'] : []),
     'import os',
     'import requests',
     '',
-    'response = requests.post(',
-    `    ${pyString(baseUrl.replace(/\/$/, '') + '/mail/v1/send')},`,
-    '    headers={',
-    `        "X-Client-Id": os.environ["${ENV.id}"],`,
-    `        "X-Client-Token": os.environ["${ENV.token}"],`,
-    `        "X-Client-Secret": os.environ["${ENV.secret}"],`,
-    '    },',
-    `    json=${pyValue(body, '    ')},`,
+    `base = ${pyString(o.baseUrl)}`,
+    `client_id = os.environ["${ENV.id}"]`,
+    '',
+    `# 1. Start a session. ${REUSE}`,
+    'started = requests.post(',
+    '    f"{base}/mail/session",',
+    `    headers={"X-Client-Id": client_id, "X-Client-Token": os.environ["${ENV.token}"]},`,
+    `    json=${pyValue(o.session as JsonObject, '    ')},`,
     '    timeout=30,',
     ')',
-    'print(response.status_code, response.text)',
-  ].join('\n');
+    'started.raise_for_status()',
+    'session = started.json()["data"]',
+    '',
+    '# 2. Send the mail.',
+    'headers = {',
+    '    "X-Client-Id": client_id,',
+    '    "X-Client-Secret": session["secret"],',
+    '    "Authorization": f"Bearer {session[\'accessToken\']}",',
+    '}',
+    `mail = ${pyValue(body, '')}`,
+  ];
+  if (files.length) {
+    lines.push(
+      `paths = [${files.map((f) => pyString(placeholderPath(f))).join(', ')}]`,
+      'files = [("files", (os.path.basename(p), open(p, "rb"))) for p in paths]',
+      'try:',
+      '    response = requests.post(',
+      '        f"{base}/mail/send", headers=headers, data={"mail": json.dumps(mail)}, files=files, timeout=300',
+      '    )',
+      'finally:',
+      '    for _, (_, handle) in files:',
+      '        handle.close()',
+    );
+  } else {
+    lines.push('response = requests.post(f"{base}/mail/send", headers=headers, json=mail, timeout=30)');
+  }
+  lines.push('print(response.status_code, response.text)');
+  return lines.join('\n');
 }

@@ -122,12 +122,6 @@ export class ModuleRegistryService {
     return this._modules().find(m => m.id === id);
   }
 
-  /** Look up the gradient CSS class for a module */
-  getModuleGradient(id: string): string {
-    return this._modules().find(m => m.id === id)?.gradient
-      ?? 'bg-gradient-to-br from-gray-500 to-gray-700';
-  }
-
   /** Get navigation items for a specific module */
   getNavigationForModule(id: ModuleId): NavItem[] {
     return this._navigation()[id] ?? [];

@@ -17,15 +17,17 @@ export const environment = {
   /** Files above this size get a warning in the upload dialog (bytes). */
   ftpUploadWarnBytes: 200 * 1024 * 1024,
 
-  // Mail Console: issue mail clients, edit templates, configure the mailing API
+  // Mail Console: issue mail clients, edit templates, send through Database Mail
   mailConsole: {
-    /** mail-api, called directly by the API console (no WeavoGo auth). */
-    apiBaseUrl: 'http://localhost:5290',
-    /** Proxy to mail-api for the admin screens (WeavoGo login token). */
-    adminBaseUrl: '/api/oddity/mail',
+    /**
+     * Calcifer's mail API (Features/MailConsole): client routes /mail/... and
+     * admin routes /mail/admin/... on the same base.
+     * Production: 'https://api.hameemgroup.com:9090/api/v1'.
+     */
+    apiBaseUrl: 'http://localhost:5042/api/v1',
     /**
      * Serve both APIs from an in-memory stand-in inside the browser.
-     * Turn off once mail-api and the admin proxy are running.
+     * Turn off once the mail API in Calcifer is ready.
      */
     mockApi: true,
     /** Login roles that may open Mail Console (case-insensitive). */

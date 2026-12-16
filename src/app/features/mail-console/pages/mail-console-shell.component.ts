@@ -5,7 +5,6 @@ import { filter, map } from 'rxjs';
 import { environment } from '../../../../environment';
 import { AuthService } from '../../../core/auth/services/auth.service';
 import { MailConsoleStore } from '../data/mail-console.store';
-import { hostOf } from '../data/mail-console.models';
 import { canUseMailConsole } from '../mail-console.guard';
 import { McDialogOutletComponent, MailDialog } from '../ui/confirm-dialog';
 import { McToastOutletComponent, MailFeedback } from '../ui/feedback';
@@ -49,19 +48,19 @@ interface ScreenInfo {
 
           <dl class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
             <div class="flex min-w-0 gap-1.5">
-              <dt>mail-api</dt>
-              <dd class="truncate font-mono text-foreground" [title]="apiHost">{{ apiHost }}</dd>
+              <dt>Mail API</dt>
+              <dd class="truncate font-mono text-foreground" [title]="apiBase">{{ apiBase }}</dd>
             </div>
             <div class="flex min-w-0 gap-1.5">
-              <dt>Client sends</dt>
-              <dd class="font-mono text-foreground">id + token + secret</dd>
+              <dt>Client</dt>
+              <dd class="font-mono text-foreground">id + token → secret + JWT</dd>
             </div>
             <div class="flex min-w-0 gap-1.5">
-              <dt>Mailing API</dt>
-              <dd class="truncate font-mono text-foreground" [title]="mailingHost()">{{ mailingHost() }}</dd>
+              <dt>Sends with</dt>
+              <dd class="font-mono text-foreground">msdb.dbo.sp_send_dbmail</dd>
             </div>
             @if (store.isMock) {
-              <div class="text-amber-700 dark:text-amber-400">Demo data · mail-api not connected</div>
+              <div class="text-amber-700 dark:text-amber-400">Demo data · the mail API is not connected</div>
             }
           </dl>
         </div>
@@ -78,7 +77,7 @@ export class MailConsoleShellComponent implements OnInit {
   protected readonly store = inject(MailConsoleStore);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
-  protected readonly apiHost = hostOf(environment.mailConsole.apiBaseUrl);
+  protected readonly apiBase = environment.mailConsole.apiBaseUrl;
 
   private readonly screens: readonly ScreenInfo[] = [
     {
@@ -93,8 +92,8 @@ export class MailConsoleShellComponent implements OnInit {
     },
     {
       path: 'delivery',
-      label: 'Mailing API',
-      description: 'Where mail-api forwards mail, how it signs, and the Database Mail profiles.',
+      label: 'Delivery',
+      description: 'Database Mail profiles, the JWT each one signs, and whether Database Mail is ready.',
     },
     {
       path: 'console',
@@ -116,13 +115,8 @@ export class MailConsoleShellComponent implements OnInit {
     return this.screens.find((r) => r.path === path) ?? null;
   });
 
-  protected readonly mailingHost = computed(() => {
-    const d = this.store.delivery().data;
-    return d ? hostOf(d.url) : 'mail.hameemgroup.com';
-  });
-
   ngOnInit(): void {
-    // Footer fact: the mailing API host. Each screen loads its own lists.
+    // Delivery settings (attachments on or off) are used by more than one screen.
     if (canUseMailConsole(this.auth)) void this.store.loadDelivery();
   }
 }

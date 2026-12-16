@@ -11,8 +11,8 @@ interface RevealRow {
 }
 
 /**
- * Shows credentials once, right after issue or rotation. Values live only in
- * the store's `pendingReveal` signal and leave with it.
+ * Shows the client ID and token once, right after issue or rotation. Values
+ * live only in the store's `pendingReveal` signal and leave with it.
  */
 @Component({
   selector: 'mc-credential-reveal',
@@ -26,11 +26,7 @@ interface RevealRow {
           <h3 id="mc-reveal-title" [class]="ui.cardTitle">{{ title() }}</h3>
           <p class="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
             <lucide-icon [img]="WarnIcon" class="h-3.5 w-3.5" aria-hidden="true" />
-            @if (rows().length > 1) {
-              Shown only once. Copy them now; they cannot be shown again.
-            } @else {
-              Shown only once. Copy it now; it cannot be shown again.
-            }
+            Shown only once. Copy the token now; it cannot be shown again.
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -38,7 +34,7 @@ interface RevealRow {
             type="button"
             [class]="ui.btnBlue"
             [disabled]="!canUseInConsole()"
-            [title]="canUseInConsole() ? '' : 'Needs the client ID, token and secret together in this session.'"
+            [title]="canUseInConsole() ? '' : 'Needs the client ID and token.'"
             (click)="useInConsole.emit()"
           >
             Use in API console
@@ -47,7 +43,7 @@ interface RevealRow {
           <button type="button" [class]="ui.btnPrimary" (click)="done.emit()">Done</button>
         </div>
       </div>
-      <div class="grid gap-4 p-5 md:grid-cols-3">
+      <div class="grid gap-4 p-5 md:grid-cols-2">
         @for (row of rows(); track row.label) {
           <div class="min-w-0">
             <div class="mb-1 flex items-center justify-between gap-2">
@@ -67,11 +63,12 @@ interface RevealRow {
           </div>
         }
       </div>
-      @if (reveal().kind !== 'issued') {
-        <p class="px-5 pb-4 text-xs text-muted-foreground">
-          Apps using the old {{ reveal().kind }} stopped working when you rotated it. Give them this value.
-        </p>
-      }
+      <p class="px-5 pb-4 text-xs text-muted-foreground">
+        The app uses these to start a session. The secret comes from the session.
+        @if (reveal().kind === 'token') {
+          The old token can no longer start sessions; sessions already running continue until they expire.
+        }
+      </p>
     </section>
   `,
 })
@@ -94,17 +91,14 @@ export class CredentialRevealComponent {
         return `Client issued: ${r.clientName}`;
       case 'token':
         return `New token for ${r.clientName}`;
-      case 'secret':
-        return `New secret for ${r.clientName}`;
     }
   });
 
   protected readonly rows = computed<RevealRow[]>(() => {
-    const { kind, credentials: c } = this.reveal();
-    // After a rotation only the new value is shown.
-    const rows: RevealRow[] = kind === 'issued' ? [{ label: 'Client ID', value: c.clientId, header: 'X-Client-Id' }] : [];
-    if (c.token) rows.push({ label: 'Token', value: c.token, header: 'X-Client-Token' });
-    if (c.secret) rows.push({ label: 'Secret', value: c.secret, header: 'X-Client-Secret' });
-    return rows;
+    const c = this.reveal().credentials;
+    return [
+      { label: 'Client ID', value: c.clientId, header: 'X-Client-Id' },
+      { label: 'Token', value: c.token, header: 'X-Client-Token' },
+    ];
   });
 }

@@ -6,18 +6,23 @@ import {
   HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
-import { Observable, mergeMap, of, throwError, timer } from 'rxjs';
+import { Observable, from, mergeMap, of, throwError, timer } from 'rxjs';
 import { environment } from '../../../../environment';
 import { checkTemplate, renderMail, templateKeyError } from '../lib/mail-template-render';
+import { ALLOWED_ATTACHMENTS, bytesMatch, cleanFileName, extensionOf } from '../lib/mail-attachments';
+import { base64UrlEncode, splitJwt } from '../lib/mail-jwt';
 import {
+  AttachmentInfo,
+  DatabaseMailCall,
   DbMailProfile,
-  DeliverySettings,
-  ForwardedCall,
   JsonObject,
   JsonValue,
   MailClient,
+  MailJwtClaims,
   MailTemplate,
   MailTemplateSummary,
+  MailWarning,
+  MailWarningCounter,
   MessageState,
   MessageStatus,
   TemplateContent,
@@ -29,49 +34,74 @@ import {
 } from './mail-console.models';
 
 /**
- * In-memory stand-in for mail-api and its admin proxy, used while
- * `environment.mailConsole.mockApi` is on. It follows the Mail Console
- * contract (routes, check order, problem codes, status flow) so the UI can
- * be built and reviewed before the backend exists. It is not mail-api:
- * delete this file once the real service is wired.
+ * In-memory stand-in for the mail API in Calcifer, used while
+ * `environment.mailConsole.mockApi` is on. It follows the Mail Console v2
+ * contract (routes, the one response shape, check order, problem codes,
+ * sessions, rate warnings, file types, status flow) so the UI can be built
+ * and reviewed before the backend exists. It is not the mail API: delete
+ * this file once the real one is wired.
+ *
+ * Signatures are fake: a hash of the profile's JWT secret and the token,
+ * compared as text. Good enough to catch an edited JWT, nothing more.
  *
  * Mail to an address containing "fail" ends Failed; "retry" keeps retrying.
+ * `dispatch` stays null until the first send attempt (Forwarding).
  */
+
+/** Open item 5: these values belong in config on the server. */
+const LIMITS = {
+  windowMs: 60_000,
+  statusReadsPerMinute: 120,
+  warnAt: 0.8,
+  clockSkewMs: 30_000,
+} as const;
+const MIN_LIFETIME_SECONDS = 60;
+const JWT_AUDIENCE = 'mail-api';
+const DBMAIL_PROCEDURE = 'msdb.dbo.sp_send_dbmail';
+/** Profiles the mock pretends exist in SQL Server Database Mail. */
+
 export class MailMockBackend extends HttpHandler {
   private readonly db = seed();
 
   handle(req: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
-    let res: MockResult;
-    try {
-      res = this.route(req);
-    } catch (e) {
-      res = problem(500, 'Mock error', e instanceof Error ? e.message : 'Unknown');
-    }
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json', ...(res.headers ?? {}) });
-    return timer(180 + Math.round(Math.random() * 320)).pipe(
-      mergeMap(() =>
-        res.status >= 400
-          ? throwError(() => new HttpErrorResponse({ status: res.status, error: res.body, headers, url: req.url }))
-          : of(new HttpResponse<unknown>({ status: res.status, body: res.body, headers, url: req.url })),
-      ),
+    return from(this.safeRoute(req)).pipe(
+      mergeMap((res) => {
+        const headers = new HttpHeaders({ 'Content-Type': 'application/json', ...(res.headers ?? {}) });
+        return timer(180 + Math.round(Math.random() * 320)).pipe(
+          mergeMap(() =>
+            res.status >= 400
+              ? throwError(() => new HttpErrorResponse({ status: res.status, error: res.body, headers, url: req.url }))
+              : of(new HttpResponse<unknown>({ status: res.status, body: res.body, headers, url: req.url })),
+          ),
+        );
+      }),
     );
   }
 
-  // ── Routing ────────────────────────────────────────────────────
+  private async safeRoute(req: HttpRequest<unknown>): Promise<MockResult> {
+    try {
+      return await this.route(req);
+    } catch {
+      // Like the server: a 500 never shows the exception text.
+      return fail(500, 'Something went wrong.');
+    }
+  }
 
-  private route(req: HttpRequest<unknown>): MockResult {
-    const admin = `${environment.mailConsole.adminBaseUrl}/mail/admin`;
-    const api = environment.mailConsole.apiBaseUrl.replace(/\/$/, '');
+  // ── Routing ────────────────────────────────────────────────────
+  private async route(req: HttpRequest<unknown>): Promise<MockResult> {
+    const base = environment.mailConsole.apiBaseUrl.replace(/\/$/, '');
     const url = req.url.split('?')[0];
-    if (url.startsWith(admin)) return this.adminRoute(req.method, url.slice(admin.length), req.body);
-    if (url.startsWith(api)) return this.clientRoute(req, url.slice(api.length));
-    return problem(404, 'Not found', `No mock route for ${req.method} ${url}`);
+    const admin = `${base}/mail/admin`;
+    if (url.startsWith(admin + '/')) return this.adminRoute(req.method, url.slice(admin.length), req.body);
+    if (url.startsWith(`${base}/mail/`)) return this.clientRoute(req, url.slice(`${base}/mail`.length));
+    return fail(404, `No route for ${req.method} ${url}.`);
   }
 
   private adminRoute(method: string, path: string, body: unknown): MockResult {
     const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
     const [area, id, action] = seg;
-    const route = `${method} ${area}${id !== undefined ? '/:id' : ''}${action ? '/' + action : ''}`;
+    // `delivery/profiles` is a fixed path, not an id.
+    const route = area === 'delivery' ? `${method} ${seg.join('/')}` : `${method} ${area}${id !== undefined ? '/:id' : ''}${action ? '/' + action : ''}`;
     switch (route) {
       case 'GET clients':
         return ok(this.db.clients.map((c) => this.clientView(c)));
@@ -82,8 +112,12 @@ export class MailMockBackend extends HttpHandler {
       case 'DELETE clients/:id':
         return this.revokeClient(id);
       case 'POST clients/:id/rotate-token':
-      case 'POST clients/:id/rotate-secret':
-        return this.rotate(id, action === 'rotate-token' ? 'token' : 'secret');
+        return this.rotateToken(id);
+      case 'POST clients/:id/end-sessions':
+        return this.withClient(id, (c) => {
+          const n = this.endSessions(c.clientId);
+          return ok({ endedSessions: n }, `Ended ${n} session${n === 1 ? '' : 's'}.`);
+        });
       case 'GET templates':
         return ok(this.db.templates.map(summary));
       case 'POST templates':
@@ -99,22 +133,17 @@ export class MailMockBackend extends HttpHandler {
       case 'POST templates/:id/render':
         return this.withTemplate(id, () => this.renderPreview(body));
       case 'GET delivery':
-        return ok(this.deliveryView());
-      case 'PUT delivery':
-        return this.saveDelivery(body);
-      case 'POST delivery/test':
-        return this.testDelivery();
+        return ok({ ...this.db.delivery, retryDelaysSeconds: [...this.db.delivery.retryDelaysSeconds] });
       case 'GET delivery/profiles':
         return ok(this.profilesView());
       case 'PUT delivery/profiles':
         return this.saveProfiles(body);
       default:
-        return problem(404, 'Not found', `No admin route ${method} ${path}`);
+        return fail(404, `No admin route ${method} ${path}.`);
     }
   }
 
   // ── Clients ────────────────────────────────────────────────────
-
   private clientView(c: StoredClient): MailClient {
     return {
       clientId: c.clientId,
@@ -122,25 +151,45 @@ export class MailMockBackend extends HttpHandler {
       team: c.team,
       enabled: c.enabled,
       tokenLast4: last4(c.token),
-      secretLast4: last4(c.secret),
       profiles: [...c.profiles],
       defaultProfile: c.defaultProfile,
       ratePerMinute: c.ratePerMinute,
+      recipientsPerMinute: c.recipientsPerMinute,
+      activeSessions: this.activeSessions(c.clientId).length,
       lastUsedAt: c.lastUsedAt,
       createdAt: c.createdAt,
     };
   }
 
-  private validateClientBody(body: unknown, partial: boolean): Record<string, string[]> | JsonObject {
+  private activeSessions(clientId: string): StoredSession[] {
+    const now = Date.now();
+    return [...this.db.sessions.values()].filter((s) => s.clientId === clientId && !s.ended && s.exp > now);
+  }
+
+  private endSessions(clientId: string): number {
+    const active = this.activeSessions(clientId);
+    for (const s of active) s.ended = true;
+    return active.length;
+  }
+
+  private withClient(id: string, fn: (c: StoredClient) => MockResult): MockResult {
+    const c = this.db.clients.find((x) => x.clientId === id);
+    return c ? fn(c) : fail(404, 'Client not found.');
+  }
+
+  private validateClientBody(body: unknown, partial: boolean): Record<string, string[]> {
     if (!isJsonObject(body)) return { body: ['Expected a JSON object.'] };
     const errors: Record<string, string[]> = {};
     const known = new Set(this.db.profiles.map((p) => p.profileName));
+    const wholeIn = (k: string, min: number, max: number) => {
+      if (partial && !(k in body)) return;
+      const r = body[k];
+      if (typeof r !== 'number' || !Number.isInteger(r) || r < min || r > max) errors[k] = [`Whole number from ${min} to ${max}.`];
+    };
     if (!partial || 'name' in body) if (typeof body['name'] !== 'string' || !body['name'].trim()) errors['name'] = ['Required.'];
     if (!partial || 'team' in body) if (typeof body['team'] !== 'string' || !body['team'].trim()) errors['team'] = ['Required.'];
-    if (!partial || 'ratePerMinute' in body) {
-      const r = body['ratePerMinute'];
-      if (typeof r !== 'number' || !Number.isInteger(r) || r < 1 || r > 10000) errors['ratePerMinute'] = ['Whole number from 1 to 10000.'];
-    }
+    wholeIn('ratePerMinute', 1, 10000);
+    if ('recipientsPerMinute' in body) wholeIn('recipientsPerMinute', 1, 100000);
     if (!partial || 'profiles' in body) {
       const p = body['profiles'];
       if (!isStringArray(p) || p.length === 0) errors['profiles'] = ['Allow at least one profile.'];
@@ -151,68 +200,71 @@ export class MailMockBackend extends HttpHandler {
       const p = isStringArray(body['profiles']) ? body['profiles'] : null;
       if (typeof d !== 'string' || (p && !p.includes(d))) errors['defaultProfile'] = ['Must be one of the allowed profiles.'];
     }
-    return Object.keys(errors).length ? errors : body;
+    return errors;
   }
 
   private issueClient(body: unknown): MockResult {
-    const checked = this.validateClientBody(body, false);
-    if (!isValidBody(checked, body)) return validation(checked as Record<string, string[]>);
+    const errors = this.validateClientBody(body, false);
+    if (Object.keys(errors).length) return validation(errors);
     const b = body as JsonObject;
     const c: StoredClient = {
       clientId: 'mc_' + randomId(10),
       token: 'mct_' + randomId(32),
-      secret: 'mcs_' + randomId(40),
       name: String(b['name']).trim(),
       team: String(b['team']).trim(),
       enabled: true,
       profiles: [...(b['profiles'] as string[])],
       defaultProfile: String(b['defaultProfile']),
       ratePerMinute: b['ratePerMinute'] as number,
+      recipientsPerMinute: typeof b['recipientsPerMinute'] === 'number' ? b['recipientsPerMinute'] : 500,
       lastUsedAt: null,
       createdAt: new Date().toISOString(),
       sends: [],
+      statusReads: [],
     };
     this.db.clients.unshift(c);
-    return { status: 201, body: { clientId: c.clientId, token: c.token, secret: c.secret } };
+    return ok({ clientId: c.clientId, token: c.token }, 'Client issued. The token is shown once.', 201);
   }
 
   private updateClient(id: string, body: unknown): MockResult {
-    const c = this.db.clients.find((x) => x.clientId === id);
-    if (!c) return problem(404, 'Client not found');
-    const checked = this.validateClientBody(body, true);
-    if (!isValidBody(checked, body)) return validation(checked as Record<string, string[]>);
-    const b = body as JsonObject;
-    if (typeof b['enabled'] === 'boolean') c.enabled = b['enabled'];
-    if (typeof b['name'] === 'string') c.name = b['name'].trim();
-    if (typeof b['team'] === 'string') c.team = b['team'].trim();
-    if (typeof b['ratePerMinute'] === 'number') c.ratePerMinute = b['ratePerMinute'];
-    if (isStringArray(b['profiles'])) c.profiles = [...b['profiles']];
-    if (typeof b['defaultProfile'] === 'string') c.defaultProfile = b['defaultProfile'];
-    return ok(this.clientView(c));
+    return this.withClient(id, (c) => {
+      const errors = this.validateClientBody(body, true);
+      if (Object.keys(errors).length) return validation(errors);
+      const b = body as JsonObject;
+      if (typeof b['enabled'] === 'boolean') {
+        c.enabled = b['enabled'];
+        if (!c.enabled) this.endSessions(c.clientId);
+      }
+      if (typeof b['name'] === 'string') c.name = b['name'].trim();
+      if (typeof b['team'] === 'string') c.team = b['team'].trim();
+      if (typeof b['ratePerMinute'] === 'number') c.ratePerMinute = b['ratePerMinute'];
+      if (typeof b['recipientsPerMinute'] === 'number') c.recipientsPerMinute = b['recipientsPerMinute'];
+      if (isStringArray(b['profiles'])) c.profiles = [...b['profiles']];
+      if (typeof b['defaultProfile'] === 'string') c.defaultProfile = b['defaultProfile'];
+      return ok(this.clientView(c), 'Client updated.');
+    });
   }
 
   private revokeClient(id: string): MockResult {
-    const before = this.db.clients.length;
-    this.db.clients = this.db.clients.filter((x) => x.clientId !== id);
-    return before === this.db.clients.length ? problem(404, 'Client not found') : { status: 204, body: null };
+    return this.withClient(id, (c) => {
+      this.endSessions(c.clientId);
+      this.db.clients = this.db.clients.filter((x) => x.clientId !== c.clientId);
+      return ok(null, 'Client revoked.');
+    });
   }
 
-  private rotate(id: string, which: 'token' | 'secret'): MockResult {
-    const c = this.db.clients.find((x) => x.clientId === id);
-    if (!c) return problem(404, 'Client not found');
-    if (which === 'token') {
+  /** Stops new sessions with the old token; running sessions continue until exp. */
+  private rotateToken(id: string): MockResult {
+    return this.withClient(id, (c) => {
       c.token = 'mct_' + randomId(32);
-      return ok({ clientId: c.clientId, token: c.token });
-    }
-    c.secret = 'mcs_' + randomId(40);
-    return ok({ clientId: c.clientId, secret: c.secret });
+      return ok({ clientId: c.clientId, token: c.token }, 'Token rotated. Running sessions continue until they expire.');
+    });
   }
 
   // ── Templates ──────────────────────────────────────────────────
-
   private withTemplate(key: string, fn: (t: MailTemplate) => MockResult): MockResult {
     const t = this.db.templates.find((x) => x.key === key);
-    return t ? fn(t) : problem(404, 'Template not found', `No template '${key}'.`);
+    return t ? fn(t) : fail(404, `No template '${key}'.`, 'template_not_found');
   }
 
   private createTemplate(body: unknown, from: MailTemplate | null): MockResult {
@@ -241,11 +293,11 @@ export class MailMockBackend extends HttpHandler {
       updatedAt: new Date().toISOString(),
     };
     this.db.templates.push(t);
-    return { status: 201, body: clone(t) };
+    return ok(clone(t), from ? 'Template cloned.' : 'Template created.', 201);
   }
 
   private saveDraft(t: MailTemplate, body: unknown): MockResult {
-    if (t.fixed) return problem(403, 'Fixed template', 'Fixed templates are read-only. Clone it to customise.');
+    if (t.fixed) return fail(403, 'Fixed templates are read-only. Clone it to customise.');
     const content = toContent(body);
     if (!content) return validation({ body: ['Expected subject, html, text and variables.'] });
     const b = body as JsonObject;
@@ -253,12 +305,12 @@ export class MailMockBackend extends HttpHandler {
     if (typeof b['description'] === 'string') t.description = b['description'];
     t.draft = content;
     t.updatedAt = new Date().toISOString();
-    return ok(clone(t));
+    return ok(clone(t), 'Draft saved.');
   }
 
   private publish(t: MailTemplate): MockResult {
-    if (t.fixed) return problem(403, 'Fixed template', 'Fixed templates are read-only.');
-    if (!t.draft) return problem(409, 'Nothing to publish', 'There is no draft.');
+    if (t.fixed) return fail(403, 'Fixed templates are read-only.');
+    if (!t.draft) return fail(409, 'There is no draft to publish.');
     const errors = checkTemplate(t.draft).filter((i) => i.severity === 'error');
     if (errors.length) {
       return validation({ draft: errors.map((e) => (e.line ? `${e.where} line ${e.line}: ${e.message}` : e.message)) });
@@ -269,7 +321,7 @@ export class MailMockBackend extends HttpHandler {
     t.publishedVersion = version;
     t.versions.unshift({ version, publishedAt: new Date().toISOString(), publishedBy: 'you', content: clone(t.published) });
     t.updatedAt = new Date().toISOString();
-    return ok(clone(t));
+    return ok(clone(t), `Published v${version}.`);
   }
 
   private renderPreview(body: unknown): MockResult {
@@ -278,72 +330,60 @@ export class MailMockBackend extends HttpHandler {
     const data = isJsonObject(body['data']) ? body['data'] : {};
     const out = renderMail({ subject: str('subject'), html: str('html'), text: str('text') }, data);
     if (out.error) return validation({ [out.error.where]: [`Line ${out.error.line}: ${out.error.message}`] });
-    return ok({ subject: out.subject, html: out.html, text: out.text });
+    return ok({ subject: out.subject, html: out.html, text: out.text }, 'Rendered.');
   }
 
-  // ── Delivery ───────────────────────────────────────────────────
-
-  private deliveryView(): DeliverySettings {
-    const { signingSecret, ...rest } = this.db.delivery;
-    return { ...rest, secretSet: signingSecret.length > 0 };
-  }
-
-  private saveDelivery(body: unknown): MockResult {
-    if (!isJsonObject(body)) return validation({ body: ['Expected a JSON object.'] });
-    const errors: Record<string, string[]> = {};
-    const url = typeof body['url'] === 'string' ? body['url'].trim() : '';
-    if (!/^https?:\/\/\S+$/.test(url)) errors['url'] = ['Must be an http(s) URL.'];
-    for (const k of ['issuer', 'audience'] as const) {
-      if (typeof body[k] !== 'string' || !(body[k] as string).trim()) errors[k] = ['Required.'];
-    }
-    const life = body['tokenLifetimeSeconds'];
-    if (life !== 120 && life !== 300 && life !== 900) errors['tokenLifetimeSeconds'] = ['Use 120, 300 or 900.'];
-    if (Object.keys(errors).length) return validation(errors);
-    const d = this.db.delivery;
-    d.url = url;
-    d.issuer = String(body['issuer']).trim();
-    d.audience = String(body['audience']).trim();
-    d.tokenLifetimeSeconds = life as number;
-    if (typeof body['retrySchedule'] === 'string') d.retrySchedule = body['retrySchedule'];
-    if (typeof body['signingSecret'] === 'string' && body['signingSecret']) d.signingSecret = body['signingSecret'];
-    return ok(this.deliveryView());
-  }
-
-  private testDelivery(): MockResult {
-    const d = this.db.delivery;
-    const latencyMs = 60 + Math.round(Math.random() * 140);
-    if (!/^https:\/\/mail\.hameemgroup\.com\//.test(d.url)) {
-      return ok({ mailingApiStatus: null, latencyMs: 10000, detail: 'Timed out after 10 s.' });
-    }
-    if (!d.signingSecret || d.issuer !== 'mail-api' || d.audience !== 'dbmail') {
-      return ok({ mailingApiStatus: 401, latencyMs, detail: 'invalid_token: issuer, audience or signature rejected.' });
-    }
-    return ok({ mailingApiStatus: 400, latencyMs, detail: 'profile_name is required.' });
-  }
-
+  // ── Profiles ───────────────────────────────────────────────────
   private profilesView(): DbMailProfile[] {
     return this.db.profiles.map((p) => ({
-      ...p,
+      profileName: p.profileName,
+      usedFor: p.usedFor,
+      alwaysBcc: p.alwaysBcc,
+      jwtIssuer: p.jwtIssuer,
+      jwtSecretSet: p.jwtSecret.length > 0,
+      defaultLifetimeSeconds: p.defaultLifetimeSeconds,
+      maxLifetimeSeconds: p.maxLifetimeSeconds,
       clientCount: this.db.clients.filter((c) => c.profiles.includes(p.profileName)).length,
     }));
   }
 
   private saveProfiles(body: unknown): MockResult {
     if (!Array.isArray(body)) return validation({ body: ['Expected an array of profiles.'] });
-    const next: DbMailProfile[] = [];
+    const next: StoredProfile[] = [];
     const errors: Record<string, string[]> = {};
     body.forEach((raw: unknown, i) => {
+      const at = (k: string) => `[${i}].${k}`;
       if (!isJsonObject(raw) || typeof raw['profileName'] !== 'string' || !raw['profileName'].trim()) {
-        errors[`[${i}].profileName`] = ['Required.'];
+        errors[at('profileName')] = ['Required.'];
         return;
       }
       const name = raw['profileName'].trim();
-      if (next.some((p) => p.profileName === name)) errors[`[${i}].profileName`] = ['Duplicate name.'];
+      const existing = this.db.profiles.find((p) => p.profileName === name);
+      if (next.some((p) => p.profileName === name)) errors[at('profileName')] = ['Duplicate name.'];
       const bcc = typeof raw['alwaysBcc'] === 'string' ? raw['alwaysBcc'] : '';
       if (bcc.split(';').map((s) => s.trim()).some((s) => s && !isEmail(s))) {
-        errors[`[${i}].alwaysBcc`] = ['Not a valid ;-separated address list.'];
+        errors[at('alwaysBcc')] = ['Not a valid ;-separated address list.'];
       }
-      next.push({ profileName: name, usedFor: typeof raw['usedFor'] === 'string' ? raw['usedFor'] : '', alwaysBcc: bcc });
+      const issuer = typeof raw['jwtIssuer'] === 'string' ? raw['jwtIssuer'].trim() : '';
+      if (!issuer) errors[at('jwtIssuer')] = ['Required.'];
+      const secret = typeof raw['jwtSecret'] === 'string' ? raw['jwtSecret'] : '';
+      if (secret && secret.length < 32) errors[at('jwtSecret')] = ['At least 32 characters.'];
+      if (!secret && !existing?.jwtSecret) errors[at('jwtSecret')] = ['Required for a new profile.'];
+      const def = raw['defaultLifetimeSeconds'];
+      const max = raw['maxLifetimeSeconds'];
+      const whole = (v: JsonValue | undefined): v is number => typeof v === 'number' && Number.isInteger(v) && v >= MIN_LIFETIME_SECONDS;
+      if (!whole(def)) errors[at('defaultLifetimeSeconds')] = [`Whole number, at least ${MIN_LIFETIME_SECONDS}.`];
+      if (!whole(max)) errors[at('maxLifetimeSeconds')] = [`Whole number, at least ${MIN_LIFETIME_SECONDS}.`];
+      else if (whole(def) && max < def) errors[at('maxLifetimeSeconds')] = ['Must not be lower than the default.'];
+      next.push({
+        profileName: name,
+        usedFor: typeof raw['usedFor'] === 'string' ? raw['usedFor'] : '',
+        alwaysBcc: bcc,
+        jwtIssuer: issuer,
+        jwtSecret: secret || existing?.jwtSecret || '',
+        defaultLifetimeSeconds: whole(def) ? def : 300,
+        maxLifetimeSeconds: whole(max) ? max : 900,
+      });
     });
     const removed = this.db.profiles.filter((p) => !next.some((n) => n.profileName === p.profileName));
     for (const p of removed) {
@@ -352,45 +392,153 @@ export class MailMockBackend extends HttpHandler {
     }
     if (Object.keys(errors).length) return validation(errors);
     this.db.profiles = next;
-    return ok(this.profilesView());
+    return ok(this.profilesView(), 'Profiles saved.');
   }
 
   // ── Client API ─────────────────────────────────────────────────
-
-  private clientRoute(req: HttpRequest<unknown>, path: string): MockResult {
-    const auth = this.authenticate(req.headers);
-    if (req.method === 'POST' && path === '/mail/v1/send') {
-      if ('result' in auth) return auth.result;
-      return this.send(auth.client, req.body);
-    }
-    const m = /^\/mail\/v1\/messages\/([^/]+)$/.exec(path);
-    if (req.method === 'GET' && m) {
-      if ('result' in auth) return auth.result;
-      const msg = this.db.messages.get(decodeURIComponent(m[1]));
-      if (!msg || msg.clientId !== auth.client.clientId) return problem(404, 'Message not found');
-      return ok(messageStatus(msg));
-    }
-    return problem(404, 'Not found', `No route ${req.method} ${path}`);
+  private async clientRoute(req: HttpRequest<unknown>, path: string): Promise<MockResult> {
+    if (req.method === 'POST' && path === '/session') return this.startSession(req);
+    if (req.method === 'POST' && path === '/send') return this.send(req);
+    const m = /^\/messages\/([^/]+)$/.exec(path);
+    if (req.method === 'GET' && m) return this.status(req, decodeURIComponent(m[1]));
+    return fail(404, `No route ${req.method} /mail${path}.`);
   }
 
-  private authenticate(h: HttpHeaders): { client: StoredClient } | { result: MockResult } {
+  /** Check 1 of every call. */
+  private knownClient(h: HttpHeaders): StoredClient | MockResult {
     const c = this.db.clients.find((x) => x.clientId === (h.get('X-Client-Id') ?? ''));
-    if (!c || !c.enabled) return { result: coded(401, 'client_unknown', 'Unknown or disabled client.') };
-    if (h.get('X-Client-Token') !== c.token) return { result: coded(401, 'token_invalid', 'The token does not match.') };
-    if (h.get('X-Client-Secret') !== c.secret) return { result: coded(401, 'secret_invalid', 'The secret does not match.') };
-    return { client: c };
+    return c && c.enabled ? c : fail(401, 'Unknown or disabled client.', 'client_unknown');
   }
 
-  private send(c: StoredClient, body: unknown): MockResult {
-    if (!isJsonObject(body)) return coded(400, 'validation', 'Body must be a JSON object.', { body: ['Expected a JSON object.'] });
+  private startSession(req: HttpRequest<unknown>): MockResult {
+    const c = this.knownClient(req.headers);
+    if (!isClient(c)) return c;
+    if (req.headers.get('X-Client-Token') !== c.token) return fail(401, 'The client token does not match.', 'token_invalid');
+
+    const body = isJsonObject(req.body) ? req.body : {};
     const profileName = typeof body['profile'] === 'string' && body['profile'] ? body['profile'] : c.defaultProfile;
-    if (!c.profiles.includes(profileName)) {
-      return coded(403, 'profile_not_allowed', `Profile '${profileName}' is not allowed for this client.`);
+    const profile = this.db.profiles.find((p) => p.profileName === profileName);
+    if (!profile || !c.profiles.includes(profileName)) {
+      return fail(403, `Profile '${profileName}' is not allowed for this client.`, 'profile_not_allowed');
     }
+    const asked = body['lifetimeSeconds'];
+    if (asked !== undefined && (typeof asked !== 'number' || !Number.isInteger(asked) || asked < 1)) {
+      return validation({ lifetimeSeconds: ['Whole number of seconds.'] }, 'The session request is not valid.');
+    }
+    const wanted = typeof asked === 'number' ? asked : profile.defaultLifetimeSeconds;
+    const granted = Math.max(MIN_LIFETIME_SECONDS, Math.min(wanted, profile.maxLifetimeSeconds));
+
     const now = Date.now();
-    c.sends = c.sends.filter((t) => now - t < 60_000);
-    if (c.sends.length >= c.ratePerMinute) {
-      return { status: 429, body: { title: 'Too Many Requests', status: 429 }, headers: { 'Retry-After': '30' } };
+    const iat = Math.floor(now / 1000);
+    const session: StoredSession = {
+      sid: 'ses_' + randomId(12),
+      clientId: c.clientId,
+      secret: 'mcs_' + randomId(40),
+      profile: profile.profileName,
+      exp: (iat + granted) * 1000,
+      ended: false,
+    };
+    this.db.sessions.set(session.sid, session);
+    c.lastUsedAt = new Date(now).toISOString();
+    const claims: MailJwtClaims = {
+      iss: profile.jwtIssuer,
+      aud: JWT_AUDIENCE,
+      sub: c.clientId,
+      profile: profile.profileName,
+      sid: session.sid,
+      iat,
+      exp: iat + granted,
+      jti: randomUuid(),
+    };
+    const capped = typeof asked === 'number' && granted !== asked;
+    return ok(
+      {
+        secret: session.secret,
+        accessToken: sign(profile, claims),
+        tokenType: 'Bearer',
+        profile: profile.profileName,
+        lifetimeSeconds: granted,
+        expiresAt: new Date(session.exp).toISOString(),
+      },
+      capped ? `Session started. Lifetime set to ${granted} s by profile ${profile.profileName}.` : 'Session started.',
+      200,
+      { 'Cache-Control': 'no-store' },
+    );
+  }
+
+  /** Check 2 of send and status. */
+  private verifyJwt(h: HttpHeaders, c: StoredClient): { session: StoredSession; claims: MailJwtClaims } | MockResult {
+    const invalid = (why: string) => fail(401, why, 'jwt_invalid');
+    const m = /^Bearer\s+(\S+)$/.exec(h.get('Authorization') ?? '');
+    if (!m) return invalid('Missing Authorization: Bearer <JWT>.');
+    const parts = splitJwt(m[1]);
+    if (!parts.headerJson || !parts.claims) return invalid('Not a JWT.');
+    if (parts.headerJson['alg'] !== 'HS256') return invalid('Only HS256 is accepted.');
+    const profile = this.db.profiles.find((p) => p.profileName === parts.headerJson?.['kid']);
+    if (!profile) return invalid('The JWT names no known profile in kid.');
+    if (mockSignature(profile.jwtSecret, `${parts.header}.${parts.payload}`) !== parts.signature) return invalid('Bad signature.');
+    const claims = parts.claims as unknown as MailJwtClaims;
+    if (claims.iss !== profile.jwtIssuer || claims.aud !== JWT_AUDIENCE) return invalid('Wrong issuer or audience.');
+    if (claims.sub !== c.clientId) return invalid('This JWT belongs to another client.');
+    if (typeof claims.exp !== 'number' || Date.now() > claims.exp * 1000 + LIMITS.clockSkewMs) {
+      return fail(401, 'The JWT has expired. Start a new session.', 'jwt_expired');
+    }
+    const session = this.db.sessions.get(claims.sid);
+    if (!session || session.ended || session.clientId !== c.clientId) return invalid('The session has ended.');
+    return { session, claims };
+  }
+
+  private async send(req: HttpRequest<unknown>): Promise<MockResult> {
+    const c = this.knownClient(req.headers);
+    if (!isClient(c)) return c;
+    const jwt = this.verifyJwt(req.headers, c);
+    if (!isVerified(jwt)) return jwt;
+    if (req.headers.get('X-Client-Secret') !== jwt.session.secret) {
+      return fail(401, "The secret does not belong to this JWT's session.", 'secret_invalid');
+    }
+
+    // Read the request now; its errors are reported at the "mail valid" check.
+    const parsed = readSendBody(req.body);
+    const body = parsed.mail ?? {};
+
+    const asked = typeof body['profile'] === 'string' && body['profile'] ? body['profile'] : null;
+    if (asked !== null && asked !== jwt.claims.profile) {
+      return fail(403, `Profile '${asked}' differs from the session's profile '${jwt.claims.profile}'.`, 'profile_not_allowed');
+    }
+    if (!c.profiles.includes(jwt.claims.profile)) {
+      return fail(403, `Profile '${jwt.claims.profile}' is no longer allowed for this client.`, 'profile_not_allowed');
+    }
+
+    // Rate: refuse only when a limit is already reached; one large mail just fills the window.
+    const now = Date.now();
+    c.sends = c.sends.filter((s) => now - s.at < LIMITS.windowMs);
+    const usedMails = c.sends.length;
+    const usedRecipients = c.sends.reduce((n, s) => n + s.recipients, 0);
+    if (usedMails >= c.ratePerMinute) return this.refuse(c, 'mails', usedMails, c.ratePerMinute, c.sends[0]?.at ?? now);
+    if (usedRecipients >= c.recipientsPerMinute) {
+      return this.refuse(c, 'recipients', usedRecipients, c.recipientsPerMinute, c.sends[0]?.at ?? now);
+    }
+
+    // Mail valid: attachments, template, fields.
+    if (parsed.error) return validation(parsed.error);
+    const files = parsed.files;
+    if (files.length && !this.db.delivery.attachmentsEnabled) {
+      return validation({ files: ['Attachments are not enabled on this server.'] }, 'Attachments are not enabled on this server.');
+    }
+    const fileErrors: Record<string, string[]> = {};
+    for (const f of files) {
+      const name = cleanFileName(f.name) || '(no name)';
+      const ext = extensionOf(f.name);
+      const kind = ALLOWED_ATTACHMENTS[ext];
+      if (!kind) {
+        fileErrors[name] = [`${ext ? '.' + ext : 'A file without an extension'} is not an allowed type.`];
+        continue;
+      }
+      const head = new Uint8Array(await f.slice(0, kind === 'text' ? 512 : 8).arrayBuffer());
+      if (!bytesMatch(kind, head)) fileErrors[name] = [`The content is not a .${ext} file.`];
+    }
+    if (Object.keys(fileErrors).length) {
+      return fail(415, 'An attachment type is not allowed.', 'attachment_type_not_allowed', fileErrors);
     }
 
     const errors: Record<string, string[]> = {};
@@ -417,7 +565,7 @@ export class MailMockBackend extends HttpHandler {
     if (templateKey !== null) {
       const t = this.db.templates.find((x) => x.key === templateKey);
       if (!t || !t.published) {
-        return coded(404, 'template_not_found', t ? `'${templateKey}' has never been published.` : `No template '${templateKey}'.`);
+        return fail(404, t ? `'${templateKey}' has never been published.` : `No template '${templateKey}'.`, 'template_not_found');
       }
       const data = body['data'] === undefined ? {} : body['data'];
       if (!isJsonObject(data)) errors['data'] = ['Must be an object.'];
@@ -433,40 +581,81 @@ export class MailMockBackend extends HttpHandler {
       subject = subjectOverride ?? '';
       html = typeof body['body'] === 'string' ? body['body'] : '';
     }
-    if (Object.keys(errors).length) return coded(400, 'validation', 'One or more fields are not valid.', errors);
+    if (Object.keys(errors).length) return validation(errors, 'The mail is not valid.');
 
-    c.sends.push(now);
+    const recipients = to.length + cc.length + bcc.length;
+    c.sends.push({ at: now, recipients });
     c.lastUsedAt = new Date(now).toISOString();
-    const profile = this.db.profiles.find((p) => p.profileName === profileName);
-    const iat = Math.floor(now / 1000);
+    const warning =
+      warnFor('mails', c.sends.length, c.ratePerMinute) ??
+      warnFor('recipients', usedRecipients + recipients, c.recipientsPerMinute);
+
+    const profile = this.db.profiles.find((p) => p.profileName === jwt.claims.profile);
     const id = 'msg_' + randomId(12);
-    const forwarded: ForwardedCall = {
-      url: this.db.delivery.url,
-      claims: {
-        iss: this.db.delivery.issuer,
-        aud: this.db.delivery.audience,
-        sub: c.clientId,
-        iat,
-        exp: iat + this.db.delivery.tokenLifetimeSeconds,
-        jti: randomUuid(),
-      },
-      body: {
-        profile_name: profileName,
+    const attachments: AttachmentInfo[] = files.map((f) => ({ fileName: cleanFileName(f.name), sizeBytes: f.size }));
+    const dispatch: DatabaseMailCall = {
+      procedure: DBMAIL_PROCEDURE,
+      parameters: {
+        profile_name: jwt.claims.profile,
         recipients: to.join(';'),
         copy_recipients: cc.join(';'),
         blind_copy_recipients: [profile?.alwaysBcc ?? '', bcc.join(';')].filter(Boolean).join(';'),
         subject,
         body: html.length > 500 ? html.slice(0, 500) : html,
         body_format: 'HTML',
+        // Open item 3: the real path is a shared folder SQL Server can read.
+        file_attachments: files.map((f) => `<attachments folder>\\${randomId(16)}.${extensionOf(f.name)}`).join(';'),
       },
     };
-    const outcome = [...to, ...cc, ...bcc].some((a) => a.includes('fail'))
+    const all = [...to, ...cc, ...bcc];
+    const outcome: StoredMessage['outcome'] = all.some((a) => a.includes('fail'))
       ? 'fail'
-      : [...to, ...cc, ...bcc].some((a) => a.includes('retry'))
+      : all.some((a) => a.includes('retry'))
         ? 'retry'
         : 'ok';
-    this.db.messages.set(id, { id, clientId: c.clientId, createdAt: now, forwarded, outcome, mailitemId: 40000 + Math.floor(Math.random() * 9999) });
-    return { status: 202, body: { id, status: 'Queued', statusUrl: `/mail/v1/messages/${id}` } };
+    this.db.messages.set(id, {
+      id,
+      clientId: c.clientId,
+      createdAt: now,
+      dispatch,
+      attachments,
+      outcome,
+      mailitemId: 40000 + Math.floor(Math.random() * 9999),
+    });
+    return ok({ id, status: 'Queued', statusUrl: `/mail/messages/${id}`, warning }, 'Mail queued.', 202);
+  }
+
+  private status(req: HttpRequest<unknown>, messageId: string): MockResult {
+    const c = this.knownClient(req.headers);
+    if (!isClient(c)) return c;
+    const jwt = this.verifyJwt(req.headers, c);
+    if (!isVerified(jwt)) return jwt;
+
+    const now = Date.now();
+    c.statusReads = c.statusReads.filter((t) => now - t < LIMITS.windowMs);
+    if (c.statusReads.length >= LIMITS.statusReadsPerMinute) {
+      return this.refuse(c, 'statusReads', c.statusReads.length, LIMITS.statusReadsPerMinute, c.statusReads[0] ?? now);
+    }
+    c.statusReads.push(now);
+
+    const msg = this.db.messages.get(messageId);
+    if (!msg || msg.clientId !== c.clientId) return fail(404, 'Message not found.', 'message_not_found');
+    const warning = warnFor('statusReads', c.statusReads.length, LIMITS.statusReadsPerMinute);
+    return ok({ ...messageStatus(msg), warning }, 'Status read.');
+  }
+
+  /** 429 mail_bombing. Logged without any credential, as the server must. */
+  private refuse(c: StoredClient, counter: MailWarningCounter, used: number, limit: number, oldest: number): MockResult {
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + LIMITS.windowMs - Date.now()) / 1000));
+    console.warn(`[mail mock] mail_bombing refused · client ${c.clientId} · ${counter} ${used}/${limit} · ${new Date().toISOString()}`);
+    return fail(
+      429,
+      `${used} of ${limit} ${COUNTER_WORDS[counter]} used this minute. Try again in ${retryAfterSeconds} s.`,
+      'mail_bombing',
+      undefined,
+      { retryAfterSeconds, counter, used, limit },
+      { 'Retry-After': String(retryAfterSeconds) },
+    );
   }
 }
 
@@ -481,45 +670,167 @@ interface MockResult {
 interface StoredClient {
   clientId: string;
   token: string;
-  secret: string;
   name: string;
   team: string;
   enabled: boolean;
   profiles: string[];
   defaultProfile: string;
   ratePerMinute: number;
+  recipientsPerMinute: number;
   lastUsedAt: string | null;
   createdAt: string;
-  sends: number[];
+  sends: { at: number; recipients: number }[];
+  statusReads: number[];
+}
+
+interface StoredSession {
+  sid: string;
+  clientId: string;
+  secret: string;
+  profile: string;
+  /** Epoch ms. */
+  exp: number;
+  ended: boolean;
+}
+
+interface StoredProfile {
+  profileName: string;
+  usedFor: string;
+  alwaysBcc: string;
+  jwtIssuer: string;
+  jwtSecret: string;
+  defaultLifetimeSeconds: number;
+  maxLifetimeSeconds: number;
 }
 
 interface StoredMessage {
   id: string;
   clientId: string;
   createdAt: number;
-  forwarded: ForwardedCall;
+  dispatch: DatabaseMailCall;
+  attachments: AttachmentInfo[];
   outcome: 'ok' | 'fail' | 'retry';
   mailitemId: number;
 }
 
-function ok(body: unknown): MockResult {
-  return { status: 200, body };
+const COUNTER_WORDS: Record<MailWarningCounter, string> = {
+  mails: 'mails',
+  recipients: 'recipients',
+  statusReads: 'status reads',
+};
+
+function isClient(v: StoredClient | MockResult): v is StoredClient {
+  return 'clientId' in v;
 }
 
-function problem(status: number, title: string, detail?: string): MockResult {
-  return { status, body: { title, status, ...(detail ? { detail } : {}) } };
+function isVerified(v: { session: StoredSession; claims: MailJwtClaims } | MockResult): v is { session: StoredSession; claims: MailJwtClaims } {
+  return 'claims' in v;
 }
 
-function coded(status: number, code: string, detail: string, errors?: Record<string, string[]>): MockResult {
-  return { status, body: { title: code, status, code, detail, ...(errors ? { errors } : {}) } };
+function ok(data: unknown, message = 'OK', status = 200, headers?: Record<string, string>): MockResult {
+  return { status, body: { statusCode: status, message, data }, headers };
 }
 
-function validation(errors: Record<string, string[]>): MockResult {
-  return { status: 400, body: { title: 'One or more fields are not valid.', status: 400, errors } };
+function fail(
+  status: number,
+  message: string,
+  code?: string,
+  errors?: Record<string, string[]>,
+  extra?: JsonObject,
+  headers?: Record<string, string>,
+): MockResult {
+  const data = code || errors || extra ? { ...(code ? { code } : {}), ...(errors ? { errors } : {}), ...(extra ?? {}) } : null;
+  return { status, body: { statusCode: status, message, data }, headers };
 }
 
-function isValidBody(checked: unknown, body: unknown): boolean {
-  return checked === body;
+function validation(errors: Record<string, string[]>, message = 'One or more fields are not valid.'): MockResult {
+  return fail(400, message, 'validation', errors);
+}
+
+function warnFor(counter: MailWarningCounter, used: number, limit: number): MailWarning | null {
+  if (used < Math.ceil(limit * LIMITS.warnAt)) return null;
+  return {
+    code: 'mail_bombing',
+    message: `${used} of ${limit} ${COUNTER_WORDS[counter]} used this minute. More will be refused.`,
+    counter,
+    used,
+    limit,
+  };
+}
+
+/** JSON body, or multipart with a `mail` text field and `files` parts. */
+function readSendBody(raw: unknown): { mail: JsonObject | null; files: File[]; error: Record<string, string[]> | null } {
+  if (raw instanceof FormData) {
+    const files = raw.getAll('files').filter((f): f is File => f instanceof File);
+    const text = raw.get('mail');
+    if (typeof text !== 'string') return { mail: null, files, error: { mail: ['Missing the mail part.'] } };
+    try {
+      const parsed: unknown = JSON.parse(text);
+      return isJsonObject(parsed)
+        ? { mail: parsed, files, error: null }
+        : { mail: null, files, error: { mail: ['Must be a JSON object.'] } };
+    } catch {
+      return { mail: null, files, error: { mail: ['Not valid JSON.'] } };
+    }
+  }
+  return isJsonObject(raw) ? { mail: raw, files: [], error: null } : { mail: null, files: [], error: { body: ['Expected a JSON object.'] } };
+}
+
+function sign(profile: StoredProfile, claims: MailJwtClaims): string {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT', kid: profile.profileName }));
+  const payload = base64UrlEncode(JSON.stringify(claims));
+  return `${header}.${payload}.${mockSignature(profile.jwtSecret, `${header}.${payload}`)}`;
+}
+
+/** Not HMAC: a deterministic FNV-1a mix, so an edited token no longer matches. */
+function mockSignature(secret: string, input: string): string {
+  const text = secret + '|' + input;
+  let out = '';
+  for (let round = 0; round < 8; round++) {
+    let h = 0x811c9dc5 ^ (round * 0x9e3779b1);
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    out += (h >>> 0).toString(36).padStart(7, '0');
+  }
+  return out;
+}
+
+function messageStatus(m: StoredMessage): Omit<MessageStatus, 'warning'> {
+  const t = Date.now() - m.createdAt;
+  let status: MessageState = 'Queued';
+  let attempts = 0;
+  let lastError: string | null = null;
+  let mailitemId: number | null = null;
+  if (t >= 1500) {
+    status = 'Forwarding';
+    attempts = 1;
+  }
+  if (t >= 3500) {
+    if (m.outcome === 'ok') {
+      status = 'Accepted';
+      mailitemId = m.mailitemId;
+    } else {
+      status = 'Retrying';
+      attempts = 1 + Math.floor((t - 3500) / 4000);
+      lastError = 'Timeout calling msdb.dbo.sp_send_dbmail.';
+      if (m.outcome === 'fail' && t >= 9000) {
+        status = 'Failed';
+        attempts = 6;
+        lastError = 'Gave up after 6 attempts: timeout calling msdb.dbo.sp_send_dbmail.';
+      }
+    }
+  }
+  return {
+    id: m.id,
+    status,
+    attempts,
+    lastError,
+    mailitemId,
+    dispatch: t >= 1500 ? m.dispatch : null,
+    attachments: m.attachments,
+  };
 }
 
 function clone<T>(value: T): T {
@@ -592,34 +903,6 @@ function validateData(vars: readonly TemplateVariable[], data: JsonObject): Reco
   return errors;
 }
 
-function messageStatus(m: StoredMessage): MessageStatus {
-  const t = Date.now() - m.createdAt;
-  let status: MessageState = 'Queued';
-  let attempts = 0;
-  let lastError: string | null = null;
-  let mailitemId: number | null = null;
-  if (t >= 1500) {
-    status = 'Forwarding';
-    attempts = 1;
-  }
-  if (t >= 3500) {
-    if (m.outcome === 'ok') {
-      status = 'Accepted';
-      mailitemId = m.mailitemId;
-    } else {
-      status = 'Retrying';
-      attempts = 1 + Math.floor((t - 3500) / 4000);
-      lastError = '503 Service Unavailable from the mailing API.';
-      if (m.outcome === 'fail' && t >= 9000) {
-        status = 'Failed';
-        attempts = 6;
-        lastError = 'Gave up after 6 attempts: 503 Service Unavailable.';
-      }
-    }
-  }
-  return { id: m.id, status, attempts, lastError, mailitemId, forwarded: t >= 1500 ? m.forwarded : null };
-}
-
 function starterContent(): TemplateContent {
   return {
     subject: 'Hello {{ recipientName }}',
@@ -628,6 +911,7 @@ function starterContent(): TemplateContent {
     variables: [{ name: 'recipientName', type: 'string', required: false, sample: 'Rahim' }],
   };
 }
+
 
 // ── Seed data ───────────────────────────────────────────────────
 
@@ -734,53 +1018,57 @@ function seed() {
     },
   ];
 
-  const clients: StoredClient[] = [
-    {
-      clientId: 'mc_erpgateway',
-      token: 'mct_' + randomId(32),
-      secret: 'mcs_' + randomId(40),
-      name: 'ERP Gateway',
-      team: 'ERP Engineering',
-      enabled: true,
-      profiles: ['ITSupport'],
-      defaultProfile: 'ITSupport',
-      ratePerMinute: 120,
-      lastUsedAt: hoursAgo(2),
-      createdAt: hoursAgo(900),
-      sends: [],
-    },
-    {
-      clientId: 'mc_payrollntf',
-      token: 'mct_' + randomId(32),
-      secret: 'mcs_' + randomId(40),
-      name: 'Payroll Notifier',
-      team: 'HR Systems',
-      enabled: false,
-      profiles: ['HRNotifications', 'FinanceAlerts'],
-      defaultProfile: 'HRNotifications',
-      ratePerMinute: 60,
-      lastUsedAt: null,
-      createdAt: hoursAgo(300),
-      sends: [],
-    },
-  ];
+  const client = (
+    clientId: string,
+    name: string,
+    team: string,
+    enabled: boolean,
+    profiles: string[],
+    ratePerMinute: number,
+    lastUsedAt: string | null,
+    createdAt: string,
+  ): StoredClient => ({
+    clientId,
+    token: 'mct_' + randomId(32),
+    name,
+    team,
+    enabled,
+    profiles,
+    defaultProfile: profiles[0],
+    ratePerMinute,
+    recipientsPerMinute: 500,
+    lastUsedAt,
+    createdAt,
+    sends: [],
+    statusReads: [],
+  });
+
+  const profile = (profileName: string, usedFor: string, alwaysBcc: string): StoredProfile => ({
+    profileName,
+    usedFor,
+    alwaysBcc,
+    jwtIssuer: 'weavogo-mail',
+    jwtSecret: 'mock-jwt-secret-' + profileName + '-0123456789abcdef',
+    defaultLifetimeSeconds: 300,
+    maxLifetimeSeconds: 900,
+  });
 
   return {
-    clients,
+    clients: [
+      client('mc_erpgateway', 'ERP Gateway', 'ERP Engineering', true, ['ITSupport'], 120, hoursAgo(2), hoursAgo(900)),
+      client('mc_payrollntf', 'Payroll Notifier', 'HR Systems', false, ['HRNotifications', 'FinanceAlerts'], 60, null, hoursAgo(300)),
+    ],
     templates,
     profiles: [
-      { profileName: 'ITSupport', usedFor: 'Incidents and system alerts', alwaysBcc: 'it-audit@hameemgroup.com' },
-      { profileName: 'HRNotifications', usedFor: 'Payslips, leave and onboarding', alwaysBcc: '' },
-      { profileName: 'FinanceAlerts', usedFor: 'Payment approvals', alwaysBcc: 'finance-archive@hameemgroup.com' },
-    ] as DbMailProfile[],
+      profile('ITSupport', 'Incidents and system alerts', 'it-audit@hameemgroup.com'),
+      profile('HRNotifications', 'Payslips, leave and onboarding', ''),
+      profile('FinanceAlerts', 'Payment approvals', 'finance-archive@hameemgroup.com'),
+    ],
     delivery: {
-      url: 'https://mail.hameemgroup.com/api/dbmail/send',
-      issuer: 'mail-api',
-      audience: 'dbmail',
-      signingSecret: 'mock-signing-secret',
-      tokenLifetimeSeconds: 300,
-      retrySchedule: '30s, 2m, 10m, 30m, 2h',
+      retryDelaysSeconds: [30, 120, 600, 1800, 7200],
+      attachmentsEnabled: true,
     },
+    sessions: new Map<string, StoredSession>(),
     messages: new Map<string, StoredMessage>(),
   };
 }

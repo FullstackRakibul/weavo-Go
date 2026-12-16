@@ -1,138 +1,103 @@
 /**
  * ══════════════════════════════════════════════════════════════════
- * MODULE LAUNCHER COMPONENT
+ * MODULE LAUNCHER ("All modules")
  *
- * Grid overlay showing all modules. Reads from ModuleRegistryService
- * so module list, icons, and gradients are never duplicated.
+ * Apps-menu style popover: a grid of modules, the open one solid, the
+ * rest grey, each with a badge for its open tabs. Reads modules from
+ * ModuleRegistryService and open tabs from TabService.
  * ══════════════════════════════════════════════════════════════════
  */
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  LucideAngularModule,
-  Grip, X, Users, Lock, Database, Timer, Shield
-} from 'lucide-angular';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, computed, inject } from '@angular/core';
+import { LucideAngularModule, Users, Lock, Database, Timer } from 'lucide-angular';
 import { ModuleRegistryService } from '../../../core/services/module-registry.service';
+import { TabService } from '../../../core/services/tab.service';
 import { ModuleId } from '../../../core/models/module.model';
 
 @Component({
   selector: 'app-module-launcher',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isOpen) {
-      <div
-        class="fixed inset-0 z-50 flex flex-col bg-background animate-in fade-in slide-in-from-bottom-10 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200
-               sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2 sm:w-170 sm:rounded-xl sm:border sm:border-border sm:shadow-xl sm:origin-top-right max-h-[calc(100vh-2rem)]"
-      >
-        <!-- Header -->
-        <div class="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-border/40 shrink-0 bg-muted/20">
-          <div class="flex items-center gap-3">
-            <div class="flex items-center justify-center w-8 h-8 bg-primary/10 text-primary ring-1 ring-inset ring-primary/20 rounded-[10px]">
-              <lucide-icon [img]="GripIcon" class="w-4.5 h-4.5" [strokeWidth]="2.5"></lucide-icon>
-            </div>
-            <div>
-              <h2 class="text-sm font-bold text-foreground tracking-tight leading-none">WeavoGo Modules</h2>
-              <p class="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mt-1">Enterprise Suite</p>
-            </div>
-          </div>
-          <button
-            (click)="onClose.emit()"
-            class="sm:hidden p-2 -mr-2 text-muted-foreground hover:text-foreground"
-          >
-            <lucide-icon [img]="XIcon" class="w-5 h-5"></lucide-icon>
-          </button>
+      <div class="ml-pop shell-pop shell-in shell-scope" role="dialog" aria-labelledby="ml-title">
+        <h2 id="ml-title">Modules</h2>
+
+        <div class="ml-grid">
+          @for (module of modules(); track module.id) {
+            @let isActive = module.id === activeModule;
+            @let open = openCounts().get(module.id) ?? 0;
+            <button
+              type="button"
+              class="ml-app"
+              [class.ml-on]="isActive"
+              [title]="module.description"
+              [attr.aria-current]="isActive ? 'true' : null"
+              [attr.aria-label]="module.label + (open ? ', ' + open + ' tabs open' : '')"
+              (click)="selectModule(module.id)"
+            >
+              <span class="ml-chip" [class.shell-solid]="isActive" [class.shell-chip]="!isActive">
+                <lucide-icon [img]="module.icon" [size]="20" [strokeWidth]="1.75" />
+              </span>
+              <span class="ml-name">{{ module.label }}</span>
+              @if (open) {
+                <span class="ml-badge" aria-hidden="true">{{ open }}</span>
+              }
+            </button>
+          }
         </div>
 
-        <!-- Scrollable Grid Area -->
-        <div class="flex-1 overflow-y-auto min-h-0 p-4 sm:p-5 custom-scrollbar bg-background">
-          <div class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            @for (module of modules(); track module.id) {
-              @let isActive = module.id === activeModule;
-              <button
-                (click)="selectModule(module.id)"
-                class="group relative flex flex-col p-4 text-left transition-all duration-200 border rounded-xl hover:shadow-md hover:-translate-y-0.5"
-                [class.bg-primary/5]="isActive"
-                [class.border-primary/30]="isActive"
-                [class.ring-1]="isActive"
-                [class.ring-primary/20]="isActive"
-                [class.bg-card]="!isActive"
-                [class.border-border/60]="!isActive"
-                [class.hover:border-primary/20]="!isActive"
-                [class.hover:bg-muted/30]="!isActive"
-              >
-                <div class="flex items-start justify-between w-full mb-3">
-                  <div
-                    class="w-10 h-10 rounded-lg flex items-center justify-center transition-colors duration-200"
-                    [class.bg-primary]="isActive"
-                    [class.text-primary-foreground]="isActive"
-                    [class.shadow-sm]="isActive"
-                    [class.bg-muted]="!isActive"
-                    [class.text-muted-foreground]="!isActive"
-                    [class.group-hover:bg-primary/10]="!isActive"
-                    [class.group-hover:text-primary]="!isActive"
-                  >
-                    <lucide-icon [img]="module.icon" class="w-5 h-5"></lucide-icon>
-                  </div>
-                  @if (isActive) {
-                    <span class="flex h-2 w-2 rounded-full bg-primary animate-pulse shadow-sm shadow-primary/50"></span>
-                  }
-                </div>
-
-                <div class="space-y-1">
-                  <span
-                    class="text-xs font-bold tracking-tight block"
-                    [class.text-primary]="isActive"
-                    [class.text-foreground]="!isActive"
-                    [class.group-hover:text-foreground]="!isActive"
-                  >
-                    {{ module.label }}
-                  </span>
-                  <p class="text-[10px] text-muted-foreground leading-relaxed line-clamp-2">
-                    {{ module.description }}
-                  </p>
-                </div>
+        @if (isAdmin) {
+          <div class="shell-label">Administration</div>
+          <div class="ml-adm">
+            @for (btn of adminButtons; track btn.label) {
+              <button type="button" class="shell-row">
+                <lucide-icon class="ml-adm-icon" [img]="btn.icon" [size]="16" [strokeWidth]="1.75" />
+                <span class="ml-adm-name">{{ btn.label }}</span>
               </button>
             }
-          </div>
-        </div>
-
-        <!-- Footer (Admin Tools) -->
-        @if (isAdmin) {
-          <div class="border-t border-border/40 bg-muted/30 shrink-0 p-3 sm:p-4 pb-8 sm:pb-4">
-            <div class="flex items-center gap-2 mb-3 px-1">
-              <lucide-icon [img]="ShieldIcon" class="w-3 h-3 text-muted-foreground"></lucide-icon>
-              <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Administration</span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              @for (btn of adminButtons; track btn.label) {
-                <button
-                  class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-border/40 bg-background hover:border-border/80 hover:shadow-sm transition-all group text-left"
-                >
-                  <div
-                    class="w-6 h-6 rounded flex items-center justify-center transition-colors shrink-0"
-                    [class]="btn.colorClass + ' ' + btn.bgClass + ' group-hover:text-white'"
-                  >
-                    <lucide-icon [img]="btn.icon" class="w-3.5 h-3.5"></lucide-icon>
-                  </div>
-                  <span class="text-[10px] font-medium text-muted-foreground group-hover:text-foreground truncate transition-colors">
-                    {{ btn.label }}
-                  </span>
-                </button>
-              }
-            </div>
           </div>
         }
       </div>
     }
   `,
   styles: [`
-    :host {
-      display: contents;
+    :host { display: contents; }
+
+    .ml-pop {
+      position: absolute; top: calc(100% + 7px); right: 0; z-index: 50;
+      width: 332px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 76px); overflow: auto;
     }
-  `]
+    h2 { margin: 0; padding: 6px 8px 7px; font-size: 13px; font-weight: 600; line-height: 1.4; color: hsl(var(--foreground)); }
+
+    .ml-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px;
+      padding: 6px; border-radius: 10px; background: hsl(var(--shell));
+    }
+    .ml-app {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 10px 4px 8px; border-radius: 10px;
+      font-size: 12px; line-height: 1.25; text-align: center; color: hsl(var(--foreground));
+      cursor: pointer; transition: background-color 140ms;
+    }
+    .ml-app:hover, .ml-app.ml-on { background: hsl(var(--shell-active)); }
+    .ml-app.ml-on { font-weight: 600; }
+    .ml-chip { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; }
+    .ml-name {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; overflow-wrap: anywhere;
+    }
+    .ml-badge {
+      position: absolute; top: 6px; left: calc(50% + 12px);
+      min-width: 16px; height: 16px; padding: 0 4px; border-radius: 6px;
+      background: hsl(var(--foreground)); color: hsl(var(--background));
+      font-size: 10px; font-weight: 700; line-height: 16px; font-variant-numeric: tabular-nums;
+    }
+
+    .ml-adm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding-top: 4px; }
+    .ml-adm-icon { color: hsl(var(--shell-label)); display: flex; }
+    .ml-adm-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  `],
 })
 export class ModuleLauncherComponent {
   @Input() isOpen = false;
@@ -142,25 +107,26 @@ export class ModuleLauncherComponent {
   @Output() onModuleChange = new EventEmitter<ModuleId>();
 
   private readonly registry = inject(ModuleRegistryService);
+  private readonly tabService = inject(TabService);
 
-  // Icons used in template
-  readonly GripIcon = Grip;
-  readonly XIcon = X;
-  readonly ShieldIcon = Shield;
-
-  // Admin quick buttons
+  /** The four admin shortcuts. They have no action yet, as before. */
   readonly adminButtons = [
-    { icon: Users, label: 'User Mgmt', colorClass: 'text-blue-500', bgClass: 'bg-blue-500/10 group-hover:bg-blue-500' },
-    { icon: Lock, label: 'Access Control', colorClass: 'text-purple-500', bgClass: 'bg-purple-500/10 group-hover:bg-purple-500' },
-    { icon: Database, label: 'System Config', colorClass: 'text-amber-500', bgClass: 'bg-amber-500/10 group-hover:bg-amber-500' },
-    { icon: Timer, label: 'Audit Logs', colorClass: 'text-emerald-500', bgClass: 'bg-emerald-500/10 group-hover:bg-emerald-500' },
+    { icon: Users, label: 'User Mgmt' },
+    { icon: Lock, label: 'Access Control' },
+    { icon: Database, label: 'System Config' },
+    { icon: Timer, label: 'Audit Logs' },
   ];
 
-  /**
-   * Modules signal from the registry — icons live on the Module object,
-   * eliminating the hardcoded `moduleIcon()` lookup map.
-   */
-  modules = this.registry.enabledModules;
+  readonly modules = this.registry.enabledModules;
+
+  /** Open tabs per module, for the badge on each chip. */
+  readonly openCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const tab of this.tabService.tabs()) {
+      if (tab.moduleId) counts.set(tab.moduleId, (counts.get(tab.moduleId) ?? 0) + 1);
+    }
+    return counts;
+  });
 
   selectModule(moduleId: ModuleId): void {
     this.onModuleChange.emit(moduleId);

@@ -28,23 +28,21 @@ const SEARCHABLE_PAGES: Tab[] = [
   imports: [FormsModule, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Compact Trigger Button -->
+    <!-- Trigger: a field-like button at ≥768px, an icon button below -->
     <button
+      #triggerRef
+      type="button"
       (click)="openSearch()"
       class="search-trigger"
-      [class.search-trigger--bar]="variant === 'bar'"
       [class.search-trigger--icon]="variant === 'icon'"
       title="Search (Ctrl + K)"
       aria-label="Open search"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isOpen()"
     >
-      <lucide-icon [img]="SearchIcon" [size]="14" class="search-trigger__icon "></lucide-icon>
-      @if (variant === 'bar') {
-        <span class="search-trigger__label">Search...</span>
-        <kbd class="search-trigger__kbd">
-          <span class="search-trigger__kbd-win">Ctrl</span>
-          <span>+ K</span>
-        </kbd>
-      }
+      <lucide-icon [img]="SearchIcon" [size]="16" [strokeWidth]="1.75" class="search-trigger__icon"></lucide-icon>
+      <span class="search-trigger__label">Search</span>
+      <kbd class="search-trigger__kbd">Ctrl K</kbd>
     </button>
 
     <!-- Command Palette Modal Overlay -->
@@ -69,6 +67,7 @@ const SEARCHABLE_PAGES: Tab[] = [
               type="text"
               [(ngModel)]="query"
               (ngModelChange)="onQueryChange()"
+              (keydown)="onInputKey($event)"
               placeholder="Search modules, pages, or tasks..."
               class="search-modal__input"
               autocomplete="off"
@@ -95,9 +94,13 @@ const SEARCHABLE_PAGES: Tab[] = [
                 </h3>
                 <div class="search-modal__grid">
                   @for (module of displayModules; track module.id) {
+                    @let mi = $index;
                     <button
                       (click)="selectModule(module.id)"
+                      (mouseenter)="activeIndex.set(mi)"
                       class="search-module-card"
+                      [class.is-active]="activeIndex() === mi"
+                      [attr.data-result]="mi"
                     >
                       <div class="search-module-card__icon">
                         <lucide-icon [img]="module.icon || LayoutGridIcon" class="w-4 h-4"></lucide-icon>
@@ -123,9 +126,13 @@ const SEARCHABLE_PAGES: Tab[] = [
                 </h3>
                 <div class="search-modal__list">
                   @for (page of filteredPages; track page.id) {
+                    @let pi = displayModules.length + $index;
                     <button
                       (click)="selectPage(page)"
+                      (mouseenter)="activeIndex.set(pi)"
                       class="search-page-item"
+                      [class.is-active]="activeIndex() === pi"
+                      [attr.data-result]="pi"
                     >
                       <div class="search-page-item__icon">
                         <lucide-icon [img]="FileTextIcon" class="w-3.5 h-3.5"></lucide-icon>
@@ -178,107 +185,70 @@ const SEARCHABLE_PAGES: Tab[] = [
     :host { display: contents; }
 
     /* ═══════════════════════════════════════════
-       TRIGGER BUTTON
+       TRIGGER BUTTON (shell style: grey, no border)
        ═══════════════════════════════════════════ */
     .search-trigger {
       display: flex;
       align-items: center;
+      gap: 8px;
+      flex: none;
+      width: clamp(170px, 22vw, 280px);
+      height: 30px;
+      padding: 0 5px 0 10px;
+      border-radius: 8px;
+      background: hsl(var(--shell-hover));
+      color: hsl(var(--shell-label));
+      font-size: 13px;
       cursor: pointer;
-      border: 1px solid hsl(var(--border));
-      background: hsl(var(--background));
-      color: hsl(var(--muted-foreground));
-      border-radius: 9999px;
-      will-change: transform, background-color, border-color, box-shadow;
-      transition:
-        background-color 0.2s ease-out,
-        border-color 0.2s ease-out,
-        color 0.2s ease-out,
-        box-shadow 0.2s ease-out,
-        transform 0.15s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: background-color 140ms, color 140ms;
     }
-    .search-trigger:hover {
-      background: hsl(var(--muted) / 0.55);
-      border-color: hsl(var(--foreground) / 0.18);
+    .search-trigger:hover,
+    .search-trigger[aria-expanded='true'] {
+      background: hsl(var(--shell-active));
       color: hsl(var(--foreground));
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 0 0 3px hsl(var(--primary) / 0.06);
     }
     .search-trigger:focus-visible {
-      outline: none;
-      border-color: hsl(var(--primary) / 0.45);
-      box-shadow: 0 0 0 3px hsl(var(--primary) / 0.18);
+      outline: 2px solid hsl(var(--foreground) / 0.55);
+      outline-offset: -2px;
     }
-    .search-trigger:active {
-      transform: scale(0.985);
-    }
-
-    /* Bar variant (desktop) — fills its centered container */
-    .search-trigger--bar {
-      gap: 0.5rem;
-      height: 1.75rem;
-      padding: 0 0.625rem 0 0.75rem;
-      width: 100%;
-      min-width: 0;
-      max-width: none;
-    }
-    .search-trigger--bar .search-trigger__icon {
-      width: 0.85rem;
-      height: 0.85rem;
-      flex-shrink: 0;
-      transition: transform 0.2s ease-out;
-    }
-    .search-trigger--bar:hover .search-trigger__icon {
-      transform: scale(1.08);
-    }
-    .search-trigger--bar .search-trigger__label {
-      flex: 1;
-      text-align: left;
-      font-size: 0.72rem;
-      opacity: 0.6;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      letter-spacing: 0.005em;
-    }
-
-    /* Icon variant (mobile) — sits inline with the actions row */
-    .search-trigger--icon {
-      width: 1.75rem;
-      height: 1.75rem;
-      justify-content: center;
-    }
-    .search-trigger--icon .search-trigger__icon {
-      width: 0.875rem;
-      height: 0.875rem;
-    }
-    .search-trigger--icon:hover {
-      transform: scale(1.05);
-    }
-    .search-trigger--icon:active {
-      transform: scale(0.93);
-    }
-
-    /* KBD shortcut badge */
+    .search-trigger__icon { flex: none; display: flex; }
+    .search-trigger__label { flex: 1; text-align: left; white-space: nowrap; }
     .search-trigger__kbd {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      font-size: 0.6rem;
-      font-family: ui-monospace, SFMono-Regular, 'Cascadia Code', monospace;
-      color: hsl(var(--muted-foreground));
-      border: 1px solid hsl(var(--border) / 0.6);
-      padding: 1px 6px;
-      border-radius: 0.375rem;
-      background: hsl(var(--muted) / 0.35);
-      line-height: 1.2;
-      transition: background-color 0.2s ease-out, border-color 0.2s ease-out;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: hsl(var(--shell));
+      color: hsl(var(--shell-label));
+      font: 500 11px/20px "Ubuntu Sans", sans-serif;
+      white-space: nowrap;
     }
-    .search-trigger:hover .search-trigger__kbd {
-      background: hsl(var(--background));
-      border-color: hsl(var(--foreground) / 0.18);
+
+    /* Icon form: the shared 30px icon button (44px for touch below 1024px) */
+    .search-trigger--icon {
+      width: 30px;
+      padding: 0;
+      justify-content: center;
+      background: none;
+      color: hsl(var(--shell-foreground));
     }
-    .search-trigger__kbd-win {
-      font-size: 0.65rem;
-      font-weight: 600;
+    .search-trigger--icon .search-trigger__label,
+    .search-trigger--icon .search-trigger__kbd { display: none; }
+    @media (max-width: 767px) {
+      .search-trigger {
+        width: 30px;
+        padding: 0;
+        justify-content: center;
+        background: none;
+        color: hsl(var(--shell-foreground));
+      }
+      .search-trigger__label,
+      .search-trigger__kbd { display: none; }
+    }
+    @media (max-width: 1023px) {
+      .search-trigger { height: 44px; }
+      .search-trigger--icon { width: 44px; }
+    }
+    @media (max-width: 767px) {
+      .search-trigger { width: 44px; }
     }
 
     /* ═══════════════════════════════════════════
@@ -415,7 +385,8 @@ const SEARCHABLE_PAGES: Tab[] = [
       text-align: left;
       width: 100%;
     }
-    .search-module-card:hover {
+    .search-module-card:hover,
+    .search-module-card.is-active {
       background: hsl(var(--muted) / 0.7);
     }
     .search-module-card__icon {
@@ -430,7 +401,8 @@ const SEARCHABLE_PAGES: Tab[] = [
       flex-shrink: 0;
       transition: all 0.15s;
     }
-    .search-module-card:hover .search-module-card__icon {
+    .search-module-card:hover .search-module-card__icon,
+    .search-module-card.is-active .search-module-card__icon {
       background: hsl(var(--primary));
       color: hsl(var(--primary-foreground));
     }
@@ -459,7 +431,8 @@ const SEARCHABLE_PAGES: Tab[] = [
       transition: opacity 0.15s;
       flex-shrink: 0;
     }
-    .search-module-card:hover .search-module-card__arrow {
+    .search-module-card:hover .search-module-card__arrow,
+    .search-module-card.is-active .search-module-card__arrow {
       opacity: 1;
     }
 
@@ -482,7 +455,8 @@ const SEARCHABLE_PAGES: Tab[] = [
       text-align: left;
       width: 100%;
     }
-    .search-page-item:hover {
+    .search-page-item:hover,
+    .search-page-item.is-active {
       background: hsl(var(--muted) / 0.7);
     }
     .search-page-item__icon {
@@ -497,7 +471,8 @@ const SEARCHABLE_PAGES: Tab[] = [
       flex-shrink: 0;
       transition: all 0.15s;
     }
-    .search-page-item:hover .search-page-item__icon {
+    .search-page-item:hover .search-page-item__icon,
+    .search-page-item.is-active .search-page-item__icon {
       color: hsl(var(--primary));
       background: hsl(var(--primary) / 0.08);
     }
@@ -630,6 +605,12 @@ export class GlobalSearchComponent {
 
   @ViewChild('inputRef') inputRef!: ElementRef<HTMLInputElement>;
   @ViewChild('modalRef') modalRef!: ElementRef<HTMLDivElement>;
+  @ViewChild('triggerRef') triggerRef?: ElementRef<HTMLButtonElement>;
+
+  /** Highlighted result: modules first, then pages. The first one starts highlighted. */
+  readonly activeIndex = signal(0);
+  /** Element focused before the palette opened; focus returns there on close. */
+  private returnFocus: HTMLElement | null = null;
 
   readonly isOpen = signal(false);
   query = '';
@@ -667,6 +648,10 @@ export class GlobalSearchComponent {
   }
 
   openSearch(): void {
+    if (this.isOpen()) return;
+    const active = document.activeElement;
+    this.returnFocus = active instanceof HTMLElement ? active : this.triggerRef?.nativeElement ?? null;
+    this.activeIndex.set(0);
     this.isOpen.set(true);
     setTimeout(() => this.inputRef?.nativeElement?.focus(), 50);
   }
@@ -676,6 +661,37 @@ export class GlobalSearchComponent {
     this.query = '';
     this.filteredModules = [];
     this.filteredPages = [];
+    const target = this.returnFocus;
+    this.returnFocus = null;
+    setTimeout(() => target?.focus());
+  }
+
+  /** ↑↓ move the highlight, ↵ opens it. */
+  onInputKey(event: KeyboardEvent): void {
+    const total = this.displayModules.length + this.filteredPages.length;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!total) return;
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      this.activeIndex.set((this.activeIndex() + step + total) % total);
+      this.modalRef?.nativeElement
+        .querySelector(`[data-result="${this.activeIndex()}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      this.openActive();
+    }
+  }
+
+  private openActive(): void {
+    const i = this.activeIndex();
+    const modules = this.displayModules;
+    if (i < modules.length) {
+      this.selectModule(modules[i].id);
+      return;
+    }
+    const page = this.filteredPages[i - modules.length];
+    if (page) this.selectPage(page);
   }
 
   onOverlayClick(event: MouseEvent): void {
@@ -685,6 +701,7 @@ export class GlobalSearchComponent {
   }
 
   onQueryChange(): void {
+    this.activeIndex.set(0);
     if (!this.query) {
       this.filteredModules = [];
       this.filteredPages = [];

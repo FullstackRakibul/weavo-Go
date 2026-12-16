@@ -1,33 +1,32 @@
 <!-- Endpoint strip -->
-<div [class]="ui.card + ' flex flex-wrap items-center justify-between gap-3 px-5 py-3'">
-  <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
-    <span class="shrink-0 rounded-md bg-blue-50 px-2 py-1 font-mono font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">POST</span>
-    <code class="min-w-0 break-all font-mono text-foreground">{{ api.sendUrl }}</code>
-    <span class="hidden text-muted-foreground/60 md:inline" aria-hidden="true">·</span>
-    <span class="text-muted-foreground">
-      Headers <span class="font-mono text-foreground">X-Client-Id</span> ·
-      <span class="font-mono text-foreground">X-Client-Token</span> ·
-      <span class="font-mono text-foreground">X-Client-Secret</span>
-    </span>
-  </div>
-  <button type="button" [class]="ui.btnSoft" (click)="feedback.copy(api.sendUrl, 'URL')">
+<div [class]="ui.card + ' flex flex-wrap items-start justify-between gap-3 px-5 py-3'">
+  <ol class="min-w-0 space-y-1.5 text-xs">
+    @for (r of routes; track r.path) {
+      <li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span [class]="'w-12 shrink-0 rounded-md px-2 py-0.5 text-center font-mono font-semibold ' + (r.method === 'GET' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300')">{{ r.method }}</span>
+        <code class="min-w-0 break-all font-mono text-foreground">{{ r.path }}</code>
+        <span class="text-muted-foreground">{{ r.headers }}</span>
+      </li>
+    }
+  </ol>
+  <button type="button" [class]="ui.btnSoft" (click)="feedback.copy(api.baseUrl, 'Base URL')">
     <lucide-icon [img]="Icons.copy" class="h-3.5 w-3.5" aria-hidden="true" />
-    Copy URL
+    Copy base URL
   </button>
 </div>
 
 <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
   <!-- ═════ Left: request ═════ -->
   <div class="min-w-0 space-y-6 lg:col-span-5">
-    <!-- 1 · Client credentials (not a <form>: nothing here is submitted or saved) -->
+    <!-- 1 · Client (not a <form>: nothing here is submitted or saved) -->
     <section [class]="ui.card" aria-labelledby="mc-cred-title">
       <div [class]="ui.cardHeader">
-        <h3 id="mc-cred-title" [class]="ui.cardTitle">1 · Client credentials</h3>
+        <h3 id="mc-cred-title" [class]="ui.cardTitle">1 · Client</h3>
         <span [class]="ui.sub">Memory only · cleared when you leave Mail Console</span>
       </div>
       <div class="space-y-3 p-5">
         <div>
-          <label for="mc-cid" [class]="ui.label">Client ID</label>
+          <label for="mc-cid" [class]="ui.label">Client ID <span class="font-mono font-normal text-muted-foreground">X-Client-Id</span></label>
           <input
             id="mc-cid"
             type="text"
@@ -46,41 +45,43 @@
             </p>
           }
         </div>
-        @for (f of [{ id: 'token', label: 'Token', shown: showToken() }, { id: 'secret', label: 'Secret', shown: showSecret() }]; track f.id) {
-          <div>
-            <label [for]="'mc-' + f.id" [class]="ui.label">{{ f.label }}</label>
-            <div class="flex gap-1.5">
-              <input
-                [id]="'mc-' + f.id"
-                [type]="f.shown ? 'text' : 'password'"
-                autocomplete="off"
-                spellcheck="false"
-                [class]="ui.inputMono"
-                [value]="f.id === 'token' ? store.credentials().token : store.credentials().secret"
-                (input)="setCredential(f.id === 'token' ? 'token' : 'secret', $event)"
-              />
-              <button
-                type="button"
-                [class]="ui.iconBtn + ' h-[34px] w-[34px] border border-input'"
-                [attr.aria-label]="(f.shown ? 'Hide ' : 'Show ') + f.label.toLowerCase()"
-                [attr.aria-pressed]="f.shown"
-                (click)="f.id === 'token' ? showToken.set(!showToken()) : showSecret.set(!showSecret())"
-              >
-                <lucide-icon [img]="f.shown ? Icons.eyeOff : Icons.eye" class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+        <div>
+          <label for="mc-token" [class]="ui.label">Token <span class="font-mono font-normal text-muted-foreground">X-Client-Token</span></label>
+          <div class="flex gap-1.5">
+            <input
+              id="mc-token"
+              [type]="showToken() ? 'text' : 'password'"
+              autocomplete="off"
+              spellcheck="false"
+              [class]="ui.inputMono"
+              [value]="store.credentials().token"
+              (input)="setCredential('token', $event)"
+            />
+            <button
+              type="button"
+              [class]="ui.iconBtn + ' h-[34px] w-[34px] border border-input'"
+              [attr.aria-label]="showToken() ? 'Hide token' : 'Show token'"
+              [attr.aria-pressed]="showToken()"
+              (click)="showToken.set(!showToken())"
+            >
+              <lucide-icon [img]="showToken() ? Icons.eyeOff : Icons.eye" class="h-4 w-4" aria-hidden="true" />
+            </button>
           </div>
-        }
+        </div>
         <p class="text-xs text-muted-foreground">
           Filled by <span class="font-medium text-foreground">Use in API console</span> on the Clients screen, or paste them.
+          The token only starts sessions.
         </p>
       </div>
     </section>
 
-    <!-- 2 · Mail -->
+    <!-- 2 · Session -->
+    <mc-session-step />
+
+    <!-- 3 · Mail -->
     <section [class]="ui.card" aria-labelledby="mc-mail-title">
       <div [class]="ui.cardHeader">
-        <h3 id="mc-mail-title" [class]="ui.cardTitle">2 · Mail</h3>
+        <h3 id="mc-mail-title" [class]="ui.cardTitle">3 · Mail</h3>
         <mc-segmented label="Edit as" [options]="inputModes" [value]="store.inputMode()" (valueChange)="onInputMode($event)" />
       </div>
 
@@ -99,7 +100,11 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <label for="mc-json" class="text-xs font-medium text-foreground/80">
-                Request body <span class="font-mono text-muted-foreground">application/json</span>
+                @if (store.attachments().length) {
+                  The <span class="font-mono">mail</span> part <span class="font-mono text-muted-foreground">multipart/form-data · files listed below</span>
+                } @else {
+                  Request body <span class="font-mono text-muted-foreground">application/json</span>
+                }
               </label>
               <button type="button" [class]="ui.link + ' text-xs'" [disabled]="store.jsonError() !== null" (click)="store.formatJson()">
                 Format
@@ -128,7 +133,7 @@
           <div>
             <label for="mc-profile" [class]="ui.label">Profile <span class="font-normal text-muted-foreground">(optional)</span></label>
             <select id="mc-profile" [class]="ui.inputMono" (change)="onProfile($event)">
-              <option value="" [selected]="!req().profile">Client default{{ client() ? ': ' + client()!.defaultProfile : '' }}</option>
+              <option value="" [selected]="!req().profile">Session profile{{ store.session() ? ': ' + store.session()!.profile : '' }}</option>
               @for (p of profileOptions(); track p.name) {
                 <option [value]="p.name" [selected]="req().profile === p.name">{{ p.name }}{{ p.allowed === false ? ' (not allowed for this client)' : '' }}</option>
               }
@@ -199,7 +204,7 @@
               } @else if (template(); as t) {
                 @if (!t.published) {
                   <div [class]="ui.noteErr" role="status">
-                    {{ t.key }} has never been published. mail-api will refuse it with template_not_found. You can still send to test that.
+                    {{ t.key }} has never been published. The API will refuse it with template_not_found. You can still send to test that.
                   </div>
                 } @else {
                   @if (draftDiffers()) {
@@ -280,6 +285,10 @@
           </div>
         }
 
+        <div class="border-t border-border pt-4">
+          <mc-attachment-picker />
+        </div>
+
         @if (warnings().length) {
           <div [class]="ui.noteWarn">
             <lucide-icon [img]="Icons.err" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -299,6 +308,9 @@
         @if (store.sending()) {
           <span class="text-xs text-muted-foreground" aria-live="polite">Sending…</span>
         }
+        @if (!store.session()) {
+          <span class="mr-auto text-xs text-muted-foreground">Start a session first.</span>
+        }
         <button type="button" [class]="ui.btnPrimary" [disabled]="!store.canSend()" (click)="store.send()">
           <lucide-icon [img]="Icons.send" class="h-3.5 w-3.5" aria-hidden="true" />
           Send request
@@ -315,12 +327,19 @@
     <div class="p-5">
       @switch (store.inspectorTab()) {
         @case ('response') {
-          <mc-response-panel [call]="store.lastCall()" [tracking]="store.tracking()" (checkAgain)="store.checkAgain()" />
+          <mc-response-panel
+            [call]="store.lastCall()"
+            [tracking]="store.tracking()"
+            [warning]="store.warning()"
+            [retryAfterRemaining]="store.retryAfterRemaining()"
+            (checkAgain)="store.checkAgain()"
+            (resumeSession)="store.startSessionAndResume()"
+          />
         }
         @case ('preview') {
           @let p = preview();
           <div class="space-y-4">
-            <p class="text-xs text-muted-foreground">The mail as the mailing API will get it. Rendered here; mail-api renders the real one.</p>
+            <p class="text-xs text-muted-foreground">The mail as Database Mail will get it. Rendered here; the mail API renders the real one.</p>
             <div class="space-y-2 border-b border-border pb-4">
               <h4 class="text-sm font-semibold leading-snug text-foreground">{{ p.subject || '(no subject)' }}</h4>
               <dl class="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1 text-xs">
@@ -349,15 +368,11 @@
             }
           </div>
         }
-        @case ('forwarded') {
-          <mc-forwarded-call
-            [call]="forwarded().call"
-            [example]="forwarded().example"
-            emptyText="The mailing API settings are not loaded, so no example can be built. Open the Mailing API screen to check them."
-          />
+        @case ('dbmail') {
+          <mc-dbmail-call [call]="dbmail().call" [source]="dbmail().source" [state]="dbmail().state" />
         }
         @case ('code') {
-          <mc-client-code [request]="req()" [baseUrl]="api.baseUrl" />
+          <mc-client-code [request]="req()" [baseUrl]="api.baseUrl" [session]="snippetSession()" [fileNames]="fileNames()" />
         }
       }
     </div>
@@ -380,6 +395,7 @@
             <th scope="col" [class]="ui.th">Status</th>
             <th scope="col" [class]="ui.th">Template or subject</th>
             <th scope="col" [class]="ui.th">To</th>
+            <th scope="col" [class]="ui.th + ' text-right'">Files</th>
             <th scope="col" [class]="ui.th">Message ID</th>
             <th scope="col" [class]="ui.th">mailitem_id</th>
           </tr>
@@ -400,6 +416,7 @@
               </td>
               <td [class]="ui.td + ' max-w-[220px] truncate font-mono text-foreground'" [title]="c.label">{{ c.label }}</td>
               <td [class]="ui.td + ' max-w-[220px] truncate font-mono text-muted-foreground'" [title]="c.to.join(', ')">{{ c.to.join(', ') || '—' }}</td>
+              <td [class]="ui.td + ' text-right font-mono tabular-nums text-muted-foreground'">{{ c.attachments || '—' }}</td>
               <td [class]="ui.td + ' font-mono text-muted-foreground'">{{ c.messageId ?? '—' }}</td>
               <td [class]="ui.td + ' font-mono tabular-nums text-foreground'">{{ c.mailitemId ?? '—' }}</td>
             </tr>

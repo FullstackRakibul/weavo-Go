@@ -363,7 +363,7 @@ export class TemplatesPageComponent implements OnInit, OnDestroy, LeaveAware {
 
   protected async loadVersion(v: TemplateVersion): Promise<void> {
     const d = this.detail();
-    if (!d || !v.content || this.readOnly()) return;
+    if (!d || this.readOnly()) return;
     if (d.draft !== null || this.saveState() !== 'saved') {
       const ok = await this.dialog.confirm({
         title: `Replace the draft with v${v.version}?`,

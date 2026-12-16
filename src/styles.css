@@ -53,6 +53,18 @@
   --chart-3: 197 37% 24%;
   --chart-4: 43 74% 66%;
   --chart-5: 27 87% 67%;
+
+  /* Shell: sidebar, top bar, tabs, module changer, app launcher.
+     Neutral grey only; surfaces are told apart by shade, not borders. */
+  --shell: 210 16.7% 97.6%;
+  --shell-tile: 200 12% 95%;
+  --shell-hover: 200 12% 95%;
+  --shell-active: 216 12% 92%;
+  --shell-strip: 216 12% 92%;
+  --shell-raised: 0 0% 100%;
+  --shell-foreground: 206 6% 25%;
+  --shell-label: 213 5% 39%;
+  --shell-shadow: 0 16px 40px -12px hsl(240 10% 10% / 0.22);
 }
 
 /* ── Dark Theme ── */
@@ -90,6 +102,16 @@
   --chart-3: 30 80% 55%;
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
+
+  --shell: 0 0% 10%;
+  --shell-tile: 0 0% 15%;
+  --shell-hover: 0 0% 14%;
+  --shell-active: 0 0% 19%;
+  --shell-strip: 0 0% 16%;
+  --shell-raised: 0 0% 15%;
+  --shell-foreground: 0 0% 76%;
+  --shell-label: 0 0% 60%;
+  --shell-shadow: 0 20px 48px -12px hsl(0 0% 0% / 0.7);
 }
 
 /* ── Tailwind v4 @theme mapping ── */
@@ -129,6 +151,17 @@
   --color-chart-5: hsl(var(--chart-5));
 
   --color-border-subtle: hsl(var(--border) / 0.5);
+
+  --color-shell: hsl(var(--shell));
+  --color-shell-tile: hsl(var(--shell-tile));
+  --color-shell-hover: hsl(var(--shell-hover));
+  --color-shell-active: hsl(var(--shell-active));
+  --color-shell-strip: hsl(var(--shell-strip));
+  --color-shell-raised: hsl(var(--shell-raised));
+  --color-shell-foreground: hsl(var(--shell-foreground));
+  --color-shell-label: hsl(var(--shell-label));
+
+  --shadow-shell: var(--shell-shadow);
 
   --shadow-soft: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 10px -2px rgba(0, 0, 0, 0.03);
   --shadow-card: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 12px -2px rgba(0, 0, 0, 0.03);
@@ -182,6 +215,178 @@ body {
     font-size: 1rem;
     line-height: 1.5rem;
     font-weight: 600;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Shell primitives — sidebar, top bar, tabs, module changer,
+   app launcher. Black, white and neutral grey only; no borders.
+   Put `.shell-scope` on a part's root to get the focus ring.
+   ═══════════════════════════════════════════════════════ */
+@layer components {
+  .shell-scope :focus-visible {
+    outline: 2px solid hsl(var(--foreground) / 0.55);
+    outline-offset: -2px;
+  }
+
+  /* One row shape: menu items, module list, search results, menus */
+  .shell-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    text-align: left;
+    color: hsl(var(--shell-foreground));
+    cursor: pointer;
+    transition: background-color 140ms, color 140ms;
+  }
+  .shell-row:hover {
+    background: hsl(var(--shell-hover));
+    color: hsl(var(--foreground));
+  }
+  .shell-row[aria-current='page'],
+  .shell-row.is-selected {
+    background: hsl(var(--shell-active));
+    color: hsl(var(--foreground));
+    font-weight: 500;
+  }
+
+  /* Search / filter field with the row's shape */
+  .shell-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: hsl(var(--shell-label));
+    cursor: text;
+    transition: background-color 140ms;
+  }
+  .shell-field:hover,
+  .shell-field:focus-within {
+    background: hsl(var(--shell-hover));
+  }
+  .shell-field input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: hsl(var(--foreground));
+  }
+  .shell-field input::placeholder {
+    color: hsl(var(--shell-label));
+    opacity: 1;
+  }
+
+  .shell-label {
+    display: flex;
+    align-items: center;
+    height: 24px;
+    margin-top: 8px;
+    padding: 0 4px 0 8px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: hsl(var(--shell-label));
+    user-select: none;
+  }
+
+  /* Shared icon button */
+  .shell-ib {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: hsl(var(--shell-foreground));
+    cursor: pointer;
+    transition: background-color 140ms, color 140ms;
+  }
+  .shell-ib:hover,
+  .shell-ib[aria-expanded='true'] {
+    background: hsl(var(--shell-active));
+    color: hsl(var(--foreground));
+  }
+
+  /* Count badge on an icon button */
+  .shell-badge {
+    position: absolute;
+    top: 0;
+    right: -1px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 6px;
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+    box-shadow: 0 0 0 2px hsl(var(--shell));
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  /* "Solid" = the open module. "Chip" = every other module. */
+  .shell-solid {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+  .shell-chip {
+    background: hsl(var(--foreground) / 0.09);
+    color: hsl(var(--foreground));
+  }
+
+  .shell-pop {
+    padding: 5px;
+    border-radius: 12px;
+    background: hsl(var(--shell-raised));
+    box-shadow: var(--shell-shadow);
+  }
+
+  .shell-in {
+    animation: shell-in 170ms ease-out;
+  }
+
+  @media (max-width: 1023px) {
+    .shell-row,
+    .shell-field,
+    .shell-ib {
+      height: 44px;
+    }
+    .shell-ib {
+      width: 44px;
+    }
+    .shell-badge {
+      top: 6px;
+      right: 5px;
+    }
+  }
+}
+
+@keyframes shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-in {
+    animation: none;
   }
 }
 

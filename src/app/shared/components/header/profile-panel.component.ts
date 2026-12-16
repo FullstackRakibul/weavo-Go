@@ -4,7 +4,7 @@ import {
   LucideAngularModule,
   LayoutDashboard, Settings, PlusCircle, Command,
   Sun, Moon, Monitor, LogOut, User, BookOpen,
-  Sparkles, Building2, KeyRound, ChevronRight, ChevronLeft,
+  Sparkles, Building2, KeyRound, ChevronRight,
   ArrowLeft, ShieldCheck, Check, Factory, Lock,
   Users, FileText, AlertCircle, Blocks, LayoutGrid, List,
   Mail, IdCard, Briefcase, Activity, Shield, History, X, ChevronDown, ChevronsUpDown,
@@ -173,6 +173,15 @@ import { MOCK_MODULES } from '../../mocks/modules.mock';
           <!-- Section: Help & Resources -->
           <app-section-label label="Help & Resources" />
           <div class="px-1.5 space-y-0.5">
+            <!-- Phones only: the top bar has no Help button below 768px -->
+            <div class="md:hidden">
+              <app-menu-item
+                [icon]="BookOpenIcon"
+                label="Help and resources"
+                [hasArrow]="true"
+                (clicked)="helpOpen.emit()"
+              />
+            </div>
             <app-menu-item
               [icon]="UsersIcon"
               label="Employee Directory"
@@ -256,38 +265,6 @@ import { MOCK_MODULES } from '../../mocks/modules.mock';
                 </button>
               </div>
             </div>
-
-            <!-- Quick Access Pagination (only when more than one page) -->
-            @if (qaState.totalPages() > 1) {
-              <div class="flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-muted/50 text-[13px] text-foreground/80 transition-colors group min-h-11 sm:min-h-9">
-                <div class="flex items-center gap-2.5">
-                  <lucide-icon [img]="ChevronRightIcon" class="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0"></lucide-icon>
-                  <span class="leading-[1.4]">Quick Access Page</span>
-                </div>
-                <div class="flex items-center gap-1">
-                  <button
-                    (click)="$event.stopPropagation(); qaState.prevPage()"
-                    class="w-6 h-6 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    aria-label="Previous Quick Access page"
-                  >
-                    <lucide-icon [img]="ChevronLeftIcon" class="w-3 h-3"></lucide-icon>
-                  </button>
-                  <div class="flex items-center gap-1.5 px-1" aria-hidden="true">
-                    @for (dot of pageDots(); track $index) {
-                      <div [class]="'rounded-full transition-all duration-200 ' +
-                        ($index === qaState.currentPage() ? 'w-3 h-1 bg-foreground' : 'w-1 h-1 bg-muted-foreground/40')"></div>
-                    }
-                  </div>
-                  <button
-                    (click)="$event.stopPropagation(); qaState.nextPage()"
-                    class="w-6 h-6 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    aria-label="Next Quick Access page"
-                  >
-                    <lucide-icon [img]="ChevronRightIcon" class="w-3 h-3"></lucide-icon>
-                  </button>
-                </div>
-              </div>
-            }
 
             <!-- Menu Behavior Toggle -->
             @if (menuBehavior()) {
@@ -391,6 +368,8 @@ export class ProfilePanelComponent {
   quickAccessStyleChange = output<'grid' | 'list'>();
   menuBehaviorChange = output<'collapsible' | 'always-open'>();
   showRecentlyVisitedChange = output<void | boolean>();
+  /** Phones: opens the Help & Resources panel, which the top bar hides below 768px. */
+  helpOpen = output<void>();
 
   // Component state
   showAuthModal = signal(false);
@@ -415,7 +394,6 @@ export class ProfilePanelComponent {
   readonly MailIcon = Mail;
   readonly ShieldCheckIcon = ShieldCheck;
   readonly ChevronRightIcon = ChevronRight;
-  readonly ChevronLeftIcon = ChevronLeft;
   readonly UserIcon = User;
   readonly BellIcon = Bell;
   readonly LockIcon = Lock;
@@ -436,6 +414,7 @@ export class ProfilePanelComponent {
   readonly HistoryIcon = History;
   readonly FactoryIcon = Factory;
   readonly CommandIcon = Command;
+  readonly BookOpenIcon = BookOpen;
 
   // Computed
   hasMultipleRoles = computed(() => {
@@ -448,8 +427,6 @@ export class ProfilePanelComponent {
   // Module switcher (static mock data)
   readonly mockModules = MOCK_MODULES;
   readonly activeModuleId = this.registry.activeModuleId;
-
-  readonly pageDots = computed(() => Array.from({ length: this.qaState.totalPages() }, (_, i) => i));
 
   selectModule(id: ModuleId): void {
     this.registry.setActiveModule(id);

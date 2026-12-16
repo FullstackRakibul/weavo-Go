@@ -1,28 +1,53 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ProblemDetails, isJsonObject } from './mail-console.models';
+import { MailWarning, isJsonObject } from './mail-console.models';
 
 /**
- * The one table of mail-api problem codes. mail-api checks a request in
- * the order of MAIL_CHECKS and stops at the first failure.
+ * The one table of mail API problem codes, and the checks each client call
+ * runs, in order. The API stops at the first failed check.
  */
 
-export type MailCheck = 'client' | 'token' | 'secret' | 'profile' | 'mail';
+export type CallKind = 'session' | 'send' | 'status';
+export type MailCheck = 'client' | 'token' | 'jwt' | 'secret' | 'profile' | 'rate' | 'mail' | 'message';
 
-export const MAIL_CHECKS: readonly { id: MailCheck; label: string }[] = [
-  { id: 'client', label: 'Client known and enabled' },
-  { id: 'token', label: 'Token' },
-  { id: 'secret', label: 'Secret' },
-  { id: 'profile', label: 'Profile allowed' },
-  { id: 'mail', label: 'Mail valid' },
-];
+const LABELS: Record<MailCheck, string> = {
+  client: 'Client known and enabled',
+  token: 'Client token',
+  jwt: 'Mail JWT',
+  secret: 'Session secret',
+  profile: 'Profile allowed',
+  rate: 'Rate limit',
+  mail: 'Mail valid',
+  message: 'Message found',
+};
+
+const ORDER: Record<CallKind, readonly MailCheck[]> = {
+  session: ['client', 'token', 'profile'],
+  send: ['client', 'jwt', 'secret', 'profile', 'rate', 'mail'],
+  status: ['client', 'jwt', 'rate', 'message'],
+};
+
+export function checksFor(kind: CallKind): readonly { id: MailCheck; label: string }[] {
+  return ORDER[kind].map((id) => ({ id, label: LABELS[id] }));
+}
+
+export const CALL_LABELS: Record<CallKind, string> = {
+  session: 'Start session',
+  send: 'Send',
+  status: 'Read status',
+};
 
 export type ProblemCode =
   | 'client_unknown'
   | 'token_invalid'
+  | 'jwt_invalid'
+  | 'jwt_expired'
   | 'secret_invalid'
   | 'profile_not_allowed'
+  | 'mail_bombing'
+  | 'attachment_type_not_allowed'
   | 'template_not_found'
-  | 'validation';
+  | 'validation'
+  | 'message_not_found';
 
 export interface ProblemInfo {
   status: number;
@@ -41,20 +66,44 @@ export const MAIL_PROBLEMS: Readonly<Record<ProblemCode, ProblemInfo>> = {
   token_invalid: {
     status: 401,
     message: 'The client token is wrong.',
-    hint: 'Check X-Client-Token. A rotated token stops working at once.',
+    hint: 'Check X-Client-Token. After a rotation the old token cannot start sessions.',
     check: 'token',
+  },
+  jwt_invalid: {
+    status: 401,
+    message: 'The mail JWT was refused.',
+    hint: "Bad signature, issuer or audience, another client's JWT, or a session that was ended. Start a new session.",
+    check: 'jwt',
+  },
+  jwt_expired: {
+    status: 401,
+    message: 'The mail JWT has expired.',
+    hint: 'Start a new session.',
+    check: 'jwt',
   },
   secret_invalid: {
     status: 401,
-    message: 'The client secret is wrong.',
-    hint: 'Check X-Client-Secret. A rotated secret stops working at once.',
+    message: "The secret does not belong to this JWT's session.",
+    hint: 'Send the secret that came with the same session as the JWT.',
     check: 'secret',
   },
   profile_not_allowed: {
     status: 403,
     message: 'This client may not use that profile.',
-    hint: "Leave `profile` out to use the client's default, or allow the profile on the Clients screen.",
+    hint: "Leave `profile` out to use the session's profile, or allow the profile on the Clients screen.",
     check: 'profile',
+  },
+  mail_bombing: {
+    status: 429,
+    message: 'Possible mail bombing: a limit for this client is reached.',
+    hint: 'Wait for Retry-After, or raise the limit on the Clients screen.',
+    check: 'rate',
+  },
+  attachment_type_not_allowed: {
+    status: 415,
+    message: 'An attachment type is not allowed.',
+    hint: 'Only PDF, Word, Excel, PowerPoint and text files can be attached.',
+    check: 'mail',
   },
   template_not_found: {
     status: 404,
@@ -64,9 +113,15 @@ export const MAIL_PROBLEMS: Readonly<Record<ProblemCode, ProblemInfo>> = {
   },
   validation: {
     status: 400,
-    message: 'The mail is not valid.',
+    message: 'The request is not valid.',
     hint: 'Fix the fields listed below. Template data must match the published schema.',
     check: 'mail',
+  },
+  message_not_found: {
+    status: 404,
+    message: 'Message not found.',
+    hint: "Check the message ID. Another client's messages are not found either.",
+    check: 'message',
   },
 };
 
@@ -74,9 +129,55 @@ function isProblemCode(code: unknown): code is ProblemCode {
   return typeof code === 'string' && code in MAIL_PROBLEMS;
 }
 
+// ── Reading the response shape ───────────────────────────────────
+
+/** The parts of an error envelope the UI uses. */
+export interface MailProblem {
+  statusCode: number | null;
+  message: string | null;
+  code: string | null;
+  errors: Record<string, string[]>;
+  retryAfterSeconds: number | null;
+}
+
+/** Reads `{ statusCode, message, data: { code, errors, retryAfterSeconds } }`. */
+export function toProblem(body: unknown): MailProblem | null {
+  if (!isJsonObject(body)) return null;
+  const data = isJsonObject(body['data']) ? body['data'] : {};
+  const errors: Record<string, string[]> = {};
+  const raw = data['errors'];
+  if (isJsonObject(raw)) {
+    for (const [field, value] of Object.entries(raw)) {
+      if (Array.isArray(value)) errors[field] = value.map((v) => String(v));
+      else if (typeof value === 'string') errors[field] = [value];
+    }
+  }
+  return {
+    statusCode: typeof body['statusCode'] === 'number' ? body['statusCode'] : null,
+    message: typeof body['message'] === 'string' ? body['message'] : null,
+    code: typeof data['code'] === 'string' ? data['code'] : null,
+    errors,
+    retryAfterSeconds: typeof data['retryAfterSeconds'] === 'number' ? data['retryAfterSeconds'] : null,
+  };
+}
+
+/** `data.warning` of a successful send or status response. */
+export function warningOf(body: unknown): MailWarning | null {
+  if (!isJsonObject(body) || !isJsonObject(body['data'])) return null;
+  const w = body['data']['warning'];
+  if (!isJsonObject(w) || w['code'] !== 'mail_bombing') return null;
+  return {
+    code: 'mail_bombing',
+    message: typeof w['message'] === 'string' ? w['message'] : '',
+    counter: w['counter'] === 'recipients' ? 'recipients' : w['counter'] === 'statusReads' ? 'statusReads' : 'mails',
+    used: typeof w['used'] === 'number' ? w['used'] : 0,
+    limit: typeof w['limit'] === 'number' ? w['limit'] : 0,
+  };
+}
+
 // ── Client API outcome ───────────────────────────────────────────
 
-export type OutcomeKind = 'accepted' | 'problem' | 'rate_limited' | 'network' | 'unexpected';
+export type OutcomeKind = 'ok' | 'problem' | 'rate_limited' | 'network' | 'unexpected';
 export type CheckState = 'passed' | 'failed' | 'not_reached';
 
 export interface CallOutcome {
@@ -86,36 +187,20 @@ export interface CallOutcome {
   hint: string;
   code: ProblemCode | null;
   failedCheck: MailCheck | null;
-  /** Field → messages, from a 400 `errors` object. */
+  /** Field → messages, from `data.errors`. */
   fieldErrors: Record<string, string[]>;
-  /** Detail from mail-api, shown beside the failed check. */
+  /** The API's own `message`, shown beside the failed check. */
   detail: string | null;
   retryAfterSeconds: number | null;
+  /** `data.warning` of a successful call. */
+  warning: MailWarning | null;
 }
 
-export function toProblem(body: unknown): ProblemDetails | null {
-  if (!isJsonObject(body)) return null;
-  const errors: Record<string, string[]> = {};
-  const raw = body['errors'];
-  if (isJsonObject(raw)) {
-    for (const [field, value] of Object.entries(raw)) {
-      if (Array.isArray(value)) errors[field] = value.map((v) => String(v));
-      else if (typeof value === 'string') errors[field] = [value];
-    }
-  }
-  const str = (k: string): string | undefined => (typeof body[k] === 'string' ? (body[k] as string) : undefined);
-  return {
-    type: str('type'),
-    title: str('title'),
-    detail: str('detail'),
-    code: str('code'),
-    status: typeof body['status'] === 'number' ? (body['status'] as number) : undefined,
-    errors,
-  };
-}
+const SUCCESS: Record<CallKind, number> = { session: 200, send: 202, status: 200 };
 
 /** Maps any client API response (success or error) to what the UI shows. */
-export function describeOutcome(status: number, body: unknown, headers: HttpHeaders | null): CallOutcome {
+export function describeOutcome(kind: CallKind, status: number, body: unknown, headers: HttpHeaders | null): CallOutcome {
+  const problem = toProblem(body);
   const base: CallOutcome = {
     kind: 'unexpected',
     status,
@@ -124,34 +209,42 @@ export function describeOutcome(status: number, body: unknown, headers: HttpHead
     code: null,
     failedCheck: null,
     fieldErrors: {},
-    detail: null,
+    detail: problem?.message ?? null,
     retryAfterSeconds: null,
+    warning: null,
   };
 
-  if (status === 202) {
-    return { ...base, kind: 'accepted', message: 'Queued by mail-api.', hint: 'Watching the status until a final state.' };
+  if (status === SUCCESS[kind]) {
+    const hint =
+      kind === 'session'
+        ? 'Use the secret and JWT below to send. Reuse them until they expire.'
+        : kind === 'send'
+          ? 'Watching the status until a final state.'
+          : 'Status read.';
+    return { ...base, kind: 'ok', message: problem?.message ?? 'OK', hint, warning: warningOf(body) };
   }
   if (status === 0) {
     return {
       ...base,
       kind: 'network',
-      message: 'No response. mail-api is down, or CORS blocked the call.',
-      hint: 'The browser cannot tell these apart. Check that mail-api runs, and that it allows this origin and the X-Client-* headers.',
+      message: 'No response. The mail API is down, or CORS blocked the call.',
+      hint: 'The browser cannot tell these apart. Check that the API runs, and that it allows this origin and the X-Client-* and Authorization headers.',
     };
   }
   if (status === 429) {
-    const after = Number(headers?.get('Retry-After'));
-    const seconds = Number.isFinite(after) && after > 0 ? after : null;
+    const header = Number(headers?.get('Retry-After'));
+    const seconds = problem?.retryAfterSeconds ?? (Number.isFinite(header) && header > 0 ? header : null);
+    const info = MAIL_PROBLEMS.mail_bombing;
     return {
       ...base,
       kind: 'rate_limited',
-      message: 'Rate limit reached for this client.',
-      hint: seconds ? `Try again in ${seconds} s.` : 'Wait a minute, or raise the rate on the Clients screen.',
+      message: info.message,
+      hint: seconds ? `Try again in ${seconds} s.` : info.hint,
+      code: 'mail_bombing',
+      failedCheck: 'rate',
       retryAfterSeconds: seconds,
     };
   }
-
-  const problem = toProblem(body);
   if (problem && isProblemCode(problem.code)) {
     const info = MAIL_PROBLEMS[problem.code];
     return {
@@ -161,40 +254,30 @@ export function describeOutcome(status: number, body: unknown, headers: HttpHead
       hint: info.hint,
       code: problem.code,
       failedCheck: info.check,
-      fieldErrors: problem.errors ?? {},
-      detail: problem.detail ?? null,
+      fieldErrors: problem.errors,
     };
   }
   // A 400 without our code still carries field errors (ASP.NET model binding).
-  if (status === 400 && problem?.errors && Object.keys(problem.errors).length) {
+  if (status === 400 && problem && Object.keys(problem.errors).length) {
     const info = MAIL_PROBLEMS.validation;
-    return {
-      ...base,
-      kind: 'problem',
-      message: info.message,
-      hint: info.hint,
-      code: 'validation',
-      failedCheck: 'mail',
-      fieldErrors: problem.errors,
-      detail: problem.detail ?? problem.title ?? null,
-    };
+    return { ...base, kind: 'problem', message: info.message, hint: info.hint, code: 'validation', failedCheck: 'mail', fieldErrors: problem.errors };
   }
   return {
     ...base,
-    message: `HTTP ${status}${problem?.title ? `: ${problem.title}` : ''}`,
+    message: `HTTP ${status}${problem?.message ? `: ${problem.message}` : ''}`,
     hint: 'Not a status this console knows. The raw body is below.',
-    detail: problem?.detail ?? null,
   };
 }
 
-/** State of each of the five checks for one call. */
-export function checkStates(outcome: CallOutcome): Record<MailCheck, CheckState> {
-  const result = {} as Record<MailCheck, CheckState>;
-  const failedAt = outcome.failedCheck ? MAIL_CHECKS.findIndex((c) => c.id === outcome.failedCheck) : -1;
-  MAIL_CHECKS.forEach((check, i) => {
-    if (outcome.kind === 'accepted') result[check.id] = 'passed';
-    else if (failedAt === -1) result[check.id] = 'not_reached';
-    else result[check.id] = i < failedAt ? 'passed' : i === failedAt ? 'failed' : 'not_reached';
+/** State of each check of one call. */
+export function checkStates(kind: CallKind, outcome: CallOutcome): Record<string, CheckState> {
+  const list = ORDER[kind];
+  const result: Record<string, CheckState> = {};
+  const failedAt = outcome.failedCheck ? list.indexOf(outcome.failedCheck) : -1;
+  list.forEach((check, i) => {
+    if (outcome.kind === 'ok') result[check] = 'passed';
+    else if (failedAt === -1) result[check] = 'not_reached';
+    else result[check] = i < failedAt ? 'passed' : i === failedAt ? 'failed' : 'not_reached';
   });
   return result;
 }
@@ -207,17 +290,18 @@ export function describeAdminError(error: unknown): string {
     return error instanceof Error ? error.message : 'Something went wrong.';
   }
   const problem = toProblem(error.error);
-  const detail = problem?.detail ?? problem?.title;
+  const fields = problem ? Object.entries(problem.errors).map(([k, v]) => `${k}: ${v.join(' ')}`) : [];
+  const detail = [problem?.message, ...fields].filter(Boolean).join(' · ') || null;
   switch (error.status) {
     case 0:
-      return "Can't reach the Mail Console admin API. Check that the proxy is running.";
+      return "Can't reach the mail API. Check that it is running and allows this origin.";
     case 401:
-      return 'The admin API did not accept your WeavoGo login.';
+      return 'The mail API did not accept your WeavoGo login.';
     case 403:
       return detail ?? 'You do not have permission for this action.';
     case 404:
-      return detail ?? 'The admin API does not have this route.';
+      return detail ?? 'The mail API does not have this route.';
     default:
-      return detail ? `${detail} (HTTP ${error.status})` : `The admin API answered HTTP ${error.status}.`;
+      return detail ? `${detail} (HTTP ${error.status})` : `The mail API answered HTTP ${error.status}.`;
   }
 }

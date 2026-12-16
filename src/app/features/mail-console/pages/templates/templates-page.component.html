@@ -183,11 +183,11 @@
                       <p [class]="ui.noteErr">Server check failed: {{ err }}</p>
                     } @else if (serverFresh()) {
                       @if (shownRender().fromServer) {
-                        <p [class]="ui.noteWarn">mail-api renders this differently. Showing the server's output; the local preview is not exact.</p>
+                        <p [class]="ui.noteWarn">The mail API renders this differently. Showing the server's output; the local preview is not exact.</p>
                       } @else {
                         <p [class]="'flex items-center gap-1.5 text-xs ' + ui.ok">
                           <lucide-icon [img]="Icons.ok" class="h-3.5 w-3.5" aria-hidden="true" />
-                          Matches mail-api's output.
+                          Matches the mail API's output.
                         </p>
                       }
                     }
@@ -245,7 +245,7 @@
                               <span [class]="ui.ok"> · live</span>
                             }
                           </span>
-                          @if (v.content && !d.fixed) {
+                          @if (!d.fixed) {
                             <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" (click)="loadVersion(v)">Load into draft</button>
                           }
                         </li>

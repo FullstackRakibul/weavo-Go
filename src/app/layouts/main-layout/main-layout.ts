@@ -1,83 +1,52 @@
-import { Component, ChangeDetectionStrategy, signal, computed, effect, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy, Component, HostListener, Injector,
+  afterNextRender, computed, effect, inject, signal, viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HeaderComponent } from '../../shared/components/header/header';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar';
 import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.component';
-import { FooterComponent } from '../../shared/components/footer/footer';
+import { TabContentComponent } from '../../shared/components/tab-bar/tab-content.component';
 import { TabService } from '../../core/services/tab.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ModuleRegistryService } from '../../core/services/module-registry.service';
 import { ResponsiveService } from '../../core/services/responsive.service';
-import { ModuleId } from '../../core/models/module.model';
+import { ModuleId, Tab } from '../../core/models/module.model';
 import { IssueTopic } from '../../shared/components/header/types';
-import { TabContentComponent } from "../../shared/components/tab-bar/tab-content.component";
 import { AuthService } from '../../core/auth/services/auth.service';
-import { LucideAngularModule, ChevronLeft, ChevronRight, BetweenHorizontalEnd, BetweenHorizontalStart, ArrowRightToLine, ArrowLeftToLine } from 'lucide-angular';
 
+/**
+ * App shell: sidebar, top bar, tab strip and the routed tab content.
+ *
+ * Desktop (≥1024px): the sidebar sits in the flow and closes to width 0.
+ * Below 1024px it is a drawer over the page with a dimmed backdrop.
+ * Phones (<768px): the tab strip moves below the content.
+ */
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [
-    CommonModule,
-    HeaderComponent,
-    SidebarComponent,
-    TabBarComponent,
-    FooterComponent,
-    TabContentComponent,
-    LucideAngularModule
-  ],
+  imports: [NgTemplateOutlet, HeaderComponent, SidebarComponent, TabBarComponent, TabContentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="h-screen w-screen flex flex-row overflow-hidden bg-background text-foreground">
-      <!-- Sidebar -->
-      <div [class]="getSidebarClass()">
+    <div class="h-dvh w-screen flex flex-row overflow-hidden bg-background text-foreground">
+      @if (isMobile() && !sidebarCollapsed()) {
+        <div class="ml-scrim" aria-hidden="true" (click)="closeSidebar()"></div>
+      }
+
+      <div [class]="isMobile() ? 'ml-drawer' : 'relative z-60 shrink-0 h-full'" [class.ml-drawer-open]="isMobile() && !sidebarCollapsed()">
         <app-sidebar
           [activeModule]="registry.activeModuleId()"
-          [collapsed]="isMobile() ? false : sidebarCollapsed()"
+          [collapsed]="sidebarCollapsed()"
           [pinned]="sidebarPinned()"
           [isMobile]="isMobile()"
           (onModuleChange)="handleModuleChange($event)"
           (onAddTab)="handleAddTab($event)"
           (onPinChange)="handlePinChange($event)"
-          (onClose)="sidebarCollapsed.set(true)"
-        ></app-sidebar>
-
-        <!-- Sidebar Edge Toggle Button (desktop + pinned only) -->
-        @if (sidebarPinned() && !isMobile() && !sidebarCollapsed()) {
-          <button
-            (click)="toggleSidebar()"
-            class="absolute top-4.5 -translate-y-1/2 -right-3 z-50
-                   w-5 h-5 rounded-full
-                   flex items-center justify-center
-                   shadow-md hover:shadow-lg
-                   transition-all bg-primary text-primary-foreground  duration-200 cursor-pointer
-                    border-primary "
-            title="Collapse Sidebar"
-          >
-            <lucide-icon [img]="BetweenHorizontalStart" class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
-          </button>
-        }
-
-        @if (sidebarPinned() && !isMobile() && sidebarCollapsed()) {
-          <button
-            (click)="sidebarCollapsed.set(false)"
-            class="absolute top-4.5 -translate-y-1/2 -right-4 z-50
-                   w-6 h-6 rounded-full
-                   flex items-center justify-center
-                   shadow-md hover:shadow-lg hover:scale-110
-                   transition-all duration-200 cursor-pointer
-                   border-2 border-background bg-primary text-primary-foreground"
-            title="Expand Sidebar"
-          >
-            <lucide-icon [img]="ChevronRightIcon"  class="w-3.5 h-3.5" [strokeWidth]="2.5"></lucide-icon>
-          </button>
-        }
+          (onClose)="closeSidebar()"
+        />
       </div>
 
-      <!-- Main Content Wrapper -->
       <div class="flex-1 flex flex-col min-w-0">
-        <!-- Header -->
         <app-header
           [sidebarCollapsed]="sidebarCollapsed()"
           [sidebarPinned]="sidebarPinned()"
@@ -91,76 +60,72 @@ import { LucideAngularModule, ChevronLeft, ChevronRight, BetweenHorizontalEnd, B
           (addTab)="handleAddTab($event)"
           (logout)="handleLogout()"
           (themeChange)="themeService.setMode($event)"
-          class=" shrink-0"
-        ></app-header>
+          (onPinChange)="handlePinChange($event)"
+          class="shrink-0"
+        />
 
-        <!-- Tab Bar (desktop only) -->
-        <app-tab-bar
-          [tabs]="tabService.tabs()"
-          [activeTabId]="tabService.activeTabId()"
-          [effectiveTheme]="effectiveTheme()"
-          [isFooter]="false"
-          [transparent]="false"
-          [showHomeFixed]="true"
-          (tabChange)="tabService.setActiveTab($event)"
-          (tabClose)="tabService.closeTab($event)"
-          (closeAllTabs)="tabService.closeAllTabs()"
-          class="z-20 shrink-0"
-          [class.hidden]="isMobile()"
-        ></app-tab-bar>
+        @if (!isPhone()) {
+          <ng-container [ngTemplateOutlet]="tabBar" [ngTemplateOutletContext]="{ footer: false }" />
+        }
 
-        <!-- Tab Content (This handles routing and display) -->
-        <app-tab-content></app-tab-content>
+        <app-tab-content />
 
-        <!-- Main Content Area (Grows to fill remaining space) -->
-        <!-- <main class="flex-1 min-h-0 overflow-y-auto bg-background">
-          <router-outlet></router-outlet>
-        </main> -->
+        @if (isPhone()) {
+          <ng-container [ngTemplateOutlet]="tabBar" [ngTemplateOutletContext]="{ footer: true }" />
+        }
       </div>
     </div>
 
-    <!-- Footer (positioned fixed, not in flex layout) -->
-    <app-footer
-      [isMobile]="isMobile()"
-      [sidebarCollapsed]="sidebarCollapsed()"
-    ></app-footer>
-
-    <!-- Mobile Bottom Tab Bar -->
-    @if (isMobile()) {
-      <div class="fixed bottom-0 left-0 right-0 z-60 bg-background border-t border-border shadow-lg">
-        <app-tab-bar
-          [tabs]="tabService.tabs()"
-          [activeTabId]="tabService.activeTabId()"
-          [effectiveTheme]="effectiveTheme()"
-          [isFooter]="true"
-          [transparent]="false"
-          [showHomeFixed]="true"
-          (tabChange)="tabService.setActiveTab($event)"
-          (tabClose)="tabService.closeTab($event)"
-          (closeAllTabs)="tabService.closeAllTabs()"
-        ></app-tab-bar>
-      </div>
-    }
+    <ng-template #tabBar let-footer="footer">
+      <app-tab-bar
+        class="shrink-0 relative z-20"
+        [tabs]="tabService.tabs()"
+        [activeTabId]="tabService.activeTabId()"
+        [effectiveTheme]="effectiveTheme()"
+        [isFooter]="footer"
+        [transparent]="false"
+        [showHomeFixed]="true"
+        (tabChange)="tabService.setActiveTab($event)"
+        (tabClose)="tabService.closeTab($event)"
+        (closeAllTabs)="tabService.closeAllTabs()"
+        (newTab)="header()?.openSearch()"
+      />
+    </ng-template>
   `,
   styles: [`
-    :host {
-      display: block;
-      height: 100vh;
-      overflow: hidden;
+    :host { display: block; height: 100dvh; overflow: hidden; }
+
+    .ml-scrim {
+      position: fixed; inset: 0; z-index: 65;
+      background: hsl(240 5% 4% / .5);
+      animation: ml-fade 260ms ease-out;
     }
-  `]
+    .ml-drawer {
+      position: fixed; inset: 0 auto 0 0; z-index: 70;
+      width: min(304px, 86vw);
+      transform: translateX(-100%);
+      visibility: hidden;
+      transition: transform 260ms cubic-bezier(.2, .8, .2, 1), visibility 260ms;
+    }
+    .ml-drawer.ml-drawer-open { transform: none; visibility: visible; }
+
+    @keyframes ml-fade { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ml-scrim { animation: none; }
+      .ml-drawer { transition: none; }
+    }
+  `],
 })
 export class MainLayoutComponent {
-  // Services
   readonly tabService = inject(TabService);
   readonly themeService = inject(ThemeService);
   readonly registry = inject(ModuleRegistryService);
   private readonly authService = inject(AuthService);
   private readonly responsiveService = inject(ResponsiveService);
+  private readonly injector = inject(Injector);
 
-  // Icons
-  readonly BetweenHorizontalStart = ArrowLeftToLine;
-  readonly ChevronRightIcon = ArrowRightToLine;
+  readonly header = viewChild(HeaderComponent);
+  private readonly sidebar = viewChild(SidebarComponent);
 
   // State
   readonly sidebarCollapsed = signal(false);
@@ -171,8 +136,10 @@ export class MainLayoutComponent {
 
   private prevMobile = false;
 
-  // Computed — treat both mobile & tablet as "small screen" for overlay sidebar
+  /** Below 1024px: the sidebar is a drawer. */
   readonly isMobile = computed(() => this.responsiveService.isMobile() || this.responsiveService.isTablet());
+  /** Below 768px: the tab strip sits at the bottom. */
+  readonly isPhone = this.responsiveService.isMobile;
   readonly effectiveTheme = computed(() => this.themeService.effectiveMode());
 
   // Constants
@@ -275,7 +242,7 @@ export class MainLayoutComponent {
   ];
 
   constructor() {
-    // Handle responsive sidebar behavior
+    // Entering the drawer layout closes the sidebar; leaving it reopens a pinned one.
     effect(() => {
       const mobile = this.isMobile();
       const prevMobile = this.prevMobile;
@@ -283,39 +250,27 @@ export class MainLayoutComponent {
 
       if (mobile && !prevMobile) {
         this.sidebarCollapsed.set(true);
-      } else if (!mobile && prevMobile) {
-        if (this.sidebarPinned()) {
-          this.sidebarCollapsed.set(false);
-        }
+      } else if (!mobile && prevMobile && this.sidebarPinned()) {
+        this.sidebarCollapsed.set(false);
       }
     });
   }
 
-  // getSidebarClass(): string {
-  //   if (this.isMobile()) {
-  //     // Mobile: fixed full-screen overlay, hidden when collapsed
-  //     return this.sidebarCollapsed()
-  //       ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full pointer-events-none'
-  //       : 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out translate-x-0';
-  //   }
-  //   // Desktop: static in flex flow, relative for toggle button positioning
-  //   return 'relative';
-  // }
-
-  getSidebarClass(): string {
-    if (this.isMobile()) {
-      // Mobile: fixed full-screen overlay, hidden when collapsed
-      return this.sidebarCollapsed()
-        ? 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out -translate-x-full pointer-events-none'
-        : 'fixed inset-0 z-[70] bg-background shadow-2xl transition-transform duration-300 ease-in-out translate-x-0';
-    }
-
-    // Desktop: Elevate the z-index to [60] so the toggle button sits ABOVE the header (z-50)
-    return 'relative z-[60] shrink-0';
+  /** Works whether the sidebar is pinned or not. */
+  toggleSidebar(): void {
+    this.setSidebarOpen(this.sidebarCollapsed());
   }
 
-  toggleSidebar(): void {
-    this.sidebarCollapsed.update(v => !v);
+  closeSidebar(): void {
+    if (!this.sidebarCollapsed()) this.setSidebarOpen(false);
+  }
+
+  /** Esc closes the drawer, unless something inside already handled the key. */
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event: Event): void {
+    if (this.isMobile() && !this.sidebarCollapsed() && !event.defaultPrevented) {
+      this.closeSidebar();
+    }
   }
 
   handlePinChange(pinned: boolean): void {
@@ -329,7 +284,7 @@ export class MainLayoutComponent {
     this.registry.setActiveModule(moduleId);
   }
 
-  handleAddTab(tab: any): void {
+  handleAddTab(tab: Tab): void {
     this.tabService.openTab(tab);
     if (this.isMobile()) {
       this.sidebarCollapsed.set(true);
@@ -337,9 +292,17 @@ export class MainLayoutComponent {
   }
 
   handleLogout(): void {
-    // Clear all local storage as requested
+    // Clear all local storage, then let logout handle state and navigation
     localStorage.clear();
-    // Then call logout which handles state and navigation
     this.authService.logout();
+  }
+
+  /** Open or close, then move focus to the button that reverses it. */
+  private setSidebarOpen(open: boolean): void {
+    this.sidebarCollapsed.set(!open);
+    afterNextRender(
+      () => (open ? this.sidebar()?.focusCollapseButton() : this.header()?.focusMenuButton()),
+      { injector: this.injector },
+    );
   }
 }

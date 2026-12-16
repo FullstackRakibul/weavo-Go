@@ -24,11 +24,13 @@ class BearerHandler extends HttpHandler {
  * The two HttpClients Mail Console uses. Both are built on `HttpBackend`,
  * so the app's `authInterceptor` never sees these calls:
  *
- * - `client` calls mail-api exactly as a client app does: no Authorization
- *   header, and a `401 token_invalid` must not sign the user out.
- * - `admin` calls the admin proxy with the user's login token, added here.
- *   A 401 from the proxy then shows the screen's load error instead of
- *   logging the user out (the interceptor would).
+ * - `client` calls the mail API exactly as a client app does. Its
+ *   `Authorization` header carries the **mail** JWT from a session, set per
+ *   call by MailClientService, never the WeavoGo login token. A 401 such as
+ *   `jwt_expired` must not sign the user out of WeavoGo.
+ * - `admin` calls `/mail/admin/...` with the user's WeavoGo login token,
+ *   added here. A 401 then shows the screen's load error instead of logging
+ *   the user out (the interceptor would).
  *
  * With `environment.mailConsole.mockApi` both go to an in-memory stand-in.
  */

@@ -1,10 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { JsonPipe } from '@angular/common';
-import { AlertCircle, CheckCircle2, Circle, Clock, Loader2, LucideAngularModule, RefreshCw, XCircle } from 'lucide-angular';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Loader2,
+  LucideAngularModule,
+  Paperclip,
+  Play,
+  RefreshCw,
+  XCircle,
+} from 'lucide-angular';
+import { MailWarning } from '../data/mail-console.models';
 import { LastCall, Tracking } from '../data/mail-console.store';
-import { CheckState, MAIL_CHECKS, MailCheck, checkStates } from '../data/mail-problems';
+import { CALL_LABELS, CheckState, checkStates, checksFor } from '../data/mail-problems';
+import { formatBytes } from '../lib/mail-attachments';
 import { UI } from './mc-ui';
-import { EXPECTED_202 } from './samples';
+import { EXPECTED, EXPECTED_ERROR } from './samples';
 
 type StepState = 'done' | 'current' | 'pending' | 'failed' | 'waiting';
 interface Step {
@@ -13,7 +27,7 @@ interface Step {
   detail: string | null;
 }
 
-/** Response tab: status line, the five checks, delivery progress, raw body. */
+/** Response tab: status line, the checks of the last call, warnings, delivery progress, raw body. */
 @Component({
   selector: 'mc-response-panel',
   standalone: true,
@@ -24,8 +38,9 @@ interface Step {
       <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3 text-xs">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <lucide-icon [img]="c.status === 202 ? Icons.ok : Icons.err" [class]="'h-4 w-4 ' + (c.status === 202 ? ui.ok : ui.err)" aria-hidden="true" />
-            <span [class]="'font-mono font-semibold ' + (c.status === 202 ? ui.ok : ui.err)">
+            <span class="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">{{ callLabel() }}</span>
+            <lucide-icon [img]="good() ? Icons.ok : Icons.err" [class]="'h-4 w-4 ' + (good() ? ui.ok : ui.err)" aria-hidden="true" />
+            <span [class]="'font-mono font-semibold ' + (good() ? ui.ok : ui.err)">
               {{ c.status === 0 ? 'No response' : 'HTTP ' + c.status }}
             </span>
             @if (c.contentType) {
@@ -41,9 +56,16 @@ interface Step {
           <p class="text-muted-foreground">{{ c.outcome.hint }}</p>
         </div>
 
-        <!-- The five checks, in mail-api's order -->
+        @if (warning(); as w) {
+          <p [class]="ui.noteWarn" role="status">
+            <lucide-icon [img]="Icons.warn" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Possible mail bombing: {{ w.message }}</span>
+          </p>
+        }
+
+        <!-- The checks of this call, in the API's order -->
         <ol class="space-y-1.5" aria-label="Checks">
-          @for (check of checks; track check.id) {
+          @for (check of checks(); track check.id) {
             @let s = states()[check.id];
             <li class="flex items-start gap-2 text-xs">
               <lucide-icon
@@ -64,8 +86,22 @@ interface Step {
           }
         </ol>
 
-        @if (c.outcome.retryAfterSeconds) {
-          <p [class]="ui.noteWarn">Retry-After: {{ c.outcome.retryAfterSeconds }} s</p>
+        @if (c.outcome.kind === 'rate_limited') {
+          <div [class]="ui.noteWarn" role="status">
+            <lucide-icon [img]="Icons.wait" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            @if (retryAfterRemaining(); as left) {
+              <span>Refused for possible mail bombing. Try again in <span class="font-mono tabular-nums">{{ left }} s</span>.</span>
+            } @else {
+              <span>Refused for possible mail bombing. You can try again now.</span>
+            }
+          </div>
+        }
+
+        @if (c.files.length) {
+          <p class="text-xs text-muted-foreground">
+            Sent as multipart with {{ c.files.length }} file{{ c.files.length === 1 ? '' : 's' }}:
+            <span class="font-mono text-foreground">{{ fileList(c.files) }}</span>
+          </p>
         }
 
         <!-- Delivery progress after a 202 -->
@@ -91,7 +127,28 @@ interface Step {
                 </li>
               }
             </ol>
-            @if (t.phase === 'stale' || t.phase === 'error') {
+            @if (t.status?.attachments?.length) {
+              <ul class="space-y-0.5 text-xs text-muted-foreground">
+                @for (a of t.status!.attachments; track $index) {
+                  <li class="flex items-center gap-1.5">
+                    <lucide-icon [img]="Icons.clip" class="h-3 w-3" aria-hidden="true" />
+                    <span class="font-mono text-foreground">{{ a.fileName }}</span> · {{ size(a.sizeBytes) }}
+                  </li>
+                }
+              </ul>
+            }
+            @if (t.phase === 'expired') {
+              <div [class]="ui.noteWarn">
+                <lucide-icon [img]="Icons.wait" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <div class="space-y-2">
+                  <p>The JWT expired while checking, so polling stopped. The mail itself is not affected.</p>
+                  <button type="button" [class]="ui.btnSoft + ' ' + ui.btnSmall" (click)="resumeSession.emit()">
+                    <lucide-icon [img]="Icons.play" class="h-3.5 w-3.5" aria-hidden="true" />
+                    Start a new session to continue
+                  </button>
+                </div>
+              </div>
+            } @else if (t.phase === 'stale' || t.phase === 'error') {
               <div [class]="ui.noteWarn">
                 <lucide-icon [img]="Icons.wait" class="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <div class="space-y-2">
@@ -121,11 +178,15 @@ interface Step {
     } @else {
       <div class="space-y-3 text-xs">
         <p class="text-muted-foreground">
-          Send the request to see mail-api's answer, which of its five checks passed, and the mail's
-          progress to the mailing API.
+          Start a session, then send. This shows the API's answer, which of its checks passed, and the mail's progress
+          into Database Mail. Every response has the same shape.
         </p>
-        <div class="font-medium text-foreground/80">A successful send returns 202</div>
-        <pre [class]="ui.code">{{ expected }}</pre>
+        <div class="font-medium text-foreground/80">{{ expected.session.title }}</div>
+        <pre [class]="ui.code">{{ expected.session.body }}</pre>
+        <div class="font-medium text-foreground/80">{{ expected.send.title }}</div>
+        <pre [class]="ui.code">{{ expected.send.body }}</pre>
+        <div class="font-medium text-foreground/80">An error</div>
+        <pre [class]="ui.code">{{ expectedError }}</pre>
       </div>
     }
   `,
@@ -133,47 +194,59 @@ interface Step {
 export class ResponsePanelComponent {
   readonly call = input<LastCall | null>(null);
   readonly tracking = input<Tracking | null>(null);
+  readonly warning = input<MailWarning | null>(null);
+  readonly retryAfterRemaining = input<number | null>(null);
   readonly checkAgain = output<void>();
+  readonly resumeSession = output<void>();
 
   protected readonly ui = UI;
-  protected readonly checks = MAIL_CHECKS;
-  protected readonly expected = EXPECTED_202;
+  protected readonly expected = EXPECTED;
+  protected readonly expectedError = EXPECTED_ERROR;
   protected readonly Icons = {
     ok: CheckCircle2,
     err: AlertCircle,
+    warn: AlertTriangle,
     fail: XCircle,
     idle: Circle,
     wait: Clock,
     spin: Loader2,
     again: RefreshCw,
+    play: Play,
+    clip: Paperclip,
   };
 
-  protected readonly states = computed<Record<MailCheck, CheckState>>(() => {
+  protected readonly good = computed(() => this.call()?.outcome.kind === 'ok');
+  protected readonly callLabel = computed(() => {
     const c = this.call();
-    return c ? checkStates(c.outcome) : ({} as Record<MailCheck, CheckState>);
+    return c ? CALL_LABELS[c.kind] : '';
+  });
+  protected readonly checks = computed(() => {
+    const c = this.call();
+    return c ? checksFor(c.kind) : [];
+  });
+  protected readonly states = computed<Record<string, CheckState>>(() => {
+    const c = this.call();
+    return c ? checkStates(c.kind, c.outcome) : {};
   });
 
   protected readonly steps = computed<Step[]>(() => {
     const t = this.tracking();
-    const s = t?.status?.status ?? 'Queued';
+    const st = t?.status;
+    const s = st?.status ?? 'Queued';
     const after = (list: string[]) => list.includes(s);
     const final: Step =
       s === 'Accepted'
-        ? { label: 'Accepted by mailing API', state: 'done', detail: `mailitem_id ${t?.status?.mailitemId ?? '—'}` }
+        ? { label: 'Accepted by Database Mail', state: 'done', detail: `mailitem_id ${st?.mailitemId ?? '—'}` }
         : s === 'Retrying'
-          ? {
-              label: `Retrying · attempt ${t?.status?.attempts ?? 1}`,
-              state: 'waiting',
-              detail: t?.status?.lastError ?? null,
-            }
+          ? { label: `Retrying · attempt ${st?.attempts ?? 1}`, state: 'waiting', detail: st?.lastError ?? null }
           : s === 'Failed'
-            ? { label: 'Failed', state: 'failed', detail: t?.status?.lastError ?? null }
-            : { label: 'Accepted by mailing API', state: 'pending', detail: null };
+            ? { label: 'Failed', state: 'failed', detail: st?.lastError ?? null }
+            : { label: 'Accepted by Database Mail', state: 'pending', detail: null };
     const polling = t?.phase === 'polling';
     return [
       { label: 'Queued', state: s === 'Queued' ? (polling ? 'current' : 'waiting') : 'done', detail: null },
       {
-        label: 'Signing JWT · forwarding',
+        label: 'Calling msdb.dbo.sp_send_dbmail',
         state: s === 'Queued' ? 'pending' : s === 'Forwarding' ? (polling ? 'current' : 'waiting') : 'done',
         detail: null,
       },
@@ -191,5 +264,13 @@ export class ResponsePanelComponent {
 
   protected stepClass(s: StepState): string {
     return s === 'done' ? UI.ok : s === 'failed' ? UI.err : s === 'waiting' || s === 'current' ? UI.warn : 'text-muted-foreground/50';
+  }
+
+  protected fileList(files: readonly { fileName: string }[]): string {
+    return files.map((f) => f.fileName).join(', ');
+  }
+
+  protected size(bytes: number): string {
+    return formatBytes(bytes);
   }
 }

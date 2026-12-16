@@ -2,10 +2,13 @@ import { DestroyRef, Injectable, WritableSignal, computed, inject, signal } from
 import { Observable, firstValueFrom } from 'rxjs';
 import { sampleData } from '../lib/mail-template-render';
 import { compactRequest } from '../lib/mail-snippets';
+import { jwtExpiry } from '../lib/mail-jwt';
+import { cleanFileName } from '../lib/mail-attachments';
 import { MailAdminService } from './mail-admin.service';
 import { MailClientService, RawResponse } from './mail-client.service';
 import { MailHttp } from './mail-http';
 import {
+  AttachmentInfo,
   ClientCredentials,
   CredentialReveal,
   DbMailProfile,
@@ -13,16 +16,20 @@ import {
   FINAL_STATES,
   JsonObject,
   MailClient,
+  MailSession,
   MailTemplate,
   MailTemplateSummary,
+  MailWarning,
   MessageState,
   MessageStatus,
   SendAccepted,
   SendRequest,
+  SessionRequest,
+  envelopeData,
   isJsonObject,
   isStringArray,
 } from './mail-console.models';
-import { CallOutcome, describeAdminError, describeOutcome } from './mail-problems';
+import { CallKind, CallOutcome, describeAdminError, describeOutcome } from './mail-problems';
 
 export type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 export interface Loadable<T> {
@@ -32,20 +39,37 @@ export interface Loadable<T> {
 }
 
 export type InputMode = 'form' | 'json';
-export type InspectorTab = 'response' | 'preview' | 'forwarded' | 'code';
+export type InspectorTab = 'response' | 'preview' | 'dbmail' | 'code';
 
 export interface LastCall {
+  kind: CallKind;
   at: Date;
   status: number;
   contentType: string | null;
   ms: number;
+  /** Raw body for display. A session's secret and JWT are masked out of it. */
   body: unknown;
   outcome: CallOutcome;
-  request: SendRequest;
   clientId: string;
+  /** Send only: the request and the files sent with it. */
+  request: SendRequest | null;
+  files: AttachmentInfo[];
 }
 
-export type TrackPhase = 'polling' | 'final' | 'stale' | 'error';
+/** The session the console started last. Its secret and JWT are in their own, editable signals. */
+export interface ActiveSession {
+  profile: string;
+  lifetimeSeconds: number;
+  /** What was asked for; null when nothing was. */
+  requestedSeconds: number | null;
+  /** Epoch ms. */
+  expiresAt: number;
+  /** As issued, so an edited secret or JWT can be put back. Memory only. */
+  issuedSecret: string;
+  issuedJwt: string;
+}
+
+export type TrackPhase = 'polling' | 'final' | 'stale' | 'error' | 'expired';
 export interface Tracking {
   messageId: string;
   status: MessageStatus | null;
@@ -54,7 +78,7 @@ export interface Tracking {
   error: string | null;
 }
 
-/** One row of "Calls this session". Never holds the token or secret. */
+/** One row of "Calls this session". Never holds the token, secret or JWT. */
 export interface CallRecord {
   seq: number;
   at: Date;
@@ -65,12 +89,13 @@ export interface CallRecord {
   to: string[];
   messageId: string | null;
   mailitemId: number | null;
+  attachments: number;
 }
 
-const POLL_EVERY_MS = 1500;
+const POLL_EVERY_MS = 3000;
 const POLL_FOR_MS = 120_000;
 
-const EMPTY_CREDENTIALS: ClientCredentials = { clientId: '', token: '', secret: '' };
+const EMPTY_CREDENTIALS: ClientCredentials = { clientId: '', token: '' };
 
 export const DEFAULT_REQUEST: SendRequest = {
   to: ['it-ops@hameemgroup.com'],
@@ -85,7 +110,8 @@ export const DEFAULT_REQUEST: SendRequest = {
 /**
  * Mail Console state. Provided by the shell component (not root, not the
  * route), so it is destroyed when the user leaves Mail Console, and the
- * credentials held here go with it. Nothing here is persisted.
+ * token, session secret, JWT and files held here go with it. Nothing here is
+ * persisted, logged or put in a URL.
  */
 @Injectable()
 export class MailConsoleStore {
@@ -104,7 +130,7 @@ export class MailConsoleStore {
   /** Credentials just issued or rotated; cleared when leaving Clients or on Done. */
   readonly pendingReveal = signal<CredentialReveal | null>(null);
 
-  /** Clients per profile: from the API when given, else counted (gap 9). */
+  /** Clients per profile, for "in use by" messages. */
   readonly profileUsers = computed(() => {
     const map = new Map<string, MailClient[]>();
     for (const c of this.clients().data) {
@@ -113,36 +139,83 @@ export class MailConsoleStore {
     return map;
   });
 
-  // ── API console ────────────────────────────────────────────────
+  /** Ticks every second while Mail Console is open; drives the countdowns. */
+  readonly now = signal(Date.now());
+
+  // ── API console: 1 · client ────────────────────────────────────
   readonly credentials = signal<ClientCredentials>(EMPTY_CREDENTIALS);
+
+  // ── API console: 2 · session ───────────────────────────────────
+  /** Step 2 inputs. Lifetime is text so an empty field means "not asked". */
+  readonly sessionRequest = signal<{ profile: string; lifetimeSeconds: string }>({ profile: '', lifetimeSeconds: '300' });
+  readonly session = signal<ActiveSession | null>(null);
+  /** Editable on purpose: testing a wrong secret or JWT is what the console is for. */
+  readonly sessionSecret = signal('');
+  readonly sessionJwt = signal('');
+  readonly startingSession = signal(false);
+
+  readonly sessionRemaining = computed(() => {
+    const s = this.session();
+    return s ? Math.max(0, Math.ceil((s.expiresAt - this.now()) / 1000)) : null;
+  });
+  readonly sessionExpired = computed(() => this.sessionRemaining() === 0);
+
+  // ── API console: 3 · mail ──────────────────────────────────────
   /** Single source of truth for the request. Form and JSON both edit it. */
   readonly request = signal<SendRequest>(DEFAULT_REQUEST);
   /** JSON text being edited; null shows the formatted request. */
   readonly jsonDraft = signal<string | null>(null);
   readonly jsonError = signal<string | null>(null);
+  readonly attachments = signal<File[]>([]);
   readonly inputMode = signal<InputMode>('form');
   readonly inspectorTab = signal<InspectorTab>('response');
   readonly sending = signal(false);
   readonly lastCall = signal<LastCall | null>(null);
   readonly tracking = signal<Tracking | null>(null);
   readonly calls = signal<CallRecord[]>([]);
+  /** The latest mail-bombing warning from a send or status call. */
+  readonly warning = signal<MailWarning | null>(null);
 
   readonly jsonText = computed(() => this.jsonDraft() ?? formatRequest(this.request()));
-  readonly canSend = computed(() => !this.sending() && this.jsonError() === null);
+  /** A session must have been started; an expired or edited one may still be sent, to test the error. */
+  readonly canSend = computed(() => !this.sending() && this.jsonError() === null && this.session() !== null);
+
+  /** Seconds left of the last 429's Retry-After, or null. */
+  readonly retryAfterRemaining = computed(() => {
+    const c = this.lastCall();
+    const after = c?.outcome.retryAfterSeconds;
+    if (!c || !after) return null;
+    const left = Math.ceil((c.at.getTime() + after * 1000 - this.now()) / 1000);
+    return left > 0 ? left : 0;
+  });
 
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private pollSeq = 0;
-  /** Snapshot of the credentials used for the send being tracked. Memory only. */
-  private pollCredentials: ClientCredentials | null = null;
+  /** Snapshot of what the tracked send used. Memory only. */
+  private pollAuth: { clientId: string; accessToken: string } | null = null;
   private callSeq = 0;
 
   constructor() {
+    const tick = setInterval(() => this.now.set(Date.now()), 1000);
     inject(DestroyRef).onDestroy(() => {
+      clearInterval(tick);
       this.stopPolling();
-      this.pollCredentials = null;
-      this.credentials.set(EMPTY_CREDENTIALS);
-      this.pendingReveal.set(null);
+      this.clearSecrets();
     });
+  }
+
+  /** Drops every credential, session value and file this store holds. */
+  private clearSecrets(): void {
+    this.pollAuth = null;
+    this.credentials.set(EMPTY_CREDENTIALS);
+    this.session.set(null);
+    this.sessionSecret.set('');
+    this.sessionJwt.set('');
+    this.attachments.set([]);
+    this.warning.set(null);
+    this.lastCall.set(null);
+    this.tracking.set(null);
+    this.pendingReveal.set(null);
   }
 
   // ── Loading ────────────────────────────────────────────────────
@@ -248,75 +321,161 @@ export class MailConsoleStore {
     });
   }
 
-  /** "Use in API console": copy credentials before the reveal is cleared. */
+  /** "Use in API console": copy the ID and token before the reveal is cleared. */
   useCredentials(c: ClientCredentials): void {
     this.credentials.set({ ...c });
+    this.session.set(null);
+    this.sessionSecret.set('');
+    this.sessionJwt.set('');
   }
 
-  /** "Send test to me" fallback (gap 4): template + my address. */
+  /** "Send test to me" from Templates: template + my address. */
   prepareTemplateTest(t: MailTemplate, email: string): void {
     this.useTemplate(t, t.key);
     this.patchRequest((r) => ({ ...r, to: email ? [email] : r.to }));
     this.inspectorTab.set('preview');
   }
 
+  // ── Console: attachments ───────────────────────────────────────
+
+  addFiles(files: readonly File[]): void {
+    this.attachments.update((list) => [...list, ...files]);
+  }
+
+  removeFile(index: number): void {
+    this.attachments.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  // ── Console: session ───────────────────────────────────────────
+
+  /** Starts a session with the client ID and token. Returns true when one was granted. */
+  async startSession(): Promise<boolean> {
+    if (this.startingSession()) return false;
+    const credentials = { ...this.credentials() };
+    const form = this.sessionRequest();
+    const body: SessionRequest = {};
+    if (form.profile) body.profile = form.profile;
+    const asked = form.lifetimeSeconds.trim() === '' ? null : Number(form.lifetimeSeconds);
+    if (asked !== null) body.lifetimeSeconds = asked;
+
+    this.startingSession.set(true);
+    this.inspectorTab.set('response');
+    const started = performance.now();
+    let raw: RawResponse;
+    try {
+      raw = await firstValueFrom(this.api.startSession(credentials, body));
+    } finally {
+      this.startingSession.set(false);
+    }
+    const outcome = describeOutcome('session', raw.status, raw.body, raw.headers);
+    this.lastCall.set({
+      kind: 'session',
+      at: new Date(),
+      status: raw.status,
+      contentType: raw.contentType,
+      ms: Math.round(performance.now() - started),
+      body: redactSession(raw.body),
+      outcome,
+      clientId: credentials.clientId,
+      request: null,
+      files: [],
+    });
+
+    const granted = raw.status === 200 ? sessionOf(raw.body) : null;
+    if (!granted) return false;
+    const expiresAt = Date.parse(granted.expiresAt);
+    this.session.set({
+      profile: granted.profile,
+      lifetimeSeconds: granted.lifetimeSeconds,
+      requestedSeconds: asked !== null && Number.isFinite(asked) ? asked : null,
+      expiresAt: Number.isNaN(expiresAt) ? Date.now() + granted.lifetimeSeconds * 1000 : expiresAt,
+      issuedSecret: granted.secret,
+      issuedJwt: granted.accessToken,
+    });
+    this.sessionSecret.set(granted.secret);
+    this.sessionJwt.set(granted.accessToken);
+    this.now.set(Date.now());
+    return true;
+  }
+
+  /** After the JWT expired while polling: new session, then keep checking the same message. */
+  async startSessionAndResume(): Promise<void> {
+    const t = this.tracking();
+    const ok = await this.startSession();
+    if (ok && t) {
+      this.startTracking(t.messageId, { clientId: this.credentials().clientId, accessToken: this.sessionJwt() }, t.status);
+    }
+  }
+
+  /** Puts back the secret and JWT as the session issued them. */
+  resetSessionValues(): void {
+    const s = this.session();
+    if (!s) return;
+    this.sessionSecret.set(s.issuedSecret);
+    this.sessionJwt.set(s.issuedJwt);
+  }
+
   // ── Console: send and track ────────────────────────────────────
 
   async send(): Promise<void> {
     if (!this.canSend()) return;
-    const credentials = { ...this.credentials() };
+    const auth = { clientId: this.credentials().clientId, secret: this.sessionSecret(), accessToken: this.sessionJwt() };
     const request = this.request();
+    const files = [...this.attachments()];
     this.sending.set(true);
     this.inspectorTab.set('response');
     const started = performance.now();
     let raw: RawResponse;
     try {
-      raw = await firstValueFrom(this.api.send(credentials, compactRequest(request)));
+      raw = await firstValueFrom(this.api.send(auth, compactRequest(request), files));
     } finally {
       this.sending.set(false);
     }
-    const ms = Math.round(performance.now() - started);
-    const outcome = describeOutcome(raw.status, raw.body, raw.headers);
+    const outcome = describeOutcome('send', raw.status, raw.body, raw.headers);
     this.lastCall.set({
+      kind: 'send',
       at: new Date(),
       status: raw.status,
       contentType: raw.contentType,
-      ms,
+      ms: Math.round(performance.now() - started),
       body: raw.body,
       outcome,
+      clientId: auth.clientId,
       request,
-      clientId: credentials.clientId,
+      files: files.map((f) => ({ fileName: cleanFileName(f.name), sizeBytes: f.size })),
     });
+    if (outcome.kind === 'ok') this.warning.set(outcome.warning);
 
-    const accepted = raw.status === 202 && isAccepted(raw.body) ? raw.body : null;
+    const accepted = raw.status === 202 ? acceptedOf(raw.body) : null;
     const record: CallRecord = {
       seq: ++this.callSeq,
       at: new Date(),
-      clientId: credentials.clientId,
+      clientId: auth.clientId,
       httpStatus: raw.status,
       state: accepted ? 'Queued' : null,
       label: request.template ?? request.subject ?? '(no subject)',
       to: request.to,
       messageId: accepted?.id ?? null,
       mailitemId: null,
+      attachments: files.length,
     };
     this.calls.update((list) => [record, ...list].slice(0, 50));
 
     this.stopPolling();
-    if (accepted) this.startTracking(accepted.id, credentials);
+    if (accepted) this.startTracking(accepted.id, { clientId: auth.clientId, accessToken: auth.accessToken });
     else this.tracking.set(null);
   }
 
   /** After the 2-minute window: poll for another 2 minutes. */
   checkAgain(): void {
     const t = this.tracking();
-    if (!t || !this.pollCredentials) return;
-    this.startTracking(t.messageId, this.pollCredentials, t.status);
+    if (!t || !this.pollAuth) return;
+    this.startTracking(t.messageId, this.pollAuth, t.status);
   }
 
-  private startTracking(messageId: string, credentials: ClientCredentials, last: MessageStatus | null = null): void {
+  private startTracking(messageId: string, auth: { clientId: string; accessToken: string }, last: MessageStatus | null = null): void {
     this.stopPolling();
-    this.pollCredentials = credentials;
+    this.pollAuth = auth;
     this.tracking.set({ messageId, status: last, phase: 'polling', startedAt: Date.now(), error: null });
     this.schedulePoll(last ? 0 : POLL_EVERY_MS);
   }
@@ -329,30 +488,44 @@ export class MailConsoleStore {
   /** One status call at a time: the next is scheduled only after this one ends. */
   private async pollOnce(seq: number): Promise<void> {
     const t = this.tracking();
-    const credentials = this.pollCredentials;
-    if (!t || !credentials || seq !== this.pollSeq) return;
-    const raw = await firstValueFrom(this.api.status(credentials, t.messageId));
+    const auth = this.pollAuth;
+    if (!t || !auth || seq !== this.pollSeq) return;
+
+    // A JWT past its exp cannot read the status; stop instead of collecting 401s.
+    const exp = jwtExpiry(auth.accessToken);
+    if (exp !== null && Date.now() >= exp) {
+      this.tracking.set({ ...t, phase: 'expired', error: null });
+      return;
+    }
+
+    const raw = await firstValueFrom(this.api.status(auth, t.messageId));
     if (seq !== this.pollSeq) return;
 
+    const outcome = describeOutcome('status', raw.status, raw.body, raw.headers);
     let status = t.status;
     let error: string | null = null;
-    if (raw.status === 200 && isMessageStatus(raw.body)) {
-      status = raw.body;
-      const s = status;
+    const read = raw.status === 200 ? messageStatusOf(raw.body) : null;
+    if (read) {
+      status = read;
+      this.warning.set(read.warning ?? outcome.warning);
       this.calls.update((list) =>
-        list.map((c) => (c.messageId === s.id ? { ...c, state: s.status, mailitemId: s.mailitemId } : c)),
+        list.map((c) => (c.messageId === read.id ? { ...c, state: read.status, mailitemId: read.mailitemId } : c)),
       );
     } else {
-      error = describeOutcome(raw.status, raw.body, raw.headers).message;
+      error = outcome.detail ?? outcome.message;
     }
 
     const final = status !== null && FINAL_STATES.includes(status.status);
     const timedOut = Date.now() - t.startedAt >= POLL_FOR_MS;
-    // A 4xx on the status route will not fix itself; network errors and 5xx might.
-    const hardError = error !== null && raw.status >= 400 && raw.status < 500;
-    const phase: TrackPhase = final ? 'final' : hardError ? 'error' : timedOut ? 'stale' : 'polling';
+    const expired = outcome.code === 'jwt_expired';
+    // A 4xx on the status route will not fix itself; network errors, 429 and 5xx might.
+    const hardError = error !== null && raw.status >= 400 && raw.status < 500 && raw.status !== 429;
+    const phase: TrackPhase = final ? 'final' : expired ? 'expired' : hardError ? 'error' : timedOut ? 'stale' : 'polling';
     this.tracking.set({ ...t, status, phase, error });
-    if (phase === 'polling') this.schedulePoll(POLL_EVERY_MS);
+    if (phase === 'polling') {
+      const wait = raw.status === 429 && outcome.retryAfterSeconds ? outcome.retryAfterSeconds * 1000 : POLL_EVERY_MS;
+      this.schedulePoll(wait);
+    }
   }
 
   private stopPolling(): void {
@@ -419,10 +592,33 @@ export function parseSendRequest(text: string): { ok: true; value: SendRequest }
   return { ok: true, value };
 }
 
-function isAccepted(body: unknown): body is SendAccepted {
-  return isJsonObject(body) && typeof body['id'] === 'string';
+/** `data` of a 202 from send, when it has the expected shape. */
+function acceptedOf(body: unknown): SendAccepted | null {
+  const data = envelopeData(body);
+  return isJsonObject(data) && typeof data['id'] === 'string' ? (data as unknown as SendAccepted) : null;
 }
 
-function isMessageStatus(body: unknown): body is MessageStatus {
-  return isJsonObject(body) && typeof body['id'] === 'string' && typeof body['status'] === 'string';
+/** `data` of a 200 from status, when it has the expected shape. */
+function messageStatusOf(body: unknown): MessageStatus | null {
+  const data = envelopeData(body);
+  if (!isJsonObject(data) || typeof data['id'] !== 'string' || typeof data['status'] !== 'string') return null;
+  const status = data as unknown as MessageStatus;
+  return { ...status, attachments: Array.isArray(status.attachments) ? status.attachments : [] };
+}
+
+/** `data` of a 200 from session, when it has the expected shape. */
+function sessionOf(body: unknown): MailSession | null {
+  const data = envelopeData(body);
+  return isJsonObject(data) && typeof data['secret'] === 'string' && typeof data['accessToken'] === 'string'
+    ? (data as unknown as MailSession)
+    : null;
+}
+
+/** The session body for display: the secret and JWT are shown masked in step 2 only. */
+function redactSession(body: unknown): unknown {
+  if (!isJsonObject(body) || !isJsonObject(body['data'])) return body;
+  const data = { ...body['data'] };
+  if (typeof data['secret'] === 'string') data['secret'] = '(hidden here; see step 2)';
+  if (typeof data['accessToken'] === 'string') data['accessToken'] = '(hidden here; see step 2)';
+  return { ...body, data };
 }

@@ -36,7 +36,7 @@ Become the operational backbone of Ha-Meem Group: a fully integrated system wher
 | **Administration** | `/administration` | Overview stats, System Status, Company Business Unit | Users, Roles & Permissions, Audit Logs, Active Sessions. The backend endpoints and `rbac-api.service.ts` methods for these already exist |
 | **Projects** | `/projects` | None | Task Manager (Board, List, Calendar, Planner) with the Project Co-Worker Agent. See `features/projects/README.md`. Other nav items render the placeholder |
 | **Merchandising** | `/merchandising` | None | Demo shell; pages mirror HCM. Buyer Orders, Costing, T&A and BOM are not built |
-| **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock | Clients, Templates, Mailing API, API Console. Limited to `mailConsole.allowedRoles`. Also in Quick Access |
+| **Mail Console** | `/mail_console` | None yet: `environment.mailConsole.mockApi` routes calls to an in-browser mock. The real API is Calcifer `/api/v1/mail` (`backend/v1/Features/MailConsole`), which sends through `msdb.dbo.sp_send_dbmail` | Clients, Templates, Delivery (Database Mail profiles), API Console (client → session → mail with attachments). Limited to `mailConsole.allowedRoles`. Also in Quick Access |
 
 **Standalone routes** (not sidebar modules): `/todo` opens the Task Manager, and `/ftp-clients` is the file server browser and uploader (images, PDFs, videos), live against `ftpApiBaseUrl`.
 
@@ -145,6 +145,45 @@ features/<module>/
     ├── <page>.component.html
     └── <page>.service.ts       # Optional page-level service
 ```
+
+### Backend Feature Slice: Mail Console
+
+`backend/v1/Features/MailConsole/` extends the `Features/Employees` slice with `Models/`, `Http/` and `Security/` folders. The frontend counterpart is `src/app/features/mail-console/`.
+
+```
+backend/v1/Features/MailConsole/
+├── MailConsoleOptions.cs        # Config: limits, send procedure (allow-listed), attachments
+├── MailConsoleState.cs          # Built at startup: is Mail Console usable? If not, /api/v1/mail → 503 mail_unavailable
+├── Models/                      # EF entities (migration AddMailConsole)
+│   ├── MailClient.cs            #   AuditBase; "mc_" ID, token hash + salt
+│   ├── MailClientProfile.cs     #   client ↔ profile link
+│   ├── MailProfile.cs           #   AuditBase; Database Mail profile + JWT issuer/secret
+│   ├── MailSession.cs           #   one row per session (JWT "sid")
+│   ├── MailTemplate.cs          #   AuditBase; draft content
+│   ├── MailTemplateVersion.cs   #   published versions
+│   ├── MailMessage.cs           #   queued mail, "msg_" ID
+│   ├── MailMessageStatus.cs     #   Queued → Forwarding → Accepted | Retrying | Failed
+│   └── MailAttachment.cs
+├── Dtos/
+│   ├── MailEnvelope.cs          # { statusCode, message, data } and error codes
+│   └── MailAdminDtos.cs         # Admin request/response DTOs
+├── Http/
+│   ├── MailEnvelopeFilter.cs    # Wraps results of endpoints marked MailEndpointMetadata
+│   └── MailEnvelopeMiddleware.cs # Unhandled errors → 500 envelope
+├── Repositories/                # I<Name>Repository + RepositoryBase<T>; Remove() soft-deletes
+│   ├── IMailClientRepository.cs / MailClientRepository.cs
+│   └── IMailProfileRepository.cs / MailProfileRepository.cs
+├── Security/
+│   ├── MailSecretHasher.cs      # Salted SHA-256 for tokens and secrets, constant-time check
+│   └── MailSecretProtector.cs   # Data Protection for the profile JWT secrets
+└── Services/
+    └── MailAddressRules.cs      # Splits, checks and joins addresses for sp_send_dbmail
+```
+
+Rules for this slice:
+- Every mail route answers with `MailEnvelope<T>`, not `ApiResponseDto`. The frontend's `mail-console.models.ts` must match the DTOs field for field.
+- Never log the `Authorization`, `X-Client-Token` or `X-Client-Secret` headers, or session and client-issue response bodies.
+- When new pieces arrive, put them in these folders: endpoints (`Map<Name>Apis`) at the slice root, as in Employees; session, send and queue-worker services in `Services/`.
 
 ### Tailwind v4
 

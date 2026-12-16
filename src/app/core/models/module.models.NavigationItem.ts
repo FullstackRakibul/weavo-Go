@@ -1011,8 +1011,8 @@ const mailConsoleNavigation: NavItem[] = [
   },
   {
     id: 'delivery',
-    label: 'Mailing API',
-    description: 'Where mail-api forwards mail, how it signs, and the Database Mail profiles',
+    label: 'Delivery',
+    description: 'Database Mail profiles, their JWT settings, and the Database Mail check',
     icon: Server,
   },
   {

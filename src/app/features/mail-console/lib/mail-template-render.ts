@@ -5,7 +5,7 @@
  *   {{ var }}  {{ var | default: "x" }}  {{ item.field }}
  *   {% if var %} … {% else %} … {% endif %}   ({% if not var %} also accepted)
  *   {% for x in list %} … {% endfor %}
- * Every output is HTML-escaped. mail-api's engine is the reference: the
+ * Every output is HTML-escaped. The mail API's engine is the reference: the
  * console's "Check on server" button shows its output when the two differ.
  */
 import {

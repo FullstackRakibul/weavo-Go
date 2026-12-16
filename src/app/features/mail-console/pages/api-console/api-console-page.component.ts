@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Database,
   Eye,
   EyeOff,
   FileJson2,
@@ -23,25 +24,29 @@ import {
   Code2,
   Send,
   SlidersHorizontal,
-  Workflow,
 } from 'lucide-angular';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 import { MailClientService } from '../../data/mail-client.service';
 import { CallRecord, InspectorTab, MailConsoleStore } from '../../data/mail-console.store';
 import {
-  ForwardedCall,
+  DatabaseMailCall,
+  FINAL_STATES,
   JsonObject,
   JsonValue,
   MailTemplate,
   SendRequest,
+  SessionRequest,
   TemplateVariable,
   isEmail,
   splitAddresses,
 } from '../../data/mail-console.models';
 import { renderMail } from '../../lib/mail-template-render';
+import { cleanFileName, extensionOf, isAllowedAttachment } from '../../lib/mail-attachments';
+import { AttachmentPickerComponent } from '../../ui/attachment-picker.component';
+import { DbMailCallComponent, DbMailSource } from '../../ui/dbmail-call.component';
+import { SessionStepComponent } from '../../ui/session-step.component';
 import { ClientCodeComponent } from '../../ui/client-code.component';
 import { MailFeedback } from '../../ui/feedback';
-import { ForwardedCallComponent } from '../../ui/forwarded-call.component';
 import { UI, clock } from '../../ui/mc-ui';
 import { ResponsePanelComponent } from '../../ui/response-panel.component';
 import { PLACEHOLDER } from '../../ui/samples';
@@ -68,7 +73,9 @@ interface PreviewMail {
     LucideAngularModule,
     SegmentedComponent,
     ResponsePanelComponent,
-    ForwardedCallComponent,
+    DbMailCallComponent,
+    SessionStepComponent,
+    AttachmentPickerComponent,
     ClientCodeComponent,
     TemplatePreviewComponent,
   ],
@@ -105,7 +112,7 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
   protected readonly inspectorTabs: SegmentOption[] = [
     { id: 'response', label: 'Response', icon: FileJson2 },
     { id: 'preview', label: 'Preview', icon: Eye },
-    { id: 'forwarded', label: 'Forwarded call', icon: Workflow },
+    { id: 'dbmail', label: 'Database Mail call', icon: Database },
     { id: 'code', label: 'Client code', icon: Code2 },
   ];
   protected readonly devices: SegmentOption[] = [
@@ -114,8 +121,13 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
   ];
   protected readonly device = signal<string>('desktop');
 
+  protected readonly routes = [
+    { method: 'POST', path: this.api.sessionUrl, headers: 'X-Client-Id · X-Client-Token' },
+    { method: 'POST', path: this.api.sendUrl, headers: 'X-Client-Id · X-Client-Secret · Authorization: Bearer <JWT>' },
+    { method: 'GET', path: this.api.statusUrl('{id}').replace('%7Bid%7D', '{id}'), headers: 'X-Client-Id · Authorization: Bearer <JWT>' },
+  ] as const;
+
   protected readonly showToken = signal(false);
-  protected readonly showSecret = signal(false);
 
   // ── Derived request state ──────────────────────────────────────
   protected readonly req = this.store.request;
@@ -181,7 +193,17 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     const w: string[] = [];
     const c = this.store.credentials();
     const r = this.req();
-    if (!c.clientId || !c.token || !c.secret) w.push('Client ID, token or secret is empty.');
+    const session = this.store.session();
+    if (!c.clientId) w.push('Client ID is empty.');
+    if (!session) w.push('No session yet. Start one in step 2.');
+    else if (this.store.sessionExpired()) w.push('The session has expired, so the API will answer jwt_expired.');
+    if (r.profile && session && r.profile !== session.profile) {
+      w.push(`Profile ${r.profile} differs from the session's profile ${session.profile}.`);
+    }
+    const files = this.store.attachments();
+    const badFiles = files.filter((f) => !isAllowedAttachment(f.name)).map((f) => cleanFileName(f.name));
+    if (badFiles.length) w.push(`Not an allowed attachment type: ${badFiles.join(', ')}`);
+    if (files.length && this.store.delivery().data?.attachmentsEnabled === false) w.push('Attachments are not enabled on this server.');
     if (!r.to.length) w.push('No recipient in "to".');
     const bad = [...r.to, ...(r.cc ?? []), ...(r.bcc ?? [])].filter((a) => !isEmail(a));
     if (bad.length) w.push(`Not an email address: ${bad.join(', ')}`);
@@ -207,11 +229,11 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
   protected readonly preview = computed<PreviewMail>(() => {
     const r = this.req();
     const client = this.client();
-    const profileName = r.profile || client?.defaultProfile || '';
+    const profileName = r.profile || this.store.session()?.profile || client?.defaultProfile || '';
     const profile = this.store.profiles().data.find((p) => p.profileName === profileName);
     const fixedBcc = profile ? splitAddresses(profile.alwaysBcc) : [];
     const base = {
-      profile: profileName || "(the client's default profile)",
+      profile: profileName || "(the session's profile)",
       to: r.to,
       cc: r.cc ?? [],
       bcc: [...fixedBcc, ...(r.bcc ?? [])],
@@ -223,7 +245,7 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     if (!t) {
       return { ...base, subject: r.subject ?? '', html: '', problem: this.templateLoading() ? 'Loading the template…' : `Unknown template ${r.template ?? ''}.` };
     }
-    if (!t.published) return { ...base, subject: r.subject ?? '', html: '', problem: `${t.key} has never been published, so mail-api will refuse it.` };
+    if (!t.published) return { ...base, subject: r.subject ?? '', html: '', problem: `${t.key} has never been published, so the API will refuse it.` };
     const out = renderMail(t.published, r.data ?? {});
     return {
       ...base,
@@ -233,27 +255,34 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
     };
   });
 
-  /** Forwarded call: from mail-api after a send, else an example built here. */
-  protected readonly forwarded = computed<{ call: ForwardedCall | null; example: boolean }>(() => {
-    const real = this.store.tracking()?.status?.forwarded ?? null;
-    if (real) return { call: real, example: false };
-    const d = this.store.delivery().data;
+  /** Session body for the code samples: what step 2 asks for. */
+  protected readonly snippetSession = computed<SessionRequest>(() => {
+    const r = this.store.sessionRequest();
+    const out: SessionRequest = {};
+    if (r.profile) out.profile = r.profile;
+    const n = Number(r.lifetimeSeconds);
+    if (r.lifetimeSeconds.trim() !== '' && Number.isFinite(n)) out.lifetimeSeconds = n;
+    return out;
+  });
+  protected readonly fileNames = computed(() => this.store.attachments().map((f) => cleanFileName(f.name)));
+
+  /**
+   * Database Mail call. `dispatch` is null until the first send attempt, so
+   * a sent mail shows an example until the worker has called Database Mail,
+   * and nothing when it ended before any attempt.
+   */
+  protected readonly dbmail = computed<{ call: DatabaseMailCall | null; source: DbMailSource; state: string | null }>(() => {
+    const t = this.store.tracking();
+    const st = t?.status ?? null;
+    if (st?.dispatch) return { call: st.dispatch, source: 'api', state: st.status };
+    if (st && FINAL_STATES.includes(st.status)) return { call: null, source: 'none', state: st.status };
     const p = this.preview();
-    if (!d) return { call: null, example: true };
-    const iat = Math.floor(Date.now() / 1000);
     return {
-      example: true,
+      source: t ? 'pending' : 'example',
+      state: st?.status ?? (t ? 'Queued' : null),
       call: {
-        url: d.url,
-        claims: {
-          iss: d.issuer,
-          aud: d.audience,
-          sub: this.store.credentials().clientId || '<client id>',
-          iat,
-          exp: iat + d.tokenLifetimeSeconds,
-          jti: '<unique per call>',
-        },
-        body: {
+        procedure: 'msdb.dbo.sp_send_dbmail',
+        parameters: {
           profile_name: p.profile,
           recipients: p.to.join(';'),
           copy_recipients: p.cc.join(';'),
@@ -261,6 +290,10 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
           subject: p.subject,
           body: p.html,
           body_format: 'HTML',
+          file_attachments: this.store
+            .attachments()
+            .map((f) => `<attachments folder>\\<random name>.${extensionOf(f.name)}`)
+            .join(';'),
         },
       },
     };
@@ -299,7 +332,7 @@ export class ApiConsolePageComponent implements OnInit, OnDestroy {
 
   // ── Credentials ────────────────────────────────────────────────
 
-  protected setCredential(field: 'clientId' | 'token' | 'secret', event: Event): void {
+  protected setCredential(field: 'clientId' | 'token', event: Event): void {
     const value = (event.target as HTMLInputElement).value.trim();
     this.store.credentials.update((c) => ({ ...c, [field]: value }));
   }

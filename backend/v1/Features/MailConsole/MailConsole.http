@@ -1,0 +1,313 @@
+### ============================================================
+###  Mail Console: test calls for phases 2 and 3
+###  Runs in the VS Code REST Client or in Visual Studio 2022 (17.12+).
+###  Fill in the variables below. They are placeholders: never commit real values.
+###  The expected result of each call is in the comment above it.
+###  Every answer under /api/v1/mail is { statusCode, message, data }, and
+###  statusCode equals the HTTP status. Errors: data = { code, errors?, retryAfterSeconds? }.
+### ============================================================
+
+@baseUrl = http://localhost:5042
+@mail = {{baseUrl}}/api/v1/mail
+
+# WeavoGo login of a user with Administration:MailConsole:* (SUPERADMIN after a NEW login)
+@adminJwt = <WEAVOGO_ADMIN_JWT>
+# WeavoGo login of a user WITHOUT that permission
+@plainJwt = <WEAVOGO_JWT_WITHOUT_MAILCONSOLE>
+
+# Two Database Mail profile names that exist in CoreERP
+@profileA = <DBMAIL_PROFILE_A>
+@profileB = <DBMAIL_PROFILE_B>
+# Profile JWT issuers: anything EXCEPT Calcifer's own JwtSettings:Issuer
+@issuerA = <ISSUER_A>
+@issuerB = <ISSUER_B>
+# Profile JWT secrets: 32 to 512 characters
+@secretA = <PROFILE_A_JWT_SECRET_32_PLUS>
+@secretB = <PROFILE_B_JWT_SECRET_32_PLUS>
+@secretA2 = <NEW_PROFILE_A_JWT_SECRET_32_PLUS>
+# Calcifer's own JwtSettings:Issuer, to test the refusal
+@calciferIssuer = <CALCIFER_JWT_ISSUER>
+
+# Filled from responses (named requests), or paste them by hand
+@clientId = {{issue.response.body.data.clientId}}
+@clientToken = {{issue.response.body.data.token}}
+@sessionSecret = {{session.response.body.data.secret}}
+@mailJwt = {{session.response.body.data.accessToken}}
+
+
+### ============================================================
+###  PHASE 2: admin routes  /api/v1/mail/admin
+### ============================================================
+
+### A1  No login → 401, code "unauthorized"
+GET {{mail}}/admin/clients
+
+### A2  Login without the permission → 403, code "forbidden"
+GET {{mail}}/admin/clients
+Authorization: Bearer {{plainJwt}}
+
+### A3  Delivery settings → 200, data { retryDelaysSeconds: [30,120,600,1800,7200], attachmentsEnabled: false }
+GET {{mail}}/admin/delivery
+Authorization: Bearer {{adminJwt}}
+
+### A4  Invalid profiles → 400 "validation". Expected errors include:
+###     [0].jwtIssuer (same as Calcifer's), [0].jwtSecret (under 32),
+###     [0].maxLifetimeSeconds (below default), [1].profileName (required), [1].jwtSecret (required for a new profile)
+PUT {{mail}}/admin/delivery/profiles
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+[
+  { "profileName": "{{profileA}}", "jwtIssuer": "{{calciferIssuer}}", "jwtSecret": "short",
+    "defaultLifetimeSeconds": 900, "maxLifetimeSeconds": 600 },
+  { "profileName": "", "jwtIssuer": "x", "defaultLifetimeSeconds": 900, "maxLifetimeSeconds": 3600 }
+]
+
+### A5  Save two profiles → 200, both with jwtSecretSet: true, clientCount: 0. No secret in the response.
+PUT {{mail}}/admin/delivery/profiles
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+[
+  { "profileName": "{{profileA}}", "usedFor": "Test A", "alwaysBcc": "", "jwtIssuer": "{{issuerA}}",
+    "jwtSecret": "{{secretA}}", "defaultLifetimeSeconds": 900, "maxLifetimeSeconds": 3600 },
+  { "profileName": "{{profileB}}", "usedFor": "Test B", "alwaysBcc": "", "jwtIssuer": "{{issuerB}}",
+    "jwtSecret": "{{secretB}}", "defaultLifetimeSeconds": 300, "maxLifetimeSeconds": 600 }
+]
+
+### A6  List profiles → 200, the two profiles, jwtSecretSet: true, no secret field
+GET {{mail}}/admin/delivery/profiles
+Authorization: Bearer {{adminJwt}}
+
+### A7  Invalid client → 400 "validation": name, team (required), profiles ("nope" is unknown)
+POST {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "name": "", "profiles": ["nope"], "defaultProfile": "nope" }
+
+### A8  Issue a client (profile A only) → 201, data { clientId: "mc_…", token: "mct_…" },
+###     header Cache-Control: no-store. The token is shown only here.
+# @name issue
+POST {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "name": "Mail test client", "team": "IT", "profiles": ["{{profileA}}"], "defaultProfile": "{{profileA}}",
+  "ratePerMinute": 60, "recipientsPerMinute": 500 }
+
+### A9  List clients → 200. The new client: tokenLast4 = last 4 characters of the token,
+###     profiles [profileA], activeSessions 0, lastUsedAt null
+GET {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+
+### A10 Update rates → 200 with the updated client
+PUT {{mail}}/admin/clients/{{clientId}}
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "ratePerMinute": 30 }
+
+### A11 Unknown client → 404, code "client_not_found"
+PUT {{mail}}/admin/clients/mc_doesnotexist
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "ratePerMinute": 30 }
+
+### A12 Remove profile A while the client uses it → 409 "profile_in_use",
+###     message names "Mail test client (mc_…)". Nothing changes.
+PUT {{mail}}/admin/delivery/profiles
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+[
+  { "profileName": "{{profileB}}", "jwtIssuer": "{{issuerB}}", "defaultLifetimeSeconds": 300, "maxLifetimeSeconds": 600 }
+]
+
+### A13 Unreadable JSON → 400 "validation" (the message differs: Development says "…could not be read…")
+POST {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "name": "broken",
+
+### A14 Unknown mail path → 404 "not_found"
+GET {{mail}}/admin/nope
+Authorization: Bearer {{adminJwt}}
+
+### A15 Wrong method → 405 "method_not_allowed"
+DELETE {{mail}}/admin/delivery
+Authorization: Bearer {{adminJwt}}
+
+### A16 A mail JWT on an admin route → 401 "unauthorized" (run after S4)
+GET {{mail}}/admin/clients
+Authorization: Bearer {{mailJwt}}
+
+
+### ============================================================
+###  PHASE 3: sessions  POST /api/v1/mail/session
+###  Check order: client → token → profile. Headers before body.
+### ============================================================
+
+### S1  No headers → 401 "client_unknown"
+POST {{mail}}/session
+
+### S2  Unknown client → 401 "client_unknown", "Unknown or disabled client."
+POST {{mail}}/session
+X-Client-Id: mc_doesnotexist
+X-Client-Token: mct_whatever
+
+### S3  Wrong token → 401 "token_invalid"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: mct_wrongwrongwrongwrongwrongwrong
+
+### S4  Session with no body → 200, Cache-Control: no-store.
+###     data { secret: "mcs_…", accessToken, tokenType: "Bearer", profile: profileA, lifetimeSeconds: 900, expiresAt: "…Z" }
+###     Decode the accessToken (do not paste it into an online site): header alg HS256, typ JWT, kid = profileA.
+###     Claims: iss = issuerA, aud = "mail-api", sub = clientId, profile, sid "mss_…", iat, exp = iat + 900, jti. No nbf.
+# @name session
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+
+### S5  A profile not linked to the client → 403 "profile_not_allowed"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "profile": "{{profileB}}" }
+
+### S6  Too long → 200, lifetimeSeconds 3600 (profile A max), message "…Lifetime set to 3600 s by profile …"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "profile": "{{profileA}}", "lifetimeSeconds": 999999 }
+
+### S7  Too short → 200, lifetimeSeconds 60 (the minimum)
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "lifetimeSeconds": 10 }
+
+### S8  Not a whole number → 400 "validation", errors.lifetimeSeconds ["Whole number of seconds."]
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "lifetimeSeconds": "abc" }
+
+### S9  Zero → 400 "validation" on lifetimeSeconds
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "lifetimeSeconds": 0 }
+
+### S10 Not JSON → 415 "unsupported_media_type"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: text/plain
+
+profile=x
+
+### S11 Unreadable JSON → 400 "validation"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+Content-Type: application/json
+
+{ "profile":
+
+### S12 Bad body but wrong token → 401 "token_invalid" (headers are checked before the body)
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: mct_wrongwrongwrongwrongwrongwrong
+Content-Type: application/json
+
+{ "profile":
+
+### S13 Clients list → activeSessions = sessions started above, lastUsedAt = latest session time
+GET {{mail}}/admin/clients
+Authorization: Bearer {{adminJwt}}
+
+### S14 Rotate the token → 200, new { clientId, token }. Running sessions stay active (S13 count unchanged).
+POST {{mail}}/admin/clients/{{clientId}}/rotate-token
+Authorization: Bearer {{adminJwt}}
+
+### S15 Old token after rotation → 401 "token_invalid"
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: {{clientToken}}
+
+### S16 End sessions → 200, data { endedSessions: n }. S13 then shows activeSessions 0.
+POST {{mail}}/admin/clients/{{clientId}}/end-sessions
+Authorization: Bearer {{adminJwt}}
+
+### S17 First start one session with the new token from S14. Then give profile A a new secret:
+###     → 200. The log line "Save mail profiles" lists profile A under "New key or issuer", with "Sessions ended: 1".
+###     S13 shows activeSessions 0. That session's JWT is now invalid (checked in phase 5).
+PUT {{mail}}/admin/delivery/profiles
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+[
+  { "profileName": "{{profileA}}", "usedFor": "Test A", "alwaysBcc": "", "jwtIssuer": "{{issuerA}}",
+    "jwtSecret": "{{secretA2}}", "defaultLifetimeSeconds": 900, "maxLifetimeSeconds": 3600 },
+  { "profileName": "{{profileB}}", "usedFor": "Test B", "alwaysBcc": "", "jwtIssuer": "{{issuerB}}",
+    "defaultLifetimeSeconds": 300, "maxLifetimeSeconds": 600 }
+]
+
+### S18 Disable the client → 200, enabled false. Its sessions end; its Queued and Retrying messages become Failed.
+PUT {{mail}}/admin/clients/{{clientId}}
+Authorization: Bearer {{adminJwt}}
+Content-Type: application/json
+
+{ "enabled": false }
+
+### S19 Disabled client → 401 "client_unknown" (even with the right token)
+POST {{mail}}/session
+X-Client-Id: {{clientId}}
+X-Client-Token: <TOKEN_FROM_S14>
+
+### S20 Revoke → 200, data null. The client no longer appears in GET /admin/clients.
+DELETE {{mail}}/admin/clients/{{clientId}}
+Authorization: Bearer {{adminJwt}}
+
+
+### ============================================================
+###  JWT checks (phase 3 code). They can be called only once
+###  phase 5 maps /send and /messages/{id}. Until then, those
+###  paths answer 404 "not_found".
+###  Send: client → JWT → secret → profile.  Status: client → JWT.
+### ============================================================
+###  J1  No Authorization                         → 401 jwt_invalid "Missing Authorization: Bearer <JWT>."
+###  J2  Authorization: Bearer {{adminJwt}}       → 401 jwt_invalid (no kid naming a mail profile)
+###  J3  JWT with one payload character changed   → 401 jwt_invalid "The JWT signature is not valid."
+###  J4  JWT with kid removed, or kid = "nope"    → 401 jwt_invalid (no other profile's key is tried)
+###  J5  JWT with kid changed to profile B        → 401 jwt_invalid (B's key does not match the signature)
+###  J6  Session started with lifetimeSeconds 60; call after 91 s → 401 jwt_expired
+###  J7  The J6 JWT with one payload character changed, after 91 s → 401 jwt_invalid (not jwt_expired)
+###  J8  Client A's JWT with X-Client-Id of another client → 401 jwt_invalid "This JWT belongs to another client."
+###  J9  JWT after end-sessions, disable, or new profile secret/issuer → 401 jwt_invalid
+###  J10 Send with another session's secret → 401 secret_invalid
+###  J11 Remove profile A from the client (PUT /admin/clients/{id} { "profiles": [profileB], "defaultProfile": profileB })
+###      while the session runs, then send with that session → 403 profile_not_allowed
+###  J12 Rotate the token, then send with a session started before → accepted (rotation stops only new sessions)
+
+
+### ============================================================
+###  Not HTTP: after the calls, check the logs
+###  - logs/ and AuditLogs contain no "mct_", "mcs_" or "eyJ" (token, secret, JWT)
+###  - AuditLogs has no MailSessions rows; MailClients rows show TokenHash/TokenSalt masked
+###  - Failed client checks appear as validation lines: operation, code and client ID only
+### ============================================================

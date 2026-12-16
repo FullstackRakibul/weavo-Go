@@ -18,7 +18,7 @@ import { Copy, KeyRound, LucideAngularModule, Plus } from 'lucide-angular';
 import { PageHeaderService } from '../../../../core/services/page-header.service';
 import { MailAdminService } from '../../data/mail-admin.service';
 import { MailConsoleStore } from '../../data/mail-console.store';
-import { ClientCredentials, IssueClientRequest, MailClient, RevealKind } from '../../data/mail-console.models';
+import { ClientCredentials, IssueClientRequest, MailClient } from '../../data/mail-console.models';
 import { describeAdminError } from '../../data/mail-problems';
 import { MailDialog } from '../../ui/confirm-dialog';
 import { CredentialRevealComponent } from '../../ui/credential-reveal.component';
@@ -56,6 +56,10 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1), Validators.max(10000)],
     }),
+    recipientsPerMinute: new FormControl(500, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1), Validators.max(100000)],
+    }),
     profiles: new FormControl<string[]>([], { nonNullable: true, validators: [Validators.required] }),
     defaultProfile: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
@@ -69,18 +73,12 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
   protected readonly busy = signal<ReadonlySet<string>>(new Set());
   protected readonly clients = computed(() => this.store.clients().data);
 
-  /** Rotation reveals one value; "Use in API console" needs all three in memory. */
+  /** Issue and rotation both reveal the client ID and token, which is all a session needs. */
   protected readonly revealCredentials = computed<ClientCredentials | null>(() => {
     const r = this.store.pendingReveal();
-    if (!r) return null;
-    const inConsole = this.store.credentials();
-    const same = inConsole.clientId === r.credentials.clientId;
-    const merged: ClientCredentials = {
-      clientId: r.credentials.clientId,
-      token: r.credentials.token ?? (same ? inConsole.token : ''),
-      secret: r.credentials.secret ?? (same ? inConsole.secret : ''),
-    };
-    return merged.clientId && merged.token && merged.secret ? merged : null;
+    return r && r.credentials.clientId && r.credentials.token
+      ? { clientId: r.credentials.clientId, token: r.credentials.token }
+      : null;
   });
 
   constructor() {
@@ -125,7 +123,7 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
     c.markAsTouched();
   }
 
-  protected invalid(name: 'name' | 'team' | 'ratePerMinute' | 'profiles'): boolean {
+  protected invalid(name: 'name' | 'team' | 'ratePerMinute' | 'recipientsPerMinute' | 'profiles'): boolean {
     const c = this.form.controls[name];
     return c.invalid && (c.touched || this.submitted());
   }
@@ -138,6 +136,7 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
       name: v.name.trim(),
       team: v.team.trim(),
       ratePerMinute: Number(v.ratePerMinute),
+      recipientsPerMinute: Number(v.recipientsPerMinute),
       profiles: v.profiles,
       defaultProfile: v.defaultProfile,
     };
@@ -159,18 +158,35 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
 
   // ── Row actions ────────────────────────────────────────────────
 
-  protected async rotate(client: MailClient, kind: Exclude<RevealKind, 'issued'>): Promise<void> {
+  protected async rotate(client: MailClient): Promise<void> {
     const ok = await this.dialog.confirm({
-      title: `Rotate the ${kind} of ${client.name}?`,
-      message: `Apps using the current ${kind} stop sending at once. You will see the new ${kind} once, and must give it to them.`,
-      confirmLabel: `Rotate ${kind}`,
+      title: `Rotate the token of ${client.name}?`,
+      message:
+        'Apps cannot start new sessions with the old token. Sessions already running continue until they expire. You will see the new token once, and must give it to them.',
+      confirmLabel: 'Rotate token',
       tone: 'danger',
     });
     if (!ok) return;
     await this.withBusy(client.clientId, async () => {
-      const call = kind === 'token' ? this.admin.rotateToken(client.clientId) : this.admin.rotateSecret(client.clientId);
-      const credentials = await firstValueFrom(call);
-      this.store.pendingReveal.set({ kind, clientName: client.name, credentials });
+      const credentials = await firstValueFrom(this.admin.rotateToken(client.clientId));
+      this.store.pendingReveal.set({ kind: 'token', clientName: client.name, credentials });
+      void this.store.loadClients(true);
+    });
+  }
+
+  protected async endSessions(client: MailClient): Promise<void> {
+    const ok = await this.dialog.confirm({
+      title: `End all sessions of ${client.name}?`,
+      message:
+        'Every running session ends now, so its JWT and secret stop working at once. Apps can start new sessions with their token.',
+      confirmLabel: 'End sessions',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await this.withBusy(client.clientId, async () => {
+      const result = await firstValueFrom(this.admin.endSessions(client.clientId));
+      const n = result?.endedSessions ?? 0;
+      this.feedback.toast(`${client.name}: ended ${n} session${n === 1 ? '' : 's'}`);
       void this.store.loadClients(true);
     });
   }
@@ -179,14 +195,14 @@ export class ClientsPageComponent implements OnInit, OnDestroy {
     await this.withBusy(client.clientId, async () => {
       const updated = await firstValueFrom(this.admin.updateClient(client.clientId, { enabled: !client.enabled }));
       this.store.setClients(this.clients().map((c) => (c.clientId === updated.clientId ? updated : c)));
-      this.feedback.toast(updated.enabled ? `${updated.name} enabled` : `${updated.name} disabled`);
+      this.feedback.toast(updated.enabled ? `${updated.name} enabled` : `${updated.name} disabled · its sessions ended`);
     });
   }
 
   protected async revoke(client: MailClient): Promise<void> {
     const ok = await this.dialog.confirm({
       title: `Revoke ${client.name}?`,
-      message: 'Apps using this client stop sending at once. Its ID, token and secret are deleted and cannot be restored.',
+      message: 'Apps using this client stop sending at once and its sessions end. Its ID and token are deleted and cannot be restored.',
       confirmLabel: 'Revoke client',
       tone: 'danger',
     });

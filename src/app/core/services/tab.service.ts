@@ -17,6 +17,7 @@ import { Router, NavigationEnd, Event as RouterEvent } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Tab, ModuleId } from '../models/module.model';
 import { ModuleRegistryService } from './module-registry.service';
+import { insertTabByModule } from './tab-order';
 import { Home } from 'lucide-angular';
 
 /** Key used for localStorage persistence */
@@ -127,7 +128,8 @@ export class TabService {
       id: tab.id ?? `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       path: enriched.path ?? this.generatePath(enriched as Tab),
     };
-    this._tabs.update(tabs => [...tabs, newTab]);
+    // Keep a module's tabs together: insert after its last open tab.
+    this._tabs.update(tabs => insertTabByModule(tabs, newTab));
     this._activeTabId.set(newTab.id);
     if (newTab.path) {
       this.router.navigate([newTab.path]);
