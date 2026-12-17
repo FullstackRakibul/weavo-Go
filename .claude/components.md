@@ -39,6 +39,7 @@ Black, white and neutral grey only; no borders; surfaces are told apart by shade
 | `.shell-ib` | 30×30 icon button; hover and `aria-expanded="true"` fill it |
 | `.shell-badge` | Solid 14px count badge on an icon button (put the count in the button's `aria-label`) |
 | `.shell-pop` | Popover surface (`--shell-raised`, 12px corners, one soft shadow) |
+| `.shell-card` | Floating sidebar card (`--shell-raised`, 14px corners, `--shell-lift`). Inside it rows fill with foreground 5% (hover) and 9% (selected), and `.shell-field` is 30px and sticks to the top |
 | `.shell-in` | 170ms fade + 6px move for popovers (respects reduced motion) |
 
 Below 1024px, rows, fields and icon buttons grow to 44px. Icons: lucide, 16px (14px in tiles and tabs), `strokeWidth` 1.75.
@@ -102,7 +103,7 @@ The `<header>` is `relative z-50` — a stacking context. The desktop sidebar wr
 **Path**: `src/app/shared/components/sidebar/sidebar.ts`
 **Selector**: `app-sidebar`
 
-256px on `bg-shell`, no border. Order is fixed: brand (logo mask + collapse button), Quick Access, module changer, filter + module pages (scrolls), footer.
+256px on `bg-shell`, no border. Order is fixed: brand (logo mask + collapse button), Quick Access, module changer, filter + module pages (scrolls), footer. Quick Access and the module (changer, filter and pages, or the picker list) are two floating `.shell-card`s; the module card fills the space down to the footer and scrolls inside. The brand row and the footer stay on the base.
 
 **Inputs** (signal inputs): `activeModule: ModuleId | null`, `collapsed`, `pinned` (kept; open/close works the same pinned or not), `isMobile` (drawer layout)
 
@@ -115,13 +116,13 @@ The logo is `public/assets/logo/WeavoGo-full.png` used as a CSS `mask` filled wi
 ### Sub-components and logic:
 | File | Purpose |
 |------|---------|
-| `quick-access/quick-access.component.ts` | Wrapping tiles, as wide as their names (never cut). Grey only; current page = darker tile + solid chip. Edit mode: × to remove (not on fixed ids), drag to reorder with a drop bar, and the available shortcuts below as `+` tiles |
+| `quick-access/quick-access.component.ts` | App icons (36px key with gradient and `--shell-key` shadow), name below, 3 equal columns; names wrap, never cut. Collapsed: icons only in 7 equal columns (name in `title` and `aria-label`). Current page = solid icon. Badge, × (edit mode, not on fixed ids) and + (shortcuts to add) sit on the icon's corner. Drag to reorder; the drop target is filled. List layout applies only while open |
 | `sidebar/quick-actions.ts` | Pure: `availableQuickActions()` (defaults included, so a removed default can be added back) and `moveItem()` |
-| `sidebar/module-picker.component.ts` | Module changer. Collapsed: one button (solid square, name, "N open"). Open: one panel inside the sidebar — header, sticky "Find a module" field, "Switch back to" (modules with open tabs, two-line rows), "All modules" / "Results". Always open while no module is chosen. ↑↓/Enter/Esc, `aria-activedescendant` |
+| `sidebar/module-picker.component.ts` | Module changer, the module card's 52px header: solid 34px square, name, and "N pages open" or the description below. Open: one panel inside the sidebar — header, sticky "Find a module" field, "Switch back to" (modules with open tabs, two-line rows), "All modules" / "Results". Always open while no module is chosen. ↑↓/Enter/Esc, `aria-activedescendant` |
 | `sidebar/module-search.ts` | Pure: `buildModuleSections()` (current module left out unless searching; name matches before description matches) and `highlightMatch()` |
 | `sidebar/nav-item.component.ts` | Group label, then `.shell-row` rows; nested levels indent 16px |
 
-`QuickAccessStateService` holds only the layout (`grid` / `list`) and edit mode. There is no paging: every item is visible.
+`QuickAccessStateService` holds the layout (`grid` / `list`), edit mode, and the collapsed state (saved in localStorage, default open). There is no paging: every item is visible.
 
 ---
 

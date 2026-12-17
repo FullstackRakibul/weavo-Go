@@ -28,6 +28,10 @@
       --shell-foreground: 206 6% 25%;
       --shell-label: 213 5% 39%;
       --shell-raised: 0 0% 100%;
+      --key-top: 0 0% 100%;
+      --key-bottom: 200 12% 95%;
+      --key: inset 0 0 0 1px hsl(213 10% 20%/.06), 0 1px 2px hsl(213 10% 20%/.14);
+      --lift: 0 1px 2px hsl(213 10% 20%/.08), 0 4px 14px -2px hsl(213 10% 20%/.1);
       --strip: 216 12% 92%;
       --pop-shadow: 0 16px 40px -12px hsl(240 10% 10%/.22)
     }
@@ -48,6 +52,10 @@
       --shell-foreground: 0 0% 76%;
       --shell-label: 0 0% 60%;
       --shell-raised: 0 0% 15%;
+      --key-top: 0 0% 25%;
+      --key-bottom: 0 0% 20%;
+      --key: inset 0 1px 0 hsl(0 0% 100%/.07), 0 1px 2px hsl(0 0% 0%/.5);
+      --lift: inset 0 1px 0 hsl(0 0% 100%/.05), 0 4px 14px -2px hsl(0 0% 0%/.5);
       --strip: 0 0% 16%;
       --pop-shadow: 0 20px 48px -12px hsl(0 0% 0%/.7)
     }
@@ -733,16 +741,12 @@
       visibility: hidden
     }
 
-    .top {
-      flex: none;
-      padding: 0 8px 10px
-    }
-
     .brand {
       display: flex;
       align-items: center;
+      flex: none;
       height: 44px;
-      padding-left: 8px
+      padding: 0 10px 0 16px
     }
 
     .mark {
@@ -767,72 +771,166 @@
       color: hsl(var(--shell-label))
     }
 
-    .weave {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px
-    }
-
-    .tile {
-      --c: hsl(var(--foreground));
-      flex: 1 1 auto;
+    .qt {
+      flex: 1;
       display: flex;
       align-items: center;
       gap: 4px;
-      height: 32px;
-      padding: 0 5px 0 4px;
-      border-radius: 8px;
-      white-space: nowrap;
-      letter-spacing: -.01em;
-      font-size: 12px;
+      height: 24px;
+      margin-left: -8px;
+      padding-left: 8px;
+      border-radius: 6px;
+      letter-spacing: inherit;
+      text-transform: inherit
+    }
+
+    .qt:hover {
+      color: hsl(var(--foreground))
+    }
+
+    .qt svg {
+      width: 12px;
+      height: 12px;
+      transition: transform .18s ease-out
+    }
+
+    .qt[aria-expanded=false] svg {
+      transform: rotate(-90deg)
+    }
+
+    /* Depth: the sidebar is the base; two cards float on it */
+    .card {
+      border-radius: 14px;
+      background: hsl(var(--shell-raised));
+      box-shadow: var(--lift)
+    }
+
+    #quick {
+      flex: none;
+      margin: 2px 8px 10px;
+      padding: 4px 6px 8px
+    }
+
+    #quick .qh {
+      padding-left: 8px
+    }
+
+    /* App icons. Open: icon with its name. Collapsed: icons only */
+    .weave {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      padding-top: 2px
+    }
+
+    .dock {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      row-gap: 4px;
+      padding-top: 2px
+    }
+
+    .tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 2px 5px;
+      border-radius: 10px;
+      font-size: 11px;
+      line-height: 1.2;
       font-weight: 500;
+      text-align: center;
       color: hsl(var(--foreground));
-      background: hsl(var(--shell-tile));
       transition: background-color .14s
     }
 
-    .tile .chip {
+    .dock .tile {
+      padding: 1px 0
+    }
+
+    .chip {
+      position: relative;
       display: grid;
       place-items: center;
-      width: 20px;
-      height: 20px;
+      width: 36px;
+      height: 36px;
       flex: none;
-      border-radius: 6px;
-      color: var(--c);
-      background: color-mix(in srgb, var(--c) 9%, transparent)
+      border-radius: 11px;
+      color: hsl(var(--foreground));
+      background: linear-gradient(hsl(var(--key-top)), hsl(var(--key-bottom)));
+      box-shadow: var(--key);
+      transition: transform .12s ease-out
     }
 
-    .tile svg {
-      width: 13px;
-      height: 13px;
-      stroke-width: 2
+    .chip svg {
+      width: 17px;
+      height: 17px
     }
 
-    .tile small {
-      margin-left: auto;
-      font-size: 12px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--c)
+    .dock .chip {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px
+    }
+
+    .dock .chip svg {
+      width: 15px;
+      height: 15px
     }
 
     button.tile:hover {
-      background: color-mix(in srgb, var(--c) 7%, hsl(var(--shell-tile)))
+      background: hsl(var(--foreground)/.05)
     }
 
-    button.tile:active {
-      background: color-mix(in srgb, var(--c) 14%, hsl(var(--shell-tile)))
+    .dock button.tile:hover {
+      background: none
     }
 
-    .tile.on,
-    button.tile.on:hover {
-      background: color-mix(in srgb, var(--c) 15%, hsl(var(--shell-tile)));
-      font-weight: 600
+    .dock button.tile:not(.on):hover .chip {
+      background: hsl(var(--key-bottom))
+    }
+
+    button.tile:active .chip {
+      transform: scale(.92)
+    }
+
+    .tile.on {
+      font-weight: 700
     }
 
     .tile.on .chip {
-      background: var(--c);
-      color: hsl(var(--shell-raised))
+      color: hsl(var(--background));
+      background: hsl(var(--foreground))
+    }
+
+    .tile small {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 9px);
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 6px;
+      background: hsl(var(--foreground));
+      color: hsl(var(--background));
+      font-size: 10px;
+      line-height: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 0 0 2px hsl(var(--shell-raised))
+    }
+
+    .dock .tile small {
+      top: -3px;
+      left: calc(50% + 5px);
+      min-width: 14px;
+      height: 14px;
+      padding: 0 3px;
+      border-radius: 5px;
+      font-size: 9px;
+      line-height: 14px
     }
 
     .tile[draggable=true] {
@@ -840,41 +938,49 @@
     }
 
     .tile.over {
-      box-shadow: inset 3px 0 0 var(--c)
+      background: hsl(var(--foreground)/.09)
     }
 
     .tile.drag {
       opacity: .4
     }
 
-    .tile .x {
-      margin: 0 -3px 0 auto;
+    .tile .x,
+    .add .tile>svg {
+      position: absolute;
+      top: 2px;
+      left: calc(50% + 9px);
       display: grid;
       place-items: center;
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 6px;
-      color: hsl(var(--shell-label))
+      background: hsl(var(--foreground));
+      color: hsl(var(--background));
+      box-shadow: 0 0 0 2px hsl(var(--shell-raised))
     }
 
-    .tile .x:hover {
-      background: hsl(var(--shell-active));
-      color: hsl(var(--foreground))
+    .tile .x::after {
+      content: "";
+      position: absolute;
+      inset: -6px
     }
 
-    .hint {
-      margin: 10px 0 6px;
-      padding-left: 8px;
-      font-size: 12px;
-      color: hsl(var(--shell-label))
-    }
-
-    .add .tile {
-      background: hsl(var(--shell-hover))
+    .tile .x svg {
+      width: 11px;
+      height: 11px;
+      stroke-width: 2.5
     }
 
     .add .tile>svg {
-      margin-left: auto;
+      padding: 3px;
+      stroke-width: 2.5
+    }
+
+    .hint {
+      margin: 10px 0 4px;
+      padding-left: 8px;
+      font-size: 12px;
       color: hsl(var(--shell-label))
     }
 
@@ -882,29 +988,40 @@
       transform: scaleX(-1)
     }
 
-    #opener {
-      width: auto;
-      height: 42px;
+    #module {
+      flex: 1 1 0;
+      min-height: 240px;
       margin: 0 8px 2px;
-      padding: 0 10px 0 7px;
-      background: hsl(var(--shell-raised));
+      display: flex;
+      flex-direction: column;
+      overflow: hidden
+    }
+
+    #opener.row {
+      height: 52px;
+      padding: 0 10px 0 8px;
+      gap: 10px;
+      border-radius: 14px 14px 0 0;
+      background: none;
       color: hsl(var(--foreground));
       font-weight: 600;
       flex: none
     }
 
-    #opener:hover,
-    #opener[aria-expanded=true] {
-      background: hsl(var(--shell-active))
+    #opener.row:hover {
+      background: hsl(var(--foreground)/.05)
     }
 
-    #opener.has {
-      background: color-mix(in srgb, var(--m) 9%, hsl(var(--shell)))
+    #opener .mc {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex: none
     }
 
-    #opener.has:hover,
-    #opener.has[aria-expanded=true] {
-      background: color-mix(in srgb, var(--m) 18%, hsl(var(--shell-raised)))
+    #opener .mc svg {
+      width: 17px;
+      height: 17px
     }
 
     #opener small {
@@ -951,8 +1068,12 @@
       height: 13px
     }
 
+    #body .row:hover {
+      background: hsl(var(--foreground)/.05)
+    }
+
     #body .row.on {
-      background: hsl(var(--shell-active))
+      background: hsl(var(--foreground)/.09)
     }
 
     #body .row.on>svg {
@@ -965,26 +1086,6 @@
     }
 
     /* Module picker: changer + list become one panel */
-    .picking #opener.row[aria-expanded] {
-      height: 54px;
-      margin-bottom: 0;
-      padding: 0 8px;
-      gap: 10px;
-      border-radius: 12px 12px 0 0;
-      background: hsl(var(--shell-tile))
-    }
-
-    .picking #opener .mc {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px
-    }
-
-    .picking #opener .mc svg {
-      width: 18px;
-      height: 18px
-    }
-
     #opener em {
       display: block;
       font-style: normal;
@@ -1013,24 +1114,22 @@
       border-radius: 6px
     }
 
-    .picking #opener.row:hover .end {
-      background: hsl(var(--foreground)/.08)
+    #body {
+      padding: 0 6px 8px
     }
 
-    .picking #body {
-      margin: 0 8px;
-      padding: 0 6px 6px;
-      border-radius: 0 0 12px 12px;
-      background: hsl(var(--shell-tile))
-    }
-
-    .picking #body .field {
+    #body .field {
       position: sticky;
       top: 0;
       z-index: 1;
       margin: 0 2px;
-      background: color-mix(in srgb, hsl(var(--foreground)) 7%, hsl(var(--shell-tile)));
-      box-shadow: 0 0 0 2px hsl(var(--shell-tile)), 0 6px 0 2px hsl(var(--shell-tile))
+      height: 30px;
+      background: color-mix(in srgb, hsl(var(--foreground)) 5%, hsl(var(--shell-raised)));
+      box-shadow: 0 0 0 2px hsl(var(--shell-raised)), 0 5px 0 2px hsl(var(--shell-raised))
+    }
+
+    #body .field:focus-within {
+      background: color-mix(in srgb, hsl(var(--foreground)) 8%, hsl(var(--shell-raised)))
     }
 
     .picking #body .row {
@@ -1099,10 +1198,6 @@
       text-underline-offset: 2px
     }
 
-    .picking .foot {
-      padding-top: 10px
-    }
-
     #where .mc {
       width: 24px;
       height: 24px
@@ -1110,9 +1205,7 @@
 
     .scroll {
       flex: 1 1 0;
-      min-height: 180px;
-      overflow-y: auto;
-      padding: 6px 8px 10px
+      overflow-y: auto
     }
 
     .in {
@@ -1180,17 +1273,17 @@
   <div id="app">
     <aside id="side" aria-label="Main navigation">
       <div class="inner">
-        <div class="top">
-          <div class="brand">
-            <div class="mark" role="img" aria-label="WeavoGo"></div>
-            <button class="ib" id="collapse" aria-label="Collapse sidebar" title="Collapse sidebar"><svg class="flip">
-                <use href="#i-list-indent-increase" />
-              </svg></button>
-          </div>
-          <nav id="quick" aria-label="Quick access"></nav>
+        <div class="brand">
+          <div class="mark" role="img" aria-label="WeavoGo"></div>
+          <button class="ib" id="collapse" aria-label="Collapse sidebar" title="Collapse sidebar"><svg class="flip">
+              <use href="#i-list-indent-increase" />
+            </svg></button>
         </div>
-        <button class="row" id="opener" aria-expanded="false" aria-controls="body"></button>
-        <div class="scroll" id="body"></div>
+        <nav id="quick" class="card" aria-label="Quick access"></nav>
+        <div id="module" class="card">
+          <button class="row" id="opener" aria-expanded="false" aria-controls="body"></button>
+          <div class="scroll" id="body"></div>
+        </div>
         <div class="foot">WeavoGo © 2026 RAS Tech Co.</div>
       </div>
     </aside>
@@ -2082,13 +2175,12 @@
 
       #side .row,
       #side .field,
-      .tile,
       .picking #body .row {
         height: 44px
       }
 
-      .picking #opener {
-        height: 58px !important
+      #side #opener {
+        height: 58px
       }
 
       .picking #body .row.two {
@@ -2108,14 +2200,43 @@
         height: 52px
       }
 
-      .ib.sm,
-      .tile .x {
+      .ib.sm {
         width: 36px;
         height: 36px
       }
 
       .qh {
         height: 36px
+      }
+
+      .qt {
+        height: 36px
+      }
+
+      .chip {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px
+      }
+
+      .dock .tile {
+        padding: 3px 0
+      }
+
+      .dock .chip {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px
+      }
+
+      .tile {
+        font-size: 12px
+      }
+
+      .tile small,
+      .tile .x,
+      .add .tile>svg {
+        left: calc(50% + 13px)
       }
 
       .n {
@@ -2257,7 +2378,7 @@
       const I = (n, c = '') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
       const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('wg-' + k); localStorage.setItem('wg-' + k, v) } catch { } };
       const leaves = m => m.n.flatMap(x => x.c || [x]);
-      const S = { mod: M[0], id: 'employees', open: false, q: '', mq: '', edit: false, quick: [...Q], tabs: [], shut: new Set, from: null };
+      const S = { mod: M[0], id: 'employees', open: false, q: '', mq: '', edit: false, qshut: store('quick') === '1', quick: [...Q], tabs: [], shut: new Set, from: null };
       const home = { id: 'home', l: 'Home', i: 'house', d: 'Pick a module from the sidebar to start' };
       const people = [['001548', 'Nusrat Jahan', 'Sewing Line 12', 'Line supervisor', 'Present'], ['001553', 'Tanvir Hasan', 'Cutting', 'Cutter master', 'Present'], ['001561', 'Shirin Akter', 'Quality', 'Inline inspector', 'On leave'], ['001570', 'Imran Kabir', 'Maintenance', 'Boiler operator', 'Present'], ['001582', 'Farzana Haque', 'Finishing', 'Packing lead', 'Present'], ['001590', 'Rezaul Karim', 'Washing plant', 'Shift in-charge', 'Absent'], ['001604', 'Mitu Begum', 'Sewing Line 7', 'Operator', 'Present'], ['001611', 'Sabbir Ahmed', 'IE', 'Work study officer', 'Present']];
 
@@ -2268,7 +2389,7 @@
         const o = $('#opener'), m = S.mod, n = m ? openIn(m.id) : 0; o.setAttribute('aria-expanded', S.open); o.setAttribute('aria-label', m ? 'Switch module. Current: ' + m.l : 'Choose a module');
         o.className = 'row' + (m ? ' has' : ''); o.style = m ? mv(m.id) : '--m:hsl(var(--foreground))'; $('#body').style = o.getAttribute('style');
         const pk = S.open || !m; $('.inner').classList.toggle('picking', pk);
-        o.innerHTML = (m ? chip(m) : `<span class="mc" style="--m:hsl(var(--foreground))">${I('layout-grid')}</span>`) + `<span class="who">${esc(m ? m.l : 'Choose a module')}${pk ? `<em>${esc(m ? m.d : M.length + ' modules')}</em>` : ''}</span>` + (n && !pk ? `<small>${n} open</small>` : '') + (m ? `<span class="end">${I(pk ? 'x' : 'chevrons-up-down', 'chev')}</span>` : '')
+        o.innerHTML = (m ? chip(m) : `<span class="mc" style="--m:hsl(var(--foreground))">${I('layout-grid')}</span>`) + `<span class="who">${esc(m ? m.l : 'Choose a module')}<em>${esc(!m ? M.length + ' modules' : n && !pk ? n + (n > 1 ? ' pages open' : ' page open') : m.d)}</em></span>` + (m ? `<span class="end">${I(pk ? 'x' : 'chevrons-up-down', 'chev')}</span>` : '')
       }
       const hit = (t, q) => { const i = q ? t.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<mark>${esc(t.slice(i, i + q.length))}</mark>` + esc(t.slice(i + q.length)) };
       const mrow = (m, q) => `<button class="row" style="${mv(m.id)}" data-mod="${m.id}" title="${esc(m.d)}">${chip(m, 's')}<span>${hit(m.l, q)}</span><small>${leaves(m).length} pages</small></button>`;
@@ -2289,11 +2410,11 @@
         return h + (!loose.length && !secs.length ? `<div class="none">No page matches “${esc(S.q)}”.</div>` : '')
       }
       const fixed = ['attendance', 'approvals'];
-      const tile = (x, tag, at, end, c = '') => `<${tag} class="tile ${c}" ${at}><span class="chip">${I(x.i)}</span><span>${esc(x.l)}</span>${end}</${tag}>`;
-      function quick() {
-        const on = x => x.id === S.id, rest = [...Q, ...A].filter(x => !S.quick.some(q => q.id === x.id));
-        $('#quick').innerHTML = `<div class="qh"><span>Quick access</span><button class="ib sm" data-edit aria-label="${S.edit ? 'Finish editing' : 'Edit quick access'}" title="${S.edit ? 'Done' : 'Edit'}">${I(S.edit ? 'check' : 'settings-2')}</button></div><div class="weave">` +
-          S.quick.map((x, i) => S.edit ? tile(x, 'div', `draggable="true" data-i="${i}"`, fixed.includes(x.id) ? '' : `<button class="x" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.l)}" title="Remove">${I('x')}</button>`) : tile(x, 'button', `data-go="${esc(x.id)}" title="${esc(x.d)}" ${on(x) ? 'aria-current="page"' : ''}`, x.b ? `<small>${x.b}</small>` : '', on(x) ? 'on' : '')).join('') + '</div>' +
+      const tile = (x, tag, at, end, c = '') => `<${tag} class="tile ${c}" ${at}><span class="chip">${I(x.i)}</span>${S.qshut && !S.edit ? '' : `<span>${esc(x.l)}</span>`}${end}</${tag}>`;
+      function quick(anim) {
+        const shut = S.qshut && !S.edit, on = x => x.id === S.id, rest = [...Q, ...A].filter(x => !S.quick.some(q => q.id === x.id));
+        $('#quick').innerHTML = `<div class="qh"><button class="qt" data-qt aria-expanded="${!shut}" aria-controls="qbody" title="${shut ? 'Show names' : 'Show icons only'}">Quick access${I('chevron-down')}</button><button class="ib sm" data-edit aria-label="${S.edit ? 'Finish editing' : 'Edit quick access'}" title="${S.edit ? 'Done' : 'Edit'}">${I(S.edit ? 'check' : 'settings-2')}</button></div><div id="qbody" class="${shut ? 'dock' : 'weave'}${anim ? ' in' : ''}">` +
+          S.quick.map((x, i) => S.edit ? tile(x, 'div', `draggable="true" data-i="${i}"`, fixed.includes(x.id) ? '' : `<button class="x" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.l)}" title="Remove">${I('x')}</button>`) : tile(x, 'button', `data-go="${esc(x.id)}" title="${esc(shut ? x.l : x.d)}" ${shut ? `aria-label="${esc(x.l)}${x.b ? ', ' + x.b + ' waiting' : ''}"` : ''} ${on(x) ? 'aria-current="page"' : ''}`, x.b ? `<small>${x.b}</small>` : '', on(x) ? 'on' : '')).join('') + '</div>' +
           (S.edit ? `<p class="hint">Drag to reorder${rest.length ? '. Select one to add it:' : '.'}</p><div class="weave add">${rest.map(x => tile(x, 'button', `data-add="${esc(x.id)}" aria-label="Add ${esc(x.l)}"`, I('plus'))).join('')}</div>` : '')
       }
       function side(anim) { quick(); opener(); $('#body').innerHTML = `<div class="${anim ? 'in' : ''}"><label class="field">${I('search')}<input id="q" placeholder="${S.open || !S.mod ? 'Find a module' : 'Filter menu'}" aria-label="${S.open || !S.mod ? 'Find a module' : 'Filter menu'}" value="${esc(S.open || !S.mod ? S.mq : S.q)}" autocomplete="off"></label><div id="list">${list()}</div></div>`; if (anim) $('#body').scrollTop = 0 }
@@ -2369,6 +2490,7 @@
         if (c('#ts')) { panel(); return tabs($('#tsp').hidden) }
         if (c('#new')) { tabs(false); return palette(true) }
         if (x = c('[data-demo]')) { if (x.dataset.demo === 'many') { const pool = ['merchandising', 'finance', 'quality', 'inventory', 'ie'].flatMap(i => { const m = M.find(m => m.id === i); return leaves(m).map(y => ({ ...y, m: i })) }).filter(y => !S.tabs.some(t => t.id === y.id)); S.tabs.push(...pool.slice(0, 10)); side(); return rest() } S.mod = null; S.open = false; S.tabs = S.tabs.filter(t => !t.m); S.id = 'home'; side(true); return rest() }
+        if (c('[data-qt]')) { S.edit = false; S.qshut = !S.qshut; store('quick', S.qshut ? 1 : 0); quick(true); $('[data-qt]').focus({ preventScroll: true }); return }
         if (c('[data-edit]')) { S.edit = !S.edit; quick(); $('[data-edit]').focus(); return }
         if (x = c('[data-add]')) { S.quick.push([...Q, ...A].find(q => q.id === x.dataset.add)); return quick() }
         if (x = c('[data-rm]')) { S.quick = S.quick.filter(q => q.id !== x.dataset.rm); quick(); return }

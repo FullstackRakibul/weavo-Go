@@ -57,7 +57,6 @@
   /* Shell: sidebar, top bar, tabs, module changer, app launcher.
      Neutral grey only; surfaces are told apart by shade, not borders. */
   --shell: 210 16.7% 97.6%;
-  --shell-tile: 200 12% 95%;
   --shell-hover: 200 12% 95%;
   --shell-active: 216 12% 92%;
   --shell-strip: 216 12% 92%;
@@ -65,6 +64,11 @@
   --shell-foreground: 206 6% 25%;
   --shell-label: 213 5% 39%;
   --shell-shadow: 0 16px 40px -12px hsl(240 10% 10% / 0.22);
+  /* Depth: sidebar cards and Quick Access app icons (complete values, use with var()) */
+  --shell-lift: 0 1px 2px hsl(213 10% 20% / 0.08), 0 4px 14px -2px hsl(213 10% 20% / 0.1);
+  --shell-key: inset 0 0 0 1px hsl(213 10% 20% / 0.06), 0 1px 2px hsl(213 10% 20% / 0.14);
+  --shell-key-top: hsl(0 0% 100%);
+  --shell-key-bottom: hsl(200 12% 95%);
 }
 
 /* ── Dark Theme ── */
@@ -104,7 +108,6 @@
   --chart-5: 340 75% 55%;
 
   --shell: 0 0% 10%;
-  --shell-tile: 0 0% 15%;
   --shell-hover: 0 0% 14%;
   --shell-active: 0 0% 19%;
   --shell-strip: 0 0% 16%;
@@ -112,6 +115,10 @@
   --shell-foreground: 0 0% 76%;
   --shell-label: 0 0% 60%;
   --shell-shadow: 0 20px 48px -12px hsl(0 0% 0% / 0.7);
+  --shell-lift: inset 0 1px 0 hsl(0 0% 100% / 0.05), 0 4px 14px -2px hsl(0 0% 0% / 0.5);
+  --shell-key: inset 0 1px 0 hsl(0 0% 100% / 0.07), 0 1px 2px hsl(0 0% 0% / 0.5);
+  --shell-key-top: hsl(0 0% 25%);
+  --shell-key-bottom: hsl(0 0% 20%);
 }
 
 /* ── Tailwind v4 @theme mapping ── */
@@ -153,7 +160,6 @@
   --color-border-subtle: hsl(var(--border) / 0.5);
 
   --color-shell: hsl(var(--shell));
-  --color-shell-tile: hsl(var(--shell-tile));
   --color-shell-hover: hsl(var(--shell-hover));
   --color-shell-active: hsl(var(--shell-active));
   --color-shell-strip: hsl(var(--shell-strip));
@@ -350,6 +356,34 @@ body {
     color: hsl(var(--foreground));
   }
 
+  /* Floating sidebar card (Quick Access, the module). Inside it rows fill with
+     foreground: 5% on hover, 9% when selected. */
+  .shell-card {
+    border-radius: 14px;
+    background: hsl(var(--shell-raised));
+    box-shadow: var(--shell-lift);
+  }
+  .shell-card .shell-row:hover {
+    background: hsl(var(--foreground) / 0.05);
+  }
+  .shell-card .shell-row[aria-current='page'],
+  .shell-card .shell-row.is-selected {
+    background: hsl(var(--foreground) / 0.09);
+  }
+  /* Field pinned to the top of a card while its list scrolls */
+  .shell-card .shell-field {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 30px;
+    margin: 0 2px;
+    background: color-mix(in srgb, hsl(var(--foreground)) 5%, hsl(var(--shell-raised)));
+    box-shadow: 0 0 0 2px hsl(var(--shell-raised)), 0 5px 0 2px hsl(var(--shell-raised));
+  }
+  .shell-card .shell-field:focus-within {
+    background: color-mix(in srgb, hsl(var(--foreground)) 8%, hsl(var(--shell-raised)));
+  }
+
   .shell-pop {
     padding: 5px;
     border-radius: 12px;
@@ -364,6 +398,7 @@ body {
   @media (max-width: 1023px) {
     .shell-row,
     .shell-field,
+    .shell-card .shell-field,
     .shell-ib {
       height: 44px;
     }

@@ -6,84 +6,88 @@
   aria-label="Main navigation"
 >
   <div class="sb-inner">
-    <!-- 1. Brand + 2. Quick Access -->
-    <div class="sb-top">
-      <div class="sb-brand">
-        <span
-          class="sb-logo"
-          role="img"
-          aria-label="WeavoGo"
-          style="--logo: url(assets/logo/WeavoGo-full.png)"
-        ></span>
-        <button
-          #collapseButton
-          type="button"
-          class="shell-ib"
-          aria-label="Close sidebar"
-          title="Close sidebar"
-          (click)="onClose.emit()"
-        >
-          <span class="flex -scale-x-100" aria-hidden="true">
-            <lucide-icon [img]="CollapseIcon" [size]="16" [strokeWidth]="1.75" />
-          </span>
-        </button>
-      </div>
-
-      <app-quick-access
-        [items]="quickActionItems()"
-        [availableItems]="availableActions()"
-        [isReorderMode]="isReorderMode()"
-        [quickAccessStyle]="quickAccessStyle()"
-        [fixedIds]="FIXED_QUICK_ACTION_IDS"
-        [activeId]="tabService.activeTabId()"
-        (onQuickActionClick)="handleQuickActionClick($event)"
-        (onRemoveAction)="handleRemoveAction($event.id, $event.event)"
-        (onReorderToggle)="qaState.toggleReorderMode()"
-        (onAddAction)="handleAddAction($event)"
-        (onDragStart)="handleDragStart($event)"
-        (onDrop)="handleDrop($event)"
-      />
+    <!-- 1. Brand (on the sidebar surface) -->
+    <div class="sb-brand">
+      <span
+        class="sb-logo"
+        role="img"
+        aria-label="WeavoGo"
+        style="--logo: url(assets/logo/WeavoGo-full.png)"
+      ></span>
+      <button
+        #collapseButton
+        type="button"
+        class="shell-ib"
+        aria-label="Close sidebar"
+        title="Close sidebar"
+        (click)="onClose.emit()"
+      >
+        <span class="flex -scale-x-100" aria-hidden="true">
+          <lucide-icon [img]="CollapseIcon" [size]="16" [strokeWidth]="1.75" />
+        </span>
+      </button>
     </div>
 
-    <!-- 3. Module changer / picker -->
-    <app-module-picker
-      [activeModule]="activeModule()"
-      [open]="isModuleMenuOpen()"
-      [touch]="isMobile()"
-      (openChange)="isModuleMenuOpen.set($event)"
-      (select)="selectModule($event)"
+    <!-- 2. Quick Access card -->
+    <app-quick-access
+      class="sb-quick shell-card"
+      [items]="quickActionItems()"
+      [availableItems]="availableActions()"
+      [isReorderMode]="isReorderMode()"
+      [collapsed]="qaState.collapsed()"
+      [quickAccessStyle]="quickAccessStyle()"
+      [fixedIds]="FIXED_QUICK_ACTION_IDS"
+      [activeId]="tabService.activeTabId()"
+      (onQuickActionClick)="handleQuickActionClick($event)"
+      (onRemoveAction)="handleRemoveAction($event.id, $event.event)"
+      (onReorderToggle)="qaState.toggleReorderMode()"
+      (onCollapseToggle)="qaState.toggleCollapsed()"
+      (onAddAction)="handleAddAction($event)"
+      (onDragStart)="handleDragStart($event)"
+      (onDrop)="handleDrop($event)"
     />
 
-    <!-- 4. Filter + module pages (scrolls) -->
-    @if (!pickerExpanded()) {
-      <nav class="sb-pages" [attr.aria-label]="'Pages'">
-        <label class="shell-field">
-          <lucide-icon [img]="SearchIcon" [size]="16" [strokeWidth]="1.75" />
-          <input
-            type="text"
-            placeholder="Filter menu"
-            aria-label="Filter menu"
-            autocomplete="off"
-            [value]="menuFilterQuery()"
-            (input)="menuFilterQuery.set(filter.value)"
-            #filter
-          />
-        </label>
+    <!-- 3 + 4. Module card: changer, then the picker list or the filter and pages.
+         Only its content changes; the card keeps its place and size. -->
+    <div class="sb-module shell-card">
+      <app-module-picker
+        [activeModule]="activeModule()"
+        [open]="isModuleMenuOpen()"
+        [touch]="isMobile()"
+        (openChange)="isModuleMenuOpen.set($event)"
+        (select)="selectModule($event)"
+      />
 
-        @for (item of filteredCurrentNav(); track item.id) {
-          <app-nav-item
-            [item]="item"
-            [level]="0"
-            [moduleId]="activeModule()"
-            (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)"
-          />
-        }
+      @if (!pickerExpanded()) {
+        <nav class="sb-pages" [attr.aria-label]="'Pages'">
+          <label class="shell-field">
+            <lucide-icon [img]="SearchIcon" [size]="16" [strokeWidth]="1.75" />
+            <input
+              type="text"
+              placeholder="Filter menu"
+              aria-label="Filter menu"
+              autocomplete="off"
+              [value]="menuFilterQuery()"
+              (input)="menuFilterQuery.set(filter.value)"
+              #filter
+            />
+          </label>
 
-        @if (filteredCurrentNav().length === 0 && menuFilterQuery()) {
-          <p class="sb-none">No page matches “{{ menuFilterQuery().trim() }}”.</p>
-        }
-      </nav>
-    }
+          @for (item of filteredCurrentNav(); track item.id) {
+            <app-nav-item
+              [item]="item"
+              [level]="0"
+              [moduleId]="activeModule()"
+              (navClick)="handleNavClick($event.item, $event.parentLabel, $event.parentIcon)"
+            />
+          }
+
+          @if (filteredCurrentNav().length === 0 && menuFilterQuery()) {
+            <p class="sb-none">No page matches “{{ menuFilterQuery().trim() }}”.</p>
+          }
+        </nav>
+      }
+    </div>
 
     <!-- 5. Footer -->
     <p class="sb-foot">WeavoGo &copy; 2026 RAS Tech Co.</p>

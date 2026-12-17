@@ -68,16 +68,23 @@ Neutral grey only; the shell has no borders, so surfaces are told apart by these
 | Token | `:root` | `.dark` | Usage |
 |-------|---------|---------|-------|
 | `--shell` | `210 16.7% 97.6%` (#F8F9FA) | `0 0% 10%` | Sidebar and top bar |
-| `--shell-tile` | `200 12% 95%` (#F1F3F4) | `0 0% 15%` | Quick Access tiles, open module picker |
 | `--shell-hover` | `200 12% 95%` (#F1F3F4) | `0 0% 14%` | Row hover, search trigger |
 | `--shell-active` | `216 12% 92%` (#E8EAED) | `0 0% 19%` | Selected row, icon-button hover |
 | `--shell-strip` | `216 12% 92%` (#E8EAED) | `0 0% 16%` | Tab strip (one step darker, so the active tab joins the page) |
-| `--shell-raised` | `0 0% 100%` | `0 0% 15%` | Popovers |
+| `--shell-raised` | `0 0% 100%` | `0 0% 15%` | Popovers and the two sidebar cards |
 | `--shell-foreground` | `206 6% 25%` (#3C4043) | `0 0% 76%` | Resting text and icons |
 | `--shell-label` | `213 5% 39%` (#5F6368) | `0 0% 60%` | Section labels, hints. At least 4.6:1 on every shell surface |
 | `--shell-shadow` | soft | deeper | Popover shadow (`shadow-shell`) |
 
-Mapped in `@theme` as `--color-shell…`, so `bg-shell`, `bg-shell-tile`, `hover:bg-shell-hover`, `text-shell-label` work. Tints such as "foreground at 9% over shell" are written with `color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--shell)))`. The shared shell classes (`.shell-row`, `.shell-ib`, `.shell-solid`, `.shell-chip`, …) are listed in `components.md` under "Shell styling".
+Depth tokens are complete CSS values, used directly with `var()` (not mapped in `@theme`):
+
+| Token | Usage |
+|-------|-------|
+| `--shell-lift` | Shadow of the sidebar cards (`.shell-card`) |
+| `--shell-key` | Shadow of a Quick Access app icon |
+| `--shell-key-top`, `--shell-key-bottom` | App icon gradient: `linear-gradient(var(--shell-key-top), var(--shell-key-bottom))`. The only gradient in the shell |
+
+Mapped in `@theme` as `--color-shell…`, so `bg-shell`, `hover:bg-shell-hover`, `text-shell-label` work. Tints such as "foreground at 9% over shell" are written with `color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--shell)))`. The shared shell classes (`.shell-row`, `.shell-ib`, `.shell-solid`, `.shell-chip`, …) are listed in `components.md` under "Shell styling".
 
 ### Chart Colors
 

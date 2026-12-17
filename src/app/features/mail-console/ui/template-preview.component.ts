@@ -19,7 +19,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div [class]="'mx-auto overflow-hidden rounded-lg border border-border bg-white ' + (device() === 'mobile' ? 'max-w-[375px]' : 'w-full')">
+    <div [class]="'mx-auto overflow-hidden rounded-lg border border-border bg-white ' + (device() === 'mobile' ? 'max-w-93.75' : 'w-full')">
       <iframe sandbox="" [srcdoc]="safeHtml()" title="Mail preview" [style.height.px]="height()" class="block w-full border-0 bg-white"></iframe>
     </div>
   `,

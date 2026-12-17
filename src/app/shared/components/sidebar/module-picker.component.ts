@@ -37,19 +37,14 @@ const countLeaves = (items: NavItem[]): number =>
       (click)="toggle()"
     >
       <span class="mp-square shell-solid">
-        <lucide-icon [img]="mod?.icon ?? LayoutGridIcon" [size]="expanded() ? 18 : 15" [strokeWidth]="1.75" />
+        <lucide-icon [img]="mod?.icon ?? LayoutGridIcon" [size]="17" [strokeWidth]="1.75" />
       </span>
       <span class="mp-who">
         {{ mod?.label ?? 'Choose a module' }}
-        @if (expanded()) {
-          <em>{{ mod ? mod.description : modules().length + ' modules' }}</em>
-        }
+        <em>{{ subtitle() }}</em>
       </span>
-      @if (!expanded() && currentOpenCount()) {
-        <small>{{ currentOpenCount() }} open</small>
-      }
       @if (mod) {
-        <span class="mp-end" aria-hidden="true">
+        <span class="mp-end" [class.mp-x]="expanded()" aria-hidden="true">
           <lucide-icon [img]="expanded() ? XIcon : ChevronsUpDownIcon" [size]="14" [strokeWidth]="1.75" />
         </span>
       }
@@ -57,7 +52,7 @@ const countLeaves = (items: NavItem[]): number =>
 
     @if (expanded()) {
       <div id="mp-panel" class="mp-body shell-in">
-        <label class="shell-field mp-search">
+        <label class="shell-field">
           <lucide-icon [img]="SearchIcon" [size]="14" [strokeWidth]="1.75" />
           <input
             #search
@@ -130,49 +125,27 @@ const countLeaves = (items: NavItem[]): number =>
     :host { display: flex; flex-direction: column; flex: none; }
     :host(.mp-expanded) { flex: 1 1 0; min-height: 0; }
 
+    /* The card's header: no fill of its own */
     .mp-changer {
       display: flex; align-items: center; gap: 10px; flex: none;
-      height: 42px; margin: 0 8px 2px; padding: 0 10px 0 8px; border-radius: 8px;
+      height: 52px; padding: 0 10px 0 8px; border-radius: 14px 14px 0 0;
       font-size: 13px; font-weight: 600; text-align: left; color: hsl(var(--foreground));
-      background: hsl(var(--shell-hover)); cursor: pointer;
-      transition: background-color 140ms;
+      cursor: pointer; transition: background-color 140ms;
     }
-    .mp-changer.mp-has { background: color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--shell))); }
-    .mp-changer.mp-has:hover { background: color-mix(in srgb, hsl(var(--foreground)) 14%, hsl(var(--shell))); }
-    .mp-changer[aria-expanded='true'] {
-      height: 54px; margin-bottom: 0; padding: 0 8px; border-radius: 12px 12px 0 0;
-      background: hsl(var(--shell-tile));
-    }
-    .mp-changer[aria-expanded='true']:hover { background: hsl(var(--shell-tile)); }
+    .mp-changer:hover { background: hsl(var(--foreground) / .05); }
 
-    .mp-square { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 7px; }
-    [aria-expanded='true'] .mp-square { width: 34px; height: 34px; border-radius: 9px; }
+    .mp-square { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; }
 
     .mp-who { flex: 1; min-width: 0; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mp-who em, .mp-text em {
       display: block; font-style: normal; font-size: 12px; font-weight: 400; line-height: 1.3;
       color: hsl(var(--shell-label)); overflow: hidden; text-overflow: ellipsis;
     }
-    .mp-changer small { font-size: 12px; font-weight: 400; color: hsl(var(--shell-foreground)); white-space: nowrap; }
-    .mp-end {
-      display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px;
-      color: hsl(var(--shell-foreground));
-    }
-    [aria-expanded='true']:hover .mp-end { background: hsl(var(--foreground) / .08); }
+    .mp-end { display: grid; place-items: center; flex: none; color: hsl(var(--shell-foreground)); }
+    .mp-x { width: 24px; height: 24px; border-radius: 6px; }
+    .mp-changer:hover .mp-x { background: hsl(var(--foreground) / .07); }
 
-    .mp-body {
-      flex: 1 1 0; min-height: 0; overflow-y: auto;
-      margin: 0 8px; padding: 0 6px 6px; border-radius: 0 0 12px 12px;
-      background: hsl(var(--shell-tile));
-    }
-    .mp-search {
-      position: sticky; top: 0; z-index: 1; margin: 0 2px;
-      background: color-mix(in srgb, hsl(var(--foreground)) 7%, hsl(var(--shell-tile)));
-      box-shadow: 0 0 0 2px hsl(var(--shell-tile)), 0 6px 0 2px hsl(var(--shell-tile));
-    }
-    .mp-search:hover, .mp-search:focus-within {
-      background: color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--shell-tile)));
-    }
+    .mp-body { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
 
     .mp-row {
       display: flex; align-items: center; gap: 10px; width: 100%;
@@ -202,8 +175,7 @@ const countLeaves = (items: NavItem[]): number =>
     .mp-none { padding: 14px 8px; font-size: 13px; color: hsl(var(--shell-label)); }
 
     @media (max-width: 1023px) {
-      .mp-changer { height: 44px; }
-      .mp-changer[aria-expanded='true'] { height: 58px; }
+      .mp-changer { height: 58px; }
       .mp-row { height: 44px; }
       .mp-row.mp-two { height: 50px; }
       .mp-row small { opacity: 1; }
@@ -251,6 +223,15 @@ export class ModulePickerComponent {
   });
 
   readonly currentOpenCount = computed(() => this.openCount(this.activeModule() ?? ''));
+
+  /** Second line of the changer: open pages, else the description; the count with no module. */
+  readonly subtitle = computed(() => {
+    const mod = this.current();
+    if (!mod) return `${this.modules().length} modules`;
+    const open = this.currentOpenCount();
+    if (this.expanded() || !open) return mod.description;
+    return `${open} ${open === 1 ? 'page' : 'pages'} open`;
+  });
 
   readonly sections = computed(() =>
     buildModuleSections(this.modules(), this.activeModule(), (id) => this.openCount(id), this.query()),

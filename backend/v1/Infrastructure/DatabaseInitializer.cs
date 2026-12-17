@@ -91,14 +91,24 @@ namespace Calcifer.Api.Infrastructure
 			var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 			var config = services.GetRequiredService<IConfiguration>();
 
-			// Read from config — never hardcode credentials in code
+			// Read from config — never hardcode credentials in code. There is no default
+			// password: without SeedAdmin:Password the admin is not created.
 			var email = config["SeedAdmin:Email"] ?? "admin@calcifer.local";
-			var password = config["SeedAdmin:Password"] ?? "Admin@12345";
+			var password = config["SeedAdmin:Password"];
 			var employeeId = config["SeedAdmin:EmpId"] ?? "EMP-0001";
 
 			if (await userManager.FindByEmailAsync(email) != null)
 			{
 				logger.LogInformation("DatabaseInitializer: SuperAdmin already exists, skipping.");
+				return;
+			}
+
+			if (string.IsNullOrWhiteSpace(password))
+			{
+				logger.LogWarning(
+					"DatabaseInitializer: SuperAdmin {Email} was NOT created because SeedAdmin:Password is not set. " +
+					"Set it in user-secrets or the server configuration and restart the API to create the admin.",
+					email);
 				return;
 			}
 
